@@ -140,6 +140,8 @@ func _ready() -> void:
 			img = img.get_region(Rect2i((img.get_width() - sq) / 2, (img.get_height() - sq) / 2, sq, sq))
 			img.save_png(a.substr(11)); print("ICONSHOT ", img.get_size())
 			get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST); return
+	for a in OS.get_cmdline_user_args():                # dev: --aerial=DIR,cx,cz,size[,marks] = a top-down map tile (see _dev_aerial)
+		if a.begins_with("--aerial="): _dev_aerial(world, p, a.substr(9)); return
 	for a in OS.get_cmdline_user_args():                # dev: --near=x,z,r lists every visible 3D thing within r m
 		if a.begins_with("--near="):
 			var v := a.substr(7).split(","); var at := Vector2(float(v[0]), float(v[1])); var r := float(v[2]) if v.size() > 2 else 3.0
@@ -237,13 +239,13 @@ func _dev_quittest(mode: String) -> void:
 # dev runs (autoplay, lesson test, screenshots) never stop at the BRING YOUR SAVE screen
 func _dev() -> bool:
 	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--autoplay=") or a == "--lessontest" or a.begins_with("--shot=") or a == "--fps" or a == "--savecheck" or a == "--godkey" or a == "--fxtest" or a.begins_with("--probe=") or a.begins_with("--brawl=") or a.begins_with("--iconshot="): return true
+		if a.begins_with("--autoplay=") or a == "--lessontest" or a.begins_with("--shot=") or a == "--fps" or a == "--savecheck" or a == "--godkey" or a == "--fxtest" or a.begins_with("--probe=") or a.begins_with("--brawl=") or a.begins_with("--iconshot=") or a.begins_with("--aerial="): return true
 	return false
 
 # dev checks that need a calm city: no roaming monsters walking into the shot / test
 func _quiet_dev() -> bool:
 	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--shot=") or a in ["--lessontest", "--fxtest", "--godkey", "--savecheck", "--fps"] or a.begins_with("--probe=") or a.begins_with("--iconshot="): return true
+		if a.begins_with("--shot=") or a in ["--lessontest", "--fxtest", "--godkey", "--savecheck", "--fps"] or a.begins_with("--probe=") or a.begins_with("--iconshot=") or a.begins_with("--aerial="): return true
 	return false
 
 # 7.2's interact(): ONE E, first taker wins, in 7.2's order. The bike (player.gd) comes first, and the
@@ -603,6 +605,39 @@ func _dev_closeups(p: Node3D, base: String) -> void:
 			await RenderingServer.frame_post_draw
 			print("CLOSEUP ", v[0], " run=", run, " braid=", p.pose._br_a if p.pose else null)
 			get_viewport().get_texture().get_image().save_png("%s_%s_%s.png" % [base, v[0], "run" if run else "stand"])
+
+# developer check only: --aerial=DIR,cx,cz,size[,marks][;cx,cz,size...] saves top-down map tiles of the city, 3D only:
+# orthographic, straight down, no fog, up = north (-z), right = +x, `size` metres across (use a square window, e.g.
+# --resolution 1200x1200). "marks" adds a magenta dot on every city_data lamp post. Files: DIR/aerial_<cx>_<cz>_<size>.png
+func _dev_aerial(w: Node3D, p: Node3D, arg: String) -> void:
+	var tiles := arg.split(";"); var first := tiles[0].split(","); var dir := first[0]
+	tiles[0] = ",".join(first.slice(1))
+	for _i in 60: await get_tree().process_frame
+	if SkyCycle.me: SkyCycle.me.process_mode = Node.PROCESS_MODE_DISABLED
+	env.fog_enabled = false; env.background_color = Color(.02, .02, .05)
+	env.ambient_light_color = Color(1, 1, 1); env.ambient_light_energy = 1.3
+	var box := p.get_viewport().get_parent() as SubViewportContainer
+	if box: box.stretch_shrink = 1
+	var c := Camera3D.new(); c.projection = Camera3D.PROJECTION_ORTHOGONAL; c.near = 1.0; c.far = 900.0
+	w.add_child(c); c.rotation = Vector3(-PI / 2.0, 0, 0); c.make_current()
+	var marked := false
+	for t in tiles:
+		var v := t.split(",")
+		if v.size() < 3: continue
+		if v.size() > 3 and v[3] == "marks" and not marked:
+			marked = true
+			var mm := StandardMaterial3D.new(); mm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mm.albedo_color = Color(1, 0, 1)
+			var data = JSON.parse_string(FileAccess.get_file_as_string("res://assets/city/city_data.json"))
+			for lp in data["lampPosts"]:
+				var d := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = .7; cm.bottom_radius = .7; cm.height = .2
+				d.mesh = cm; d.material_override = mm; d.position = Vector3(lp[0], 60, lp[2]); w.add_child(d)
+		c.size = float(v[2]); c.position = Vector3(float(v[0]), 400, float(v[1]))
+		for _i in 8: await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		var img := p.get_viewport().get_texture().get_image()
+		var path := "%s/aerial_%s_%s_%s.png" % [dir, v[0], v[1], v[2]]
+		img.save_png(path); print("AERIAL ", path, " ", img.get_size())
+	get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
 
 func _inputs() -> void:
 	# 7.2's keys: A/D strafe, the arrows ←/→ TURN her (and steer the bike like A/D), ↑/↓ walk like W/S

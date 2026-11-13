@@ -8,3 +8,5 @@ tools/blender-mcp/
 assets/models/lara*
 # private photos of Torii (never in the public repo)
 assets/screenshots/torii face.jpg
+# free CC0 model packs: sources, re-fetch with assets/models/PACKS.md
+assets/models/packs/
