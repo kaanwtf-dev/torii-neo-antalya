@@ -672,6 +672,9 @@ func _build_world(w: Node3D) -> void:
 	# the scenery that moves on its own (club neon, ferry, windmill, gods' coins, water): lifted out of the frozen
 	# chunks before they become colliders
 	var amb := Ambient.new(); amb.name = "Ambient"; add_child(amb); amb.setup(w, city)
+	# 8.3 city fixes: road lamps, the two stray ground planes + the old airport street, Tower Bridge's towers,
+	# and the airfield at the south edge (also before the colliders are made)
+	var fix := CityFix.new(); fix.name = "CityFix"; add_child(fix); fix.setup(w, city)
 	_solidify(city)
 	Tint.apply(city)
 	var data = JSON.parse_string(FileAccess.get_file_as_string("res://assets/city/city_data.json"))
