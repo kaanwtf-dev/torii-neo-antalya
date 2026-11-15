@@ -632,6 +632,7 @@ func _dev_aerial(w: Node3D, p: Node3D, arg: String) -> void:
 				var d := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = .7; cm.bottom_radius = .7; cm.height = .2
 				d.mesh = cm; d.material_override = mm; d.position = Vector3(lp[0], 60, lp[2]); w.add_child(d)
 		c.size = float(v[2]); c.position = Vector3(float(v[0]), 400, float(v[1]))
+		if "--citymap" in OS.get_cmdline_user_args(): CityMap.setup(w); CityMap.dev_overlay(w, float(v[0]), float(v[1]), float(v[2]))   # dev: the CITY KIT's map drawn over the tile
 		for _i in 8: await get_tree().process_frame
 		await RenderingServer.frame_post_draw
 		var img := p.get_viewport().get_texture().get_image()
