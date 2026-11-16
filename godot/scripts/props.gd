@@ -1,0 +1,408 @@
+# Props (8.3, part of the CITY KIT, see godot/CITY_KIT.md): the streaming manager for every small thing in the city.
+# The world is cut into 40 m cells (one downtown block each). Every registered KIND has a generator that says, for one
+# cell and always the same way, where its things go. Props plans the cells around Torii a little every frame (never a
+# hitch), shows each kind inside its own draw distance as ONE MultiMesh per cell, and frees cells she left behind.
+#
+#   Props.register("hydrant", {
+#       "build": func(): return mesh,                  # a Mesh, or an Array of Meshes (variants; placement "v" picks)
+#       "place": func(rect, rng, cell): return [...],  # placements for the cell `rect` (Rect2, x / z); rng = the same
+#                                                      # numbers every launch. A placement = Props.at(pos, yaw, v, scale)
+#                                                      # or any CityMap slot (it has pos + yaw already)
+#       "r": .35,            # its footprint radius (m): keep-clear spots, the real city and other props are avoided
+#       "dist": 90.0,        # drawn within this many metres (scaled by VIEW and GRAFİK)
+#       "density": 1.0,      # 0..1 share that is kept, or [FAR, MID, NEAR] by the VIEW setting (default [1, .75, .5])
+#       "collider": {"cyl": Vector2(.3, .9)} | {"box": Vector3(w, h, d)},   # only for things big enough to matter
+#       "spawn": func(p): return Node3D,               # interactive: a real node per placement INSTEAD of a MultiMesh
+#       "use": func(node, torii): ..., "use_r": 2.0,   # E on the nearest such node
+#       "night": "" | "only" | "off",                  # shown only after dark / only by day (glow: Kit's "night" layer)
+#       "clear": true, "free": true, "overlap": true,  # switch a check off (decals: all three false via "decal": true)
+#       "ground": "ray" | "terrain" | a number,        # where y comes from (default a ray onto the city)
+#       "lift": 0.0,                                   # added to y (decals: Props.DECAL_Y)
+#       "regions": ["downtown", "park"],               # only cells that touch one of these (skips the rest fast)
+#   })
+#
+# Kinds live one file each in res://scripts/kinds/*.gd (a `static func register()` that calls Props.register); they
+# are found and loaded by name order, nobody edits a shared list. Earlier kinds get first pick of a spot.
+# Dev flags: --props=off | --props=id,id (only these), --propsinfo (PROPS stats line), --kitdemo (kinds/zz_kit_demo),
+# and with --aerial=... every cell under the tiles is built at once so the map shows them.
+class_name Props
+extends Node
+
+static var me: Props
+static var kinds := {}                 # id -> the dictionary given to register (+ private fields)
+static var order: Array = []           # ids, first registered first
+static var detail := 1.0               # the detail-density hook: every kind's density is multiplied by this (0..1)
+const CELL := 40.0
+const DECAL_Y := .035                  # how far a ground decal floats over the surface
+const PROP_LAYER := 32                 # physics layer 6: prop colliders. She collides with it; ground rays (mask 1) and monsters don't
+const KINDS_DIR := "res://scripts/kinds"
+const BUDGET_US := 1500                # at most this long per frame on planning / building
+const VIEW_K := [1.0, .85, .7]         # draw distance by VIEW (FAR / MID / NEAR)
+const GFX_K := [1.0, 1.2, 1.4]         # ... and by GRAFİK (PS1 / SHARP / SMOOTH: more pixels show small things further)
+const DENSITY_K := [1.0, .75, .5]      # default density by VIEW (the governor steps VIEW down on a slow Mac)
+
+var world: Node3D
+var torii: Node3D
+var _root: Node3D
+var _cells := {}                       # Vector2i -> {rect, node, plans: Array, next: int, taken: Array, live: {idx: Array of nodes}}
+var _todo: Array = []                  # [dist, cell key, kind index or -1 (= plan the next kind)]
+var _scan_t := 0.0
+var _view := -1
+var _gfx := -1
+var _detail := -1.0
+var _start_frame := 0
+var _frozen := false                   # dev (--aerial): everything was built up front, no streaming
+var _usable: Array = []                # live interactive nodes with a "use"
+var _info_t := -1.0
+var built_count := 0                   # stats: instances alive
+var _shapes := {}
+
+# ---------------------------------------------------------------- registering
+static func register(id: String, def: Dictionary) -> void:
+	if kinds.has(id): push_warning("Props: kind '%s' registered twice (the second one wins)" % id)
+	else: order.append(id)
+	var K := def.duplicate()
+	K["id"] = id
+	if K.get("decal", false):
+		for k in ["clear", "free", "overlap"]:
+			if not K.has(k): K[k] = false
+		if not K.has("lift"): K["lift"] = DECAL_Y
+	kinds[id] = K
+
+# a placement: pos = Vector2 (x, z) or Vector3 (y given), yaw (radians, 0 = the model's +z looks south), v = variant
+static func at(pos, yaw := 0.0, v := 0, scale = 1.0) -> Dictionary:
+	return {"pos": pos, "yaw": yaw, "v": v, "scale": scale}
+
+# ---------------------------------------------------------------- setup / teardown
+func setup(w: Node3D, p: Node3D) -> void:
+	me = self; world = w; torii = p; name = "Props"
+	kinds.clear(); order.clear()
+	Kit.setup(); CityMap.setup(w)
+	_root = Node3D.new(); _root.name = "Props"; w.add_child(_root)
+	if p is CollisionObject3D: (p as CollisionObject3D).collision_mask |= PROP_LAYER
+	var only := PackedStringArray(); var off := false; var aerial := ""
+	for a in OS.get_cmdline_user_args():
+		if a == "--props=off": off = true
+		elif a.begins_with("--props="): only = a.substr(8).split(",")
+		elif a.begins_with("--aerial="): aerial = a.substr(9)
+		elif a == "--propsinfo" or a == "--fps": _info_t = 5.5
+	if not off: _load_kinds()
+	if only.size() > 0:
+		for id in order.duplicate():
+			if not only.has(id): order.erase(id); kinds.erase(id)
+	_start_frame = Engine.get_physics_frames() + 2       # the city's colliders exist in physics from the next step on
+	if aerial != "": _dev_aerial(aerial)
+
+func _load_kinds() -> void:
+	var files := Array(ResourceLoader.list_directory(KINDS_DIR))
+	files.sort()
+	for f in files:
+		if not str(f).ends_with(".gd"): continue
+		var s = load(KINDS_DIR + "/" + str(f))
+		if s is GDScript and (s as GDScript).has_method("register"): s.register()
+		else: push_warning("Props: %s has no `static func register()`" % f)
+
+# statics that hold Callables / meshes go when the scene goes (NEW GAME, a loaded save, quitting)
+func _exit_tree() -> void:
+	if me == self:
+		me = null; kinds.clear(); order.clear()
+	_usable.clear(); _cells.clear(); _todo.clear(); _shapes.clear()
+
+# ---------------------------------------------------------------- settings
+func _read_settings() -> bool:
+	var v := clampi(SaveBridge.get_i("gView"), 0, 2); var g := clampi(SaveBridge.get_i("gGfx"), 0, 2)
+	if v == _view and g == _gfx and is_equal_approx(detail, _detail): return false
+	var replan := v != _view or not is_equal_approx(detail, _detail)      # density changed: every plan is stale
+	_view = v; _gfx = g; _detail = detail
+	return replan
+
+func dist_of(K: Dictionary) -> float:
+	var far := 400.0
+	var cam = torii.get("cam") if torii else null
+	if cam is Camera3D: far = (cam as Camera3D).far
+	return minf(float(K.get("dist", 90.0)) * VIEW_K[_view] * GFX_K[_gfx], far * .9)
+
+func density_of(K: Dictionary) -> float:
+	var d = K.get("density", 1.0)
+	var k: float = float(d[_view]) if d is Array else float(d) * DENSITY_K[_view]
+	return clampf(k * detail, 0.0, 1.0)
+
+# rebuild everything (after Props.detail changed, or a kind was registered late)
+func refresh() -> void:
+	for key in _cells.keys(): _free_cell(key)
+	_todo.clear(); _scan_t = 0.0
+
+# ---------------------------------------------------------------- streaming
+static func cell_of(x: float, z: float) -> Vector2i: return Vector2i(int(floor(x / CELL)), int(floor(z / CELL)))
+static func cell_rect(c: Vector2i) -> Rect2: return Rect2(c.x * CELL, c.y * CELL, CELL, CELL)
+
+static func _rect_dist(r: Rect2, p: Vector2) -> float:
+	return Vector2(maxf(maxf(r.position.x - p.x, p.x - r.end.x), 0.0), maxf(maxf(r.position.y - p.y, p.y - r.end.y), 0.0)).length()
+
+func _process(dt: float) -> void:
+	if _info_t > 0.0:
+		_info_t -= dt
+		if _info_t <= 0.0: print(info())
+	if _frozen or order.is_empty() or not is_instance_valid(torii): return
+	if Engine.get_physics_frames() < _start_frame: return
+	_scan_t -= dt
+	if _scan_t <= 0.0:
+		_scan_t = .25
+		if _read_settings(): refresh()
+		_scan()
+	var t0 := Time.get_ticks_usec()
+	while not _todo.is_empty():
+		_step()
+		if Time.get_ticks_usec() - t0 >= BUDGET_US: break
+	Kit.flush()
+
+func _scan() -> void:
+	var here := Vector2(torii.global_position.x, torii.global_position.z)
+	var dists := []; var reach := 0.0
+	for id in order:
+		var d := dist_of(kinds[id]); dists.append(d); reach = maxf(reach, d)
+	# cells that got too far: free them
+	for key in _cells.keys():
+		if _rect_dist(_cells[key]["rect"], here) > reach + CELL * .75: _free_cell(key)
+	_todo.clear()
+	var c0 := cell_of(here.x - reach, here.y - reach); var c1 := cell_of(here.x + reach, here.y + reach)
+	for cx in range(c0.x, c1.x + 1):
+		for cz in range(c0.y, c1.y + 1):
+			var key := Vector2i(cx, cz); var rect := cell_rect(key)
+			var d := _rect_dist(rect, here)
+			if d > reach: continue
+			var C = _cells.get(key)
+			if C == null: C = _new_cell(key)
+			if C["next"] < order.size(): _todo.append([d, key, -1]); continue
+			for i in order.size():
+				var has: bool = (C["live"] as Dictionary).has(i)
+				if (C["plans"][i] as Array).is_empty(): continue
+				if not has and d <= dists[i]: _todo.append([d + .01 * i, key, i])
+				elif has and d > dists[i] * 1.2 + 8.0: _hide(C, i)
+	_todo.sort_custom(func(a, b): return a[0] < b[0])
+	_night_pass()
+
+func _step() -> void:
+	var t: Array = _todo[0]
+	var C = _cells.get(t[1])
+	if C == null: _todo.pop_front(); return
+	if t[2] < 0:
+		_plan(C, t[1])
+		if C["next"] >= order.size(): _todo.pop_front(); _scan_t = minf(_scan_t, .05)     # planned: the next scan shows it
+	else:
+		_todo.pop_front()
+		_show(C, t[2])
+
+func _new_cell(key: Vector2i) -> Dictionary:
+	var n := Node3D.new(); n.name = "c_%d_%d" % [key.x, key.y]; _root.add_child(n)
+	var C := {"rect": cell_rect(key), "node": n, "plans": [], "next": 0, "taken": [], "live": {}}
+	_cells[key] = C
+	return C
+
+func _free_cell(key: Vector2i) -> void:
+	var C: Dictionary = _cells[key]
+	for i in (C["live"] as Dictionary).keys(): _hide(C, i)
+	if is_instance_valid(C["node"]): (C["node"] as Node).queue_free()
+	_cells.erase(key)
+
+# does this kind live in this cell at all?
+func _lives(K: Dictionary, rect: Rect2) -> bool:
+	var regs = K.get("regions")
+	if not (regs is Array) or (regs as Array).is_empty(): return true
+	var c := rect.get_center()
+	for p in [c, rect.position + Vector2(2, 2), rect.end - Vector2(2, 2), Vector2(rect.position.x + 2, rect.end.y - 2), Vector2(rect.end.x - 2, rect.position.y + 2)]:
+		if (regs as Array).has(CityMap.region_of(p.x, p.y)): return true
+	return false
+
+# plan ONE kind of a cell: ask its generator, drop what's blocked, remember the rest (always the same result)
+func _plan(C: Dictionary, key: Vector2i) -> void:
+	var i: int = C["next"]; C["next"] = i + 1
+	var K: Dictionary = kinds[order[i]]; var rect: Rect2 = C["rect"]
+	var out := []
+	C["plans"].append(out)
+	var place = K.get("place")
+	if not (place is Callable) or not (place as Callable).is_valid() or not _lives(K, rect): return
+	var dens := density_of(K)
+	if dens <= 0.0: return
+	var list = (place as Callable).call(rect, CityMap.rng(key.x, key.y, K["id"]), key)
+	if not (list is Array): return
+	var r := float(K.get("r", .4)); var lift := float(K.get("lift", 0.0)); var ground = K.get("ground", "ray")
+	var clear: bool = K.get("clear", true); var free: bool = K.get("free", true); var overlap: bool = K.get("overlap", true)
+	var taken: Array = C["taken"]
+	for p in list:
+		if not (p is Dictionary) or not p.has("pos"): continue
+		var pos = p["pos"]
+		var x: float = pos.x; var z: float = pos.z if pos is Vector3 else pos.y
+		if not rect.has_point(Vector2(x, z)): continue                    # a neighbour cell owns that spot
+		if dens < 1.0 and CityMap.roll(x, z, K["id"]) >= dens: continue
+		var rr := r * (float(p["scale"]) if p.get("scale") is float else 1.0)
+		if clear and not CityMap.is_clear(x, z, rr): continue
+		if overlap:
+			var hit := false
+			for t in taken:
+				var m: float = t.z + rr
+				if (t.x - x) * (t.x - x) + (t.y - z) * (t.y - z) < m * m: hit = true; break
+			if hit: continue
+		var y: float
+		if pos is Vector3: y = pos.y
+		elif ground is float or ground is int: y = float(ground)
+		elif ground is String and ground == "terrain": y = CityMap.terrain_y(x, z)
+		else: y = CityMap.ground_y(x, z)
+		if free and not CityMap.is_free(x, z, maxf(rr, .15), float(K.get("free_h", 1.4)), y): continue
+		if overlap: taken.append(Vector3(x, z, rr))
+		var q: Dictionary = p.duplicate()
+		q["at"] = Vector3(x, y + lift, z)
+		out.append(q)
+
+static func _xform(p: Dictionary, origin: Vector3) -> Transform3D:
+	var b := Basis(Vector3.UP, float(p.get("yaw", 0.0)))
+	var s = p.get("scale", 1.0)
+	b = b.scaled_local(s if s is Vector3 else Vector3(float(s), float(s), float(s)))
+	return Transform3D(b, (p["at"] as Vector3) - origin)
+
+func _meshes_of(K: Dictionary) -> Array:
+	if K.has("_meshes"): return K["_meshes"]
+	var out := []
+	var b = K.get("build")
+	if b is Callable and (b as Callable).is_valid():
+		var m = (b as Callable).call()
+		if m is Mesh: out = [m]
+		elif m is Array: out = (m as Array).filter(func(e): return e is Mesh)
+	K["_meshes"] = out
+	return out
+
+# put one planned kind of a cell on screen: a MultiMesh per variant, colliders, or a node each for interactive kinds
+func _show(C: Dictionary, i: int) -> void:
+	var K: Dictionary = kinds[order[i]]; var plan: Array = C["plans"][i]
+	var rect: Rect2 = C["rect"]; var origin := Vector3(rect.get_center().x, 0, rect.get_center().y)
+	var nodes := []
+	var spawn = K.get("spawn")
+	if spawn is Callable and (spawn as Callable).is_valid():
+		for p in plan:
+			var n = (spawn as Callable).call(p)
+			if not (n is Node3D): continue
+			(C["node"] as Node3D).add_child(n)
+			(n as Node3D).global_transform = _xform(p, Vector3.ZERO)
+			(n as Node3D).set_meta("kit_prop", K["id"]); (n as Node3D).set_meta("placement", p)
+			nodes.append(n)
+			if K.get("use") is Callable: _usable.append(n)
+	else:
+		var meshes := _meshes_of(K)
+		if not meshes.is_empty():
+			var by_v := {}
+			for p in plan:
+				var v := posmod(int(p.get("v", 0)), meshes.size())
+				if not by_v.has(v): by_v[v] = []
+				(by_v[v] as Array).append(p)
+			for v in by_v:
+				var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = meshes[v]
+				mm.instance_count = (by_v[v] as Array).size()
+				for k in mm.instance_count: mm.set_instance_transform(k, _xform(by_v[v][k], origin))
+				var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.position = origin
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				mi.name = "%s_%d" % [K["id"], v]
+				(C["node"] as Node3D).add_child(mi); nodes.append(mi)
+	var col = K.get("collider")
+	if col is Dictionary and not plan.is_empty():
+		var body := StaticBody3D.new(); body.name = str(K["id"]) + "_col"; body.set_meta("kit_prop", K["id"])
+		body.collision_layer = int(col.get("layer", PROP_LAYER)); body.collision_mask = 0
+		var shape := _shape(K["id"], col)
+		var sy: float = (col["box"] as Vector3).y * .5 if col.has("box") else (col["cyl"] as Vector2).y * .5
+		for p in plan:
+			var cs := CollisionShape3D.new(); cs.shape = shape
+			var x := _xform(p, Vector3.ZERO)
+			cs.transform = Transform3D(x.basis.orthonormalized(), x.origin + Vector3(0, sy + float(col.get("y", 0.0)), 0))
+			body.add_child(cs)
+		(C["node"] as Node3D).add_child(body); nodes.append(body)
+	built_count += plan.size()
+	(C["live"] as Dictionary)[i] = nodes
+	_night_nodes(K, nodes)
+
+func _shape(id: String, col: Dictionary) -> Shape3D:
+	if _shapes.has(id): return _shapes[id]
+	var s: Shape3D
+	if col.has("box"):
+		s = BoxShape3D.new(); (s as BoxShape3D).size = col["box"]
+	else:
+		s = CylinderShape3D.new(); (s as CylinderShape3D).radius = (col["cyl"] as Vector2).x; (s as CylinderShape3D).height = (col["cyl"] as Vector2).y
+	_shapes[id] = s
+	return s
+
+func _hide(C: Dictionary, i: int) -> void:
+	var nodes = (C["live"] as Dictionary).get(i)
+	if nodes == null: return
+	for n in nodes:
+		_usable.erase(n)
+		if is_instance_valid(n): (n as Node).queue_free()
+	built_count -= (C["plans"][i] as Array).size()
+	(C["live"] as Dictionary).erase(i)
+
+# ---------------------------------------------------------------- night
+func _night_nodes(K: Dictionary, nodes: Array) -> void:
+	var mode := str(K.get("night", ""))
+	if mode == "": return
+	for n in nodes:
+		if n is VisualInstance3D or n is Node3D: (n as Node3D).visible = Kit.night if mode == "only" else not Kit.night
+
+var _night_seen := -1
+func _night_pass() -> void:
+	var now := 1 if Kit.night else 0
+	if now == _night_seen: return
+	_night_seen = now
+	for key in _cells:
+		var C: Dictionary = _cells[key]
+		for i in (C["live"] as Dictionary): _night_nodes(kinds[order[i]], C["live"][i])
+
+# ---------------------------------------------------------------- E on an interactive prop
+# main._interact asks last: the nearest live interactive node with a "use" within its "use_r" (default 2 m)
+func try_interact(p: Node3D) -> bool:
+	if p == null or _usable.is_empty(): return false
+	var best: Node3D = null; var bd := 1e9
+	for n in _usable:
+		if not is_instance_valid(n) or not (n as Node3D).is_visible_in_tree(): continue
+		var K = kinds.get(str((n as Node3D).get_meta("kit_prop", "")))
+		if K == null: continue
+		var d := (n as Node3D).global_position.distance_to(p.global_position)
+		if d <= float(K.get("use_r", 2.0)) and d < bd: bd = d; best = n
+	if best == null: return false
+	var use: Callable = kinds[str(best.get_meta("kit_prop"))]["use"]
+	if use.is_valid(): use.call(best, p)
+	return true
+
+# ---------------------------------------------------------------- dev
+func info() -> String:
+	var per := {}; var mm := 0; var bodies := 0; var planned := 0
+	for key in _cells:
+		var C: Dictionary = _cells[key]
+		if C["next"] >= order.size(): planned += 1
+		for i in (C["live"] as Dictionary):
+			per[order[i]] = int(per.get(order[i], 0)) + (C["plans"][i] as Array).size()
+			for n in C["live"][i]:
+				if n is MultiMeshInstance3D: mm += 1
+				elif n is StaticBody3D: bodies += 1
+	return "PROPS kinds %d cells %d (planned %d) instances %d multimeshes %d bodies %d todo %d atlas %.0f%% view %d gfx %d %s" % [
+		order.size(), _cells.size(), planned, built_count, mm, bodies, _todo.size(), Kit.atlas_used() * 100.0, _view, _gfx, str(per)]
+
+# --aerial=DIR,cx,cz,size;...: build every cell under the tiles at once (no streaming), so the map shows the props
+func _dev_aerial(arg: String) -> void:
+	_frozen = true
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	_read_settings()
+	var tiles := arg.split(";"); var first := tiles[0].split(",")
+	tiles[0] = ",".join(first.slice(1))
+	for t in tiles:
+		var v := t.split(",")
+		if v.size() < 3: continue
+		var h := float(v[2]) * .5
+		var c0 := cell_of(float(v[0]) - h, float(v[1]) - h); var c1 := cell_of(float(v[0]) + h, float(v[1]) + h)
+		for cx in range(c0.x, c1.x + 1):
+			for cz in range(c0.y, c1.y + 1):
+				var key := Vector2i(cx, cz)
+				if _cells.has(key): continue
+				var C := _new_cell(key)
+				while C["next"] < order.size(): _plan(C, key)
+				for i in order.size():
+					if not (C["plans"][i] as Array).is_empty(): _show(C, i)
+	Kit.flush()
+	print(info())
