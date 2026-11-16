@@ -53,7 +53,13 @@ func setup(w: Node3D, city: Node3D) -> void:
 				var v := part.split(",")
 				var y0 := float(v[4]) if v.size() > 4 else -50.0; var y1 := float(v[5]) if v.size() > 5 else 200.0
 				_dump(AABB(Vector3(float(v[0]), y0, float(v[2])), Vector3(float(v[1]) - float(v[0]), y1 - y0, float(v[3]) - float(v[2]))))
-	if "--cfoff" in OS.get_cmdline_user_args(): return          # dev: the city as 7.2 left it (before shots)
+		if a.begins_with("--cfparts="):           # dev: --cfparts=x0,x1,z0,z1,y0,y1,Mat|Mat = the connected pieces of those materials in a box
+			var v := a.substr(10).split(",")
+			_parts_dump(AABB(Vector3(float(v[0]), float(v[4]), float(v[2])), Vector3(float(v[1]) - float(v[0]), float(v[5]) - float(v[4]), float(v[3]) - float(v[2]))), v[6].split("|"))
+		if a.begins_with("--cfunder="):          # dev: --cfunder=x,z;x,z = every city triangle above/below that spot
+			for part in a.substr(10).split(";"):
+				var v := part.split(","); _under(float(v[0]), float(v[1]))
+	if "--cfoff" in OS.get_cmdline_user_args(): _dev(); return   # dev: the city as 7.2 left it (before shots)
 	var lamps_cut := _lamp_jobs()
 	_run()
 	_lamps_done(lamps_cut)
@@ -293,3 +299,62 @@ func _dump(box: AABB) -> void:
 			print("CFDUMP %s s%d %s col=%s tr=%d unlit=%s tex=%s tris=%d lo=(%.2f,%.2f,%.2f) hi=(%.2f,%.2f,%.2f)" % [mi.name, s, b.resource_name if b else "?",
 				b.albedo_color.to_html() if b else "", b.transparency if b else -1, b.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED if b else false,
 				b.albedo_texture != null if b else false, n, lo.x, lo.y, lo.z, hi.x, hi.y, hi.z])
+
+func _parts_dump(box: AABB, mats: PackedStringArray) -> void:
+	for mi in _chunks:
+		if not (mi.global_transform * mi.get_aabb()).intersects(box): continue
+		var src := mi.mesh as ArrayMesh
+		var xf := mi.global_transform
+		for s in src.get_surface_count():
+			var b := src.surface_get_material(s)
+			if b == null or not (b.resource_name in mats): continue
+			var arr := src.surface_get_arrays(s)
+			var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var col = arr[Mesh.ARRAY_COLOR]
+			var parent := {}; var key_of := {}
+			var find := func(k):
+				while parent[k] != k: k = parent[k]
+				return k
+			var tris := []
+			for i in range(0, idx.size(), 3):
+				var p := [xf * v[idx[i]], xf * v[idx[i + 1]], xf * v[idx[i + 2]]]
+				if not (box.has_point(p[0]) and box.has_point(p[1]) and box.has_point(p[2])): continue
+				var ks := []
+				for q in p:
+					var k := "%d_%d_%d" % [roundi(q.x * 50), roundi(q.y * 50), roundi(q.z * 50)]
+					if not parent.has(k): parent[k] = k
+					ks.append(k)
+				var r0 = find.call(ks[0])
+				for k in [ks[1], ks[2]]:
+					var r = find.call(k)
+					if r != r0: parent[r] = r0
+				tris.append([ks[0], p, col[idx[i]] if col != null else Color.WHITE])
+			var comp := {}
+			for t in tris:
+				var r = find.call(t[0])
+				if not comp.has(r): comp[r] = [0, Vector3.INF, -Vector3.INF, t[2]]
+				comp[r][0] += 1
+				for q in t[1]: comp[r][1] = (comp[r][1] as Vector3).min(q); comp[r][2] = (comp[r][2] as Vector3).max(q)
+			for r in comp:
+				var c: Array = comp[r]
+				print("CFPART %s %s tris=%d lo=(%.2f,%.2f,%.2f) hi=(%.2f,%.2f,%.2f) vc=%s" % [mi.name, b.resource_name, c[0], c[1].x, c[1].y, c[1].z, c[2].x, c[2].y, c[2].z, (c[3] as Color).to_html(false)])
+
+func _under(x: float, z: float) -> void:
+	var p := Vector2(x, z)
+	for mi in _chunks:
+		var cb := mi.global_transform * mi.get_aabb()
+		if x < cb.position.x or x > cb.end.x or z < cb.position.z or z > cb.end.z: continue
+		var src := mi.mesh as ArrayMesh
+		var xf := mi.global_transform
+		for s in src.get_surface_count():
+			var b := src.surface_get_material(s) as BaseMaterial3D
+			var arr := src.surface_get_arrays(s)
+			var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			for i in range(0, idx.size(), 3):
+				var a := xf * v[idx[i]]; var bb := xf * v[idx[i + 1]]; var c := xf * v[idx[i + 2]]
+				if Geometry2D.point_is_inside_triangle(p, Vector2(a.x, a.z), Vector2(bb.x, bb.z), Vector2(c.x, c.z)):
+					var lo := a.min(bb).min(c); var hi := a.max(bb).max(c)
+					print("CFUNDER (%s,%s) %s s%d %s col=%s tex=%s lo=(%.2f,%.2f,%.2f) hi=(%.2f,%.2f,%.2f)" % [x, z, mi.name, s, b.resource_name if b else "?", b.albedo_color.to_html() if b else "",
+						b.albedo_texture.resource_path.get_file() if b and b.albedo_texture else "-", lo.x, lo.y, lo.z, hi.x, hi.y, hi.z])
