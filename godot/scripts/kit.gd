@@ -354,7 +354,7 @@ static func _scene(name: String) -> PackedScene:
 	if _scenes.has(name): return _scenes[name]
 	var ps: PackedScene = null
 	for ext in ["", ".glb", ".fbx", ".gltf", ".tscn"]:
-		var p := PROPS_DIR + name + ext
+		var p: String = PROPS_DIR + name + str(ext)
 		if ext == "" and name.get_extension() == "": continue
 		if ResourceLoader.exists(p): ps = load(p) as PackedScene; break
 	if ps == null: push_warning("Kit: no model '%s' under %s (copy it there first, see CITY_KIT.md)" % [name, PROPS_DIR])
@@ -411,6 +411,26 @@ static func model_mesh(name: String, opts := {}) -> ArrayMesh:
 		mesh.surface_set_material(mesh.get_surface_count() - 1, m)
 	_meshes[key] = mesh
 	return mesh
+
+# Several meshes (or [Mesh, Transform3D] pairs) as ONE ArrayMesh: surfaces that share a material become one surface.
+# For gluing a Kit.sign or a pack model onto code-built pieces, so the prop is still one mesh in its MultiMesh.
+static func merge(pieces: Array) -> ArrayMesh:
+	var by_mat := {}; var order := []
+	for p in pieces:
+		var mesh: Mesh = p[0] if p is Array else p
+		var x: Transform3D = p[1] if p is Array and p.size() > 1 else Transform3D()
+		if mesh == null: continue
+		for s in mesh.get_surface_count():
+			if mesh.surface_get_primitive_type(s) != Mesh.PRIMITIVE_TRIANGLES: continue
+			var m = mesh.surface_get_material(s)
+			if not by_mat.has(m):
+				var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); by_mat[m] = st; order.append(m)
+			(by_mat[m] as SurfaceTool).append_from(mesh, s, x)
+	var out := ArrayMesh.new()
+	for m in order:
+		(by_mat[m] as SurfaceTool).commit(out)
+		out.surface_set_material(out.get_surface_count() - 1, m)
+	return out
 
 static func _mesh_nodes(n: Node, out: Array = []) -> Array:
 	if n is MeshInstance3D and (n as MeshInstance3D).mesh and (n as MeshInstance3D).visible: out.append(n)

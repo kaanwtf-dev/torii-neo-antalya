@@ -198,6 +198,16 @@ static func has_traffic(x: float, z: float) -> bool:
 		if absf(x - l) <= ROAD_HW or absf(z - l) <= ROAD_HW: return true
 	return false
 
+# Is a thing of radius r here in somebody's way: a car lane (has_traffic) or the line the walkers follow round a block
+# (PED_LOOP m from its centre, in the gutter)? Cars and walkers find the ground with a ray, so a solid prop there would
+# make them hop over it. Props refuses colliders on such spots by itself.
+static func in_the_way(x: float, z: float, r := .5) -> bool:
+	if has_traffic(x, z): return true
+	var i := int(floor((x + 200.0) / 40.0)); var j := int(floor((z + 200.0) / 40.0))
+	if i < 0 or i >= PX.size() or j < 0 or j >= PZ.size(): return false
+	var dx := absf(x - PX[i]); var dz := absf(z - PZ[j])
+	return absf(maxf(dx, dz) - PED_LOOP) <= r + .45
+
 static func region_of(x: float, z: float) -> String:
 	if x > 400.0: return "other"
 	if x < CITY_X0 or z < CITY_Z0: return "hill" if x >= -520.0 and z >= -424.0 else "other"

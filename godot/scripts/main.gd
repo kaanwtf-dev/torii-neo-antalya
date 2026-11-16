@@ -122,6 +122,8 @@ func _ready() -> void:
 	var inter := Interactables.new(); inter.name = "Interactables"; add_child(inter); inter.setup(world, p, hud)
 	# first-time cards for the new moves (combo, roll, block, lock-on, skills, wheel, bag)
 	var tips := Tips.new(); add_child(tips); tips.setup(p)
+	# the living city (8.3): every small street thing, streamed around her (CITY KIT: godot/CITY_KIT.md)
+	var props := Props.new(); add_child(props); props.setup(world, p)
 	if "--godkey" in OS.get_cmdline_user_args(): _dev_godkey(m, p, hud); return
 	if "--fxtest" in OS.get_cmdline_user_args(): _dev_fxtest(p, hud); return
 	for a in OS.get_cmdline_user_args(): if a.begins_with("--quittest="): _dev_quittest(a.substr(11))
@@ -215,6 +217,7 @@ static func _drop_statics() -> void:
 	Enemy._scenes.clear(); Enemy._red = null; Enemy._tell = null; Enemy._tell_red = null; Enemy._shadow_mesh = null
 	Npc._scenes.clear(); MobModels._mats.clear(); Projectile._mats.clear(); Projectile._glow = null
 	Shot._m.clear(); Tavla._board_tex = null; Hud._cls.clear(); InventoryUI._cls.clear()
+	Kit.drop(); CityMap.drop()
 
 # drop every static Callable (Bus subs hold lambdas bound to the player & co) while the scripts are still
 # alive — left to the engine's own shutdown they crashed Godot on quit (recursive_mutex lock failed)
@@ -272,6 +275,7 @@ func _interact(p: Node3D) -> bool:
 	if Interactables.me and Interactables.me.try_props(p): return true  # fountains, simit carts
 	if Hotspots.me and Hotspots.me.try_travel(p): return true           # the airport gate / airstrip
 	if Interactables.me and Interactables.me.try_dj(p): return true     # the DJ booth
+	if Props.me and Props.me.try_interact(p): return true               # interactive city props (kinds with "use")
 	return false
 
 # developer check only (batch 2): the river stops her at the bank, a checkpoint heals and becomes her

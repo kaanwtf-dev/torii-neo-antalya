@@ -7,15 +7,21 @@
 #       "build": func(): return mesh,                  # a Mesh, or an Array of Meshes (variants; placement "v" picks)
 #       "place": func(rect, rng, cell): return [...],  # placements for the cell `rect` (Rect2, x / z); rng = the same
 #                                                      # numbers every launch. A placement = Props.at(pos, yaw, v, scale)
-#                                                      # or any CityMap slot (it has pos + yaw already)
+#                                                      # or any CityMap slot (it has pos + yaw already). Every thing
+#                                                      # must come from exactly ONE cell: ask the CityMap slot helpers
+#                                                      # with `rect` (each slot belongs to one cell), then shift freely
 #       "r": .35,            # its footprint radius (m): keep-clear spots, the real city and other props are avoided
 #       "dist": 90.0,        # drawn within this many metres (scaled by VIEW and GRAFİK)
 #       "density": 1.0,      # 0..1 share that is kept, or [FAR, MID, NEAR] by the VIEW setting (default [1, .75, .5])
-#       "collider": {"cyl": Vector2(.3, .9)} | {"box": Vector3(w, h, d)},   # only for things big enough to matter
+#       "collider": {"cyl": Vector2(.3, .9)} | {"box": Vector3(w, h, d)},   # only for things big enough to matter;
+#                                                      # never placed in a car lane / on the walkers' line ("block": true = anyway)
 #       "spawn": func(p): return Node3D,               # interactive: a real node per placement INSTEAD of a MultiMesh
 #       "use": func(node, torii): ..., "use_r": 2.0,   # E on the nearest such node
+#       "prompt": "E · ...",                           # a floating word over the nearest one she can use
 #       "night": "" | "only" | "off",                  # shown only after dark / only by day (glow: Kit's "night" layer)
 #       "clear": true, "free": true, "overlap": true,  # switch a check off (decals: all three false via "decal": true)
+#       "free_r": .3, "free_h": 1.4,                   # the box tested against the real city (default r wide, 1.4 m tall);
+#                                                      # things that lean on a wall need free_r smaller than their wall offset
 #       "ground": "ray" | "terrain" | a number,        # where y comes from (default a ray onto the city)
 #       "lift": 0.0,                                   # added to y (decals: Props.DECAL_Y)
 #       "regions": ["downtown", "park"],               # only cells that touch one of these (skips the rest fast)
@@ -37,6 +43,8 @@ const DECAL_Y := .035                  # how far a ground decal floats over the 
 const PROP_LAYER := 32                 # physics layer 6: prop colliders. She collides with it; ground rays (mask 1) and monsters don't
 const KINDS_DIR := "res://scripts/kinds"
 const BUDGET_US := 1500                # at most this long per frame on planning / building
+const BURST_US := 12000                # ... while nobody is looking: the first second after a load, or after a teleport
+const REACH := CELL * .5               # a placement may sit this far outside its cell (a slot shifted across a street's middle)
 const VIEW_K := [1.0, .85, .7]         # draw distance by VIEW (FAR / MID / NEAR)
 const GFX_K := [1.0, 1.2, 1.4]         # ... and by GRAFİK (PS1 / SHARP / SMOOTH: more pixels show small things further)
 const DENSITY_K := [1.0, .75, .5]      # default density by VIEW (the governor steps VIEW down on a slow Mac)
@@ -56,6 +64,9 @@ var _usable: Array = []                # live interactive nodes with a "use"
 var _info_t := -1.0
 var built_count := 0                   # stats: instances alive
 var _shapes := {}
+var _burst := 1.0                      # seconds of BURST_US left
+var _last_here := Vector2(INF, INF)
+var _prompt: Label3D
 
 # ---------------------------------------------------------------- registering
 static func register(id: String, def: Dictionary) -> void:
@@ -93,13 +104,22 @@ func setup(w: Node3D, p: Node3D) -> void:
 	_start_frame = Engine.get_physics_frames() + 2       # the city's colliders exist in physics from the next step on
 	if aerial != "": _dev_aerial(aerial)
 
+# the detail-density hook: 0..1, multiplies every kind's density (a future GRAFİK / DETAIL option, or the governor).
+# Not saved by the kit. Everything re-plans on the next scan.
+static func set_detail(k: float) -> void:
+	detail = clampf(k, 0.0, 1.0)
+
 func _load_kinds() -> void:
 	var files := Array(ResourceLoader.list_directory(KINDS_DIR))
 	files.sort()
 	for f in files:
 		if not str(f).ends_with(".gd"): continue
 		var s = load(KINDS_DIR + "/" + str(f))
-		if s is GDScript and (s as GDScript).has_method("register"): s.register()
+		var ok := false
+		if s is GDScript:
+			for m in (s as GDScript).get_script_method_list():
+				if m["name"] == "register": ok = true; break
+		if ok: s.register()
 		else: push_warning("Props: %s has no `static func register()`" % f)
 
 # statics that hold Callables / meshes go when the scene goes (NEW GAME, a loaded save, quitting)
@@ -150,14 +170,18 @@ func _process(dt: float) -> void:
 		_scan_t = .25
 		if _read_settings(): refresh()
 		_scan()
-	var t0 := Time.get_ticks_usec()
+	_burst = maxf(0.0, _burst - dt)
+	var t0 := Time.get_ticks_usec(); var budget := BURST_US if _burst > 0.0 else BUDGET_US
 	while not _todo.is_empty():
 		_step()
-		if Time.get_ticks_usec() - t0 >= BUDGET_US: break
+		if Time.get_ticks_usec() - t0 >= budget: break
 	Kit.flush()
+	_prompt_tick()
 
 func _scan() -> void:
 	var here := Vector2(torii.global_position.x, torii.global_position.z)
+	if _last_here.distance_to(here) > 30.0: _burst = maxf(_burst, .6)      # she jumped (a checkpoint, a plane, a dev --at): fill fast
+	_last_here = here
 	var dists := []; var reach := 0.0
 	for id in order:
 		var d := dist_of(kinds[id]); dists.append(d); reach = maxf(reach, d)
@@ -228,15 +252,17 @@ func _plan(C: Dictionary, key: Vector2i) -> void:
 	if not (list is Array): return
 	var r := float(K.get("r", .4)); var lift := float(K.get("lift", 0.0)); var ground = K.get("ground", "ray")
 	var clear: bool = K.get("clear", true); var free: bool = K.get("free", true); var overlap: bool = K.get("overlap", true)
+	var polite: bool = K.get("collider") is Dictionary and not K.get("block", false)
 	var taken: Array = C["taken"]
 	for p in list:
 		if not (p is Dictionary) or not p.has("pos"): continue
 		var pos = p["pos"]
 		var x: float = pos.x; var z: float = pos.z if pos is Vector3 else pos.y
-		if not rect.has_point(Vector2(x, z)): continue                    # a neighbour cell owns that spot
+		if not rect.grow(REACH).has_point(Vector2(x, z)): continue        # a generator that ignored its rect
 		if dens < 1.0 and CityMap.roll(x, z, K["id"]) >= dens: continue
 		var rr := r * (float(p["scale"]) if p.get("scale") is float else 1.0)
 		if clear and not CityMap.is_clear(x, z, rr): continue
+		if polite and CityMap.in_the_way(x, z, rr): continue
 		if overlap:
 			var hit := false
 			for t in taken:
@@ -248,7 +274,7 @@ func _plan(C: Dictionary, key: Vector2i) -> void:
 		elif ground is float or ground is int: y = float(ground)
 		elif ground is String and ground == "terrain": y = CityMap.terrain_y(x, z)
 		else: y = CityMap.ground_y(x, z)
-		if free and not CityMap.is_free(x, z, maxf(rr, .15), float(K.get("free_h", 1.4)), y): continue
+		if free and not CityMap.is_free(x, z, maxf(float(K.get("free_r", rr)), .15), float(K.get("free_h", 1.4)), y): continue
 		if overlap: taken.append(Vector3(x, z, rr))
 		var q: Dictionary = p.duplicate()
 		q["at"] = Vector3(x, y + lift, z)
@@ -357,6 +383,14 @@ func _night_pass() -> void:
 # main._interact asks last: the nearest live interactive node with a "use" within its "use_r" (default 2 m)
 func try_interact(p: Node3D) -> bool:
 	if p == null or _usable.is_empty(): return false
+	var best := _nearest_usable(p)
+	if best == null: return false
+	var use: Callable = kinds[str(best.get_meta("kit_prop"))]["use"]
+	if use.is_valid(): use.call(best, p)
+	return true
+
+# the nearest interactive node she could press E on, or null
+func _nearest_usable(p: Node3D) -> Node3D:
 	var best: Node3D = null; var bd := 1e9
 	for n in _usable:
 		if not is_instance_valid(n) or not (n as Node3D).is_visible_in_tree(): continue
@@ -364,10 +398,21 @@ func try_interact(p: Node3D) -> bool:
 		if K == null: continue
 		var d := (n as Node3D).global_position.distance_to(p.global_position)
 		if d <= float(K.get("use_r", 2.0)) and d < bd: bd = d; best = n
-	if best == null: return false
-	var use: Callable = kinds[str(best.get_meta("kit_prop"))]["use"]
-	if use.is_valid(): use.call(best, p)
-	return true
+	return best
+
+# kinds with a "prompt": ONE floating word, over the nearest thing she can use right now
+func _prompt_tick() -> void:
+	var n: Node3D = null
+	if not _usable.is_empty() and is_instance_valid(torii) and not torii.get("on_bike") and not torii.get("dead") and not Overlay.any() and not Cutscene.busy():
+		n = _nearest_usable(torii)
+	var text := str(kinds[str(n.get_meta("kit_prop"))].get("prompt", "")) if n else ""
+	if text == "":
+		if _prompt: _prompt.visible = false
+		return
+	if _prompt == null:
+		_prompt = Shops.sign3d(text, Color("ffd24a"), 40); _prompt.no_depth_test = true; _root.add_child(_prompt)
+	_prompt.text = text; _prompt.visible = true
+	_prompt.global_position = n.global_position + Vector3(0, float(kinds[str(n.get_meta("kit_prop"))].get("prompt_y", 1.6)), 0)
 
 # ---------------------------------------------------------------- dev
 func info() -> String:
