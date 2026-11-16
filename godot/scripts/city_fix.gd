@@ -19,7 +19,13 @@ static var me: CityFix
 # posts that stood on asphalt and have a neighbour on the kerb already: removed
 const LAMP_OFF := [[-40, 6], [80, 6], [6, -40], [6, 80], [-3, 180], [15, 180]]
 # posts in the middle of a street with nothing beside them: [old x, y, z, new x, y, z] (1.5 m off the road edge)
-const LAMP_MOVE := []
+const LAMP_MOVE := [
+	[-144, 2.349, 251, -144, 0.768, 243], [-110, 2.024, 251, -110, 3.591, 259], [-76, 2.683, 251, -76, 1.574, 243], [-42, 4.125, 251, -42, 5.451, 259], [-8, 3.837, 251, -8, 2.79, 243],
+	[26, 2.627, 251, 26, 2.961, 259], [60, 2.365, 251, 60, 1.439, 243], [94, 3.491, 251, 94, 6.527, 259], [128, 1.329, 251, 128, 0.199, 243], [-144, 6.57, 289, -144, 5.533, 281],
+	[-110, 5.738, 289, -110, 4.318, 297], [-76, 4.742, 289, -76, 5.186, 281], [-42, 7.274, 289, -42, 6.662, 297], [-8, 6.766, 289, -8, 7.056, 281], [26, 3.73, 289, 26, 3.43, 297],
+	[60, 6.95, 289, 60, 4.218, 281], [94, 9.371, 289, 94, 9.745, 297], [128, 4.911, 289, 128, 3.829, 281], [-144, 3.28, 327, -144, 5.303, 319], [-110, 2.796, 327, -110, 3.906, 319],
+	[-76, 2.362, 327, -76, 4.076, 319], [-42, 3.969, 327, -42, 4.969, 319], [-8, 3.654, 327, -8, 4.497, 319], [26, 1.72, 327, 26, 2.223, 319], [60, 5.384, 327, 60, 5.56, 319],
+	[94, 7.354, 327, 94, 9.456, 319], [128, 3.686, 327, 128, 5.175, 319], [-259, 0.313, -295.6, -268.6, 1.072, -295.6], [-259, 0.976, -286, -265.6, 1.654, -286], [-259, 1.353, -276.4, -262.6, 1.722, -276.4]]
 
 var _world: Node3D
 var _chunks: Array[MeshInstance3D] = []
@@ -209,7 +215,7 @@ func _lamp_jobs() -> Array:
 
 func _lamps_done(cut: Array) -> void:
 	var items := []; var n_off := 0; var n_move := 0; var short := []
-	var body := StaticBody3D.new(); body.name = "MovedLampPosts"
+	var body := StaticBody3D.new(); body.name = "MovedLampPosts"; _world.add_child(body)
 	for i in cut.size():
 		var j: Dictionary = cut[i]
 		if j["n"] < 60: short.append(i)             # a whole lamp is ~130 triangles
@@ -220,7 +226,7 @@ func _lamps_done(cut: Array) -> void:
 		var cs := CollisionShape3D.new(); var cy := CylinderShape3D.new(); cy.radius = .14; cy.height = 5.0
 		cs.shape = cy; cs.position = Vector3(m[3], m[4] + 2.5, m[5]); body.add_child(cs)
 	var n := _lifted(items)
-	if n: n.name = "MovedLamps"; _world.add_child(body)
+	if n: n.name = "MovedLamps"
 	_info.append("lamps: %d removed, %d moved to the kerb%s" % [n_off, n_move, "" if short.is_empty() else "  (!) incomplete: %s" % str(short)])
 	if not short.is_empty(): print("CityFix: lamp jobs that found too little: ", short)
 
@@ -235,6 +241,32 @@ func _dev() -> void:
 				out.append("[%s, %.3f, %s]" % [v[0], _ground(float(v[0]), float(v[1])), v[1]])
 			print("CFGROUND ", ", ".join(out))
 			get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
+		if a.begins_with("--cfshots="):             # dev: --cfshots=DIR;name,x,y,z,tx,ty,tz[,hour[,fov]];... = 3D-only shots from a free camera
+			_dev_shots(a.substr(10).split(";"))     #      (she stands at the look-at point so the lamps near it are on; --cfsharp = full window pixels)
+
+func _dev_shots(parts: PackedStringArray) -> void:
+	for _i in 60: await get_tree().process_frame
+	var hs := get_tree().root.find_children("*", "Hud", true, false)
+	if hs.size(): await get_parent().call("_dev_clear", hs[0])
+	var box := _world.get_viewport().get_parent() as SubViewportContainer
+	if box and "--cfsharp" in OS.get_cmdline_user_args(): box.stretch_shrink = 1
+	var her := _world.get_node_or_null("Torii") as Node3D
+	var c := Camera3D.new(); c.far = 420.0; _world.add_child(c)
+	for i in range(1, parts.size()):
+		var v := parts[i].split(",")
+		if v.size() < 7: continue
+		var at := Vector3(float(v[1]), float(v[2]), float(v[3])); var to := Vector3(float(v[4]), float(v[5]), float(v[6]))
+		if v.size() > 7 and SkyCycle.me: SkyCycle.me._pin_h = float(v[7]); SkyCycle.me._tick(true)
+		c.fov = float(v[8]) if v.size() > 8 else 60.0
+		if her and not "--cfnoher" in OS.get_cmdline_user_args():
+			her.global_position = Vector3(to.x, _ground(to.x, to.z) + .1, to.z)
+			if her is CharacterBody3D: (her as CharacterBody3D).velocity = Vector3.ZERO
+		c.global_position = at; c.look_at(to); c.make_current()
+		for _i in 45: await get_tree().process_frame; c.make_current()
+		await RenderingServer.frame_post_draw
+		var img := _world.get_viewport().get_texture().get_image()
+		img.save_png("%s/%s.png" % [parts[0], v[0]]); print("CFSHOT ", v[0], " ", img.get_size())
+	get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
 
 func _ground(x: float, z: float) -> float:
 	var q := PhysicsRayQueryParameters3D.create(Vector3(x, 80, z), Vector3(x, -30, z))
