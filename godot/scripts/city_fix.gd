@@ -61,8 +61,12 @@ func setup(w: Node3D, city: Node3D) -> void:
 				var v := part.split(","); _under(float(v[0]), float(v[1]))
 	if "--cfoff" in OS.get_cmdline_user_args(): _dev(); return   # dev: the city as 7.2 left it (before shots)
 	var lamps_cut := _lamp_jobs()
+	var air := _airport_jobs()
+	var br := _bridge_jobs()
 	_run()
 	_lamps_done(lamps_cut)
+	_airport_done(air)
+	_bridge_done(br)
 	if "--cfinfo" in OS.get_cmdline_user_args():
 		for l in _info: print("CITYFIX ", l)
 	_dev()
@@ -235,6 +239,103 @@ func _lamps_done(cut: Array) -> void:
 	if n: n.name = "MovedLamps"
 	_info.append("lamps: %d removed, %d moved to the kerb%s" % [n_off, n_move, "" if short.is_empty() else "  (!) incomplete: %s" % str(short)])
 	if not short.is_empty(): print("CityFix: lamp jobs that found too little: ", short)
+
+# ---------------------------------------------------------------- 2. the old airport street -> the airfield
+# 7.2's "airport": a widened street (z 116.5..131.5, a second dashed "runway" line at z 124) with a plane parked
+# on it at (8, 122), a control tower on the corner block (12, 102), the NEO ANTALYA INT neon on the building
+# north of it and the gate ring (+ its haze) at (-10, 94). And a second plane on the main crossroads at (0, 0).
+# The crossroads plane (it lies square to the axes, nose +z) is the one the airfield gets; the street one goes.
+const PLANE_MATS := ["Material_951", "Material_953", "Material_1"]      # body, wings + tail, the pink fin
+func _airport_jobs() -> Dictionary:
+	return {
+		"plane": _job(AABB(Vector3(-5, 0, -4.5), Vector3(10, 4, 9)), PLANE_MATS, null, true),
+		"plane2": _job(AABB(Vector3(2, 0, 116), Vector3(13, 4, 12)), PLANE_MATS),
+		"tower": _job(AABB(Vector3(8.5, -1, 98.5), Vector3(7, 17, 7)), ["Material_663", "Material_950"], null, true),
+		"sign": _job(AABB(Vector3(-19, 9, 107.2), Vector3(18, 3.5, .8)), ["Material_948"], null, true),
+		"ring": _job(AABB(Vector3(-11.5, -.2, 92.5), Vector3(3, .6, 3)), ["Material_10"], null, true),
+		"beam": _job(AABB(Vector3(-11.1, -.2, 92.9), Vector3(2.2, 4.8, 2.2)), ["Material_666"], null, true),
+		"strip": _job(AABB(Vector3(-62.5, -.5, 116), Vector3(95, 1, 16)), ["Material_935"]),      # the widened asphalt
+		"dashes": _job(AABB(Vector3(-59, -.5, 123.5), Vector3(86, 1, 1)), ["Material_839"]),      # its runway line
+	}
+
+func _airport_done(j: Dictionary) -> void:
+	var ns := []
+	for k in j: ns.append("%s %d" % [k, j[k]["n"]])
+	_info.append("airport: " + ", ".join(ns))
+	var af := Airfield.new(); af.name = "Airfield"; add_child(af)
+	af.build(_world, self, j)
+
+# what the minimap draws as buildings: city_data.json colliders without the old control tower, + the airfield's
+static func map_blocks(list: Array) -> Array:
+	if "--cfoff" in OS.get_cmdline_user_args(): return list
+	var out := list.filter(func(b): return not (absf(float(b[0]) - 12.0) < .1 and absf(float(b[1]) - 102.0) < .1))
+	for b in Airfield.BLOCKS: out.append(b.duplicate())
+	return out
+
+# ---------------------------------------------------------------- 3. Tower Bridge
+# 7.2 put a 5 x 7 x 15 stone block (y 0..7) right across the deck at each tower pair; it was walk-through. The
+# two shafts beside the deck (|z| 4.9..9.3, from the deck up to the blue roofs) stay: they are the legs. The block
+# goes; under the deck a pier takes its place, over the road a gatehouse with an arch joins the shafts.
+const BRIDGE_X := [-200.0, -228.0]
+const DECK_Y := 3.55                # the bridge's road (its dashes lie at 3.57)
+const ARCH_SPRING := 8.8            # where the arch leaves the shafts (5.2 m over the road)
+const ARCH_CROWN := 10.6
+const GATE_TOP := 14.2
+func _bridge_jobs() -> Array:
+	var out := []
+	for x: float in BRIDGE_X: out.append(_job(AABB(Vector3(x - 2.6, -.1, -7.6), Vector3(5.2, 7.2, 15.2)), ["Material_1033"]))
+	return out
+
+func _bridge_done(cut: Array) -> void:
+	var ns := []
+	for j in cut: ns.append(str(j["n"]))
+	_info.append("bridge slabs cut: " + ", ".join(ns))
+	var stone: Material = _mats.get("Material_1033"); var gold: Material = _mats.get("Material_1032"); var lit: Material = _mats.get("Material_10")
+	if stone == null or gold == null or lit == null: return
+	var b := LowPoly.new()
+	var white := Color.WHITE; var shade := Color(.86, .86, .88); var deep := Color(.7, .7, .74)
+	for x: float in BRIDGE_X:
+		var hx := 2.2; var hz := 4.9
+		# the pier under the deck, as wide as the shafts outside it (solid: no walking under the bridge through it)
+		b.box(stone, Vector3(x, (-1.0 + 3.0) * .5, 0), Vector3(5.0, 4.0, 18.6), shade, 0.0, true, 0.0, LowPoly.NO_TOP | LowPoly.NO_BOTTOM)
+		b.box(gold, Vector3(x, 2.95, 0), Vector3(5.2, .3, 18.8), white, 0.0, false, 0.0, LowPoly.NO_BOTTOM)
+		# the gatehouse over the road: a stone block whose underside is a segmental arch (8 slices)
+		var n := 8
+		for i in n:
+			var z0 := -hz + 2.0 * hz * i / n; var z1 := -hz + 2.0 * hz * (i + 1) / n
+			var y0 := _arch_y(z0, hz); var y1 := _arch_y(z1, hz)
+			for s: float in [-1.0, 1.0]:              # east and west faces
+				var fx := x + s * hx
+				b.quad(stone, Vector3(fx, y0, z0), Vector3(fx, y1, z1), Vector3(fx, GATE_TOP, z1), Vector3(fx, GATE_TOP, z0), Vector3(s, 0, 0), white)
+			# the soffit (seen from the road), a shade darker
+			var nrm := Vector3(0, -(z1 - z0), (y1 - y0)).normalized()
+			if nrm.y > 0.0: nrm = -nrm
+			b.quad(stone, Vector3(x - hx, y0, z0), Vector3(x + hx, y0, z0), Vector3(x + hx, y1, z1), Vector3(x - hx, y1, z1), nrm, deep)
+			# gold voussoir trim round the arch on both faces
+			for s: float in [-1.0, 1.0]:
+				var fx := x + s * (hx + .06)
+				b.quad(gold, Vector3(fx, y0, z0), Vector3(fx, y1, z1), Vector3(fx, y1 + .35, z1), Vector3(fx, y0 + .35, z0), Vector3(s, 0, 0), white)
+		b.decal(stone, Vector3(x, GATE_TOP, 0), 2.0 * hx, 2.0 * hz, shade)
+		# gold bands: a parapet along the top and one at the spring line, the keystone
+		for s: float in [-1.0, 1.0]:
+			b.box(gold, Vector3(x + s * (hx - .05), GATE_TOP + .2, 0), Vector3(.3, .4, 2.0 * hz), white)
+			b.box(gold, Vector3(x + s * (hx + .08), ARCH_SPRING - .12, 0), Vector3(.16, .24, 2.0 * hz + .2), white)
+			b.box(gold, Vector3(x + s * (hx + .1), ARCH_CROWN + .45, 0), Vector3(.2, .9, .7), white)
+			# three lit windows over the arch (the bridge's own window material, like the shafts' slits)
+			for wz in [-2.6, 0.0, 2.6]:
+				var fx := x + s * (hx + .03)
+				b.quad(lit, Vector3(fx, 12.0, wz - .45), Vector3(fx, 12.0, wz + .45), Vector3(fx, 13.5, wz + .45), Vector3(fx, 13.5, wz - .45), Vector3(s, 0, 0), white)
+		# solid where it looks solid: above the crown, and the two haunches beside it
+		b.shape_box(Vector3(x, (ARCH_CROWN + GATE_TOP) * .5, 0), Vector3(2.0 * hx, GATE_TOP - ARCH_CROWN, 2.0 * hz))
+		for s: float in [-1.0, 1.0]: b.shape_box(Vector3(x, (ARCH_SPRING + .9 + GATE_TOP) * .5, s * (hz - 1.0)), Vector3(2.0 * hx, GATE_TOP - ARCH_SPRING - .9, 2.0))
+	var mi := b.commit(_world, "BridgeGates")
+	Tint.apply(mi)
+
+# the arch's underside at z (|z| <= hz): ARCH_SPRING at the shafts, ARCH_CROWN in the middle (a circle segment)
+static func _arch_y(z: float, hz: float) -> float:
+	var rise := ARCH_CROWN - ARCH_SPRING
+	var r := (hz * hz + rise * rise) / (2.0 * rise)
+	return ARCH_CROWN - r + sqrt(maxf(0.0, r * r - z * z))
 
 # ---------------------------------------------------------------- dev
 func _dev() -> void:

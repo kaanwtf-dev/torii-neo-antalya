@@ -88,7 +88,7 @@ func _ground() -> void:
 	b.decal(m_conc, Vector3(-124.5, Y + .04, 178.0), 69.0, 28.0, Color.WHITE, 0.0, .25)
 	b.decal(m_conc, Vector3(-78.0, Y + .04, 170.0), 24.0, 16.0, Color.WHITE, 0.0, .25)
 	var py := Y + .07
-	for s in [-1.0, 1.0]: b.decal(m, Vector3(cx, py, RWY_Z + s * (RWY_HW - .45)), len - 1.0, .25, white)
+	for s: float in [-1.0, 1.0]: b.decal(m, Vector3(cx, py, RWY_Z + s * (RWY_HW - .45)), len - 1.0, .25, white)
 	var x := RWY_X0 + 20.0
 	while x < RWY_X1 - 19.0:
 		b.decal(m, Vector3(x, py, RWY_Z), 4.0, .35, white); x += 9.5
@@ -192,7 +192,7 @@ func _hangar() -> void:
 	var gable := PackedVector2Array([Vector2(z0, Y + wh), Vector2(z1, Y + wh), Vector2(cz, Y + ridge)])
 	for x in [x0, x1 - .3]: b.prism(m, gable, Vector3(x, 0, 0), Vector3(0, 0, 1), Vector3.UP, Vector3(1, 0, 0), .3, hex("dcd6c4"), false, [0])
 	var roof := hex("b0503c"); var under := hex("5c6470")
-	for s in [-1.0, 1.0]:
+	for s: float in [-1.0, 1.0]:
 		var ze := cz + s * ((z1 - z0) * .5 + .5); var ye := Y + wh - .16
 		var a := Vector3(x0 - .5, ye, ze); var a2 := Vector3(x1 + .5, ye, ze)
 		var r := Vector3(x0 - .5, Y + ridge + .14, cz); var r2 := Vector3(x1 + .5, Y + ridge + .14, cz)
@@ -202,7 +202,7 @@ func _hangar() -> void:
 	b.box(m, Vector3(cx, Y + ridge + .2, cz), Vector3(x1 - x0 + 1.2, .18, .5), hex("8a3d2e"))                   # ridge cap
 	# the sliding doors, pushed open either side, on a track
 	b.box(m, Vector3(x1 + .12, Y + 5.6, cz), Vector3(.14, .2, z1 - z0 + 5.0), hex("4b5262"))
-	for s in [-1.0, 1.0]: b.box(m_corr, Vector3(x1 + .12, Y + 2.75, cz + s * ((z1 - z0) * .5 - .2)), Vector3(.12, 5.5, 4.4), hex("8fa3b8"), 0.0, true, 1.0)
+	for s: float in [-1.0, 1.0]: b.box(m_corr, Vector3(x1 + .12, Y + 2.75, cz + s * ((z1 - z0) * .5 - .2)), Vector3(.12, 5.5, 4.4), hex("8fa3b8"), 0.0, true, 1.0)
 	# strip lights along the ridge + over the door
 	for i in 3: b.box(g, Vector3(x0 + 4.0 + i * 7.0, Y + 8.5, cz), Vector3(2.2, .1, .3), hex("fff3c4"), 0.0, false, 0.0, 0)
 	b.box(g, Vector3(x1 + .25, Y + 6.3, cz), Vector3(.12, .16, 3.0), hex("fff3c4"), 0.0, false, 0.0, 0)
@@ -325,7 +325,7 @@ func _lamps() -> void:
 	var b := LowPoly.new()
 	var x := RWY_X0
 	while x <= RWY_X1 + .1:
-		for s in [-1.0, 1.0]: _lamp(b, Vector3(x, Y, RWY_Z + s * (RWY_HW + .6)), Color(1, .93, .7))
+		for s: float in [-1.0, 1.0]: _lamp(b, Vector3(x, Y, RWY_Z + s * (RWY_HW + .6)), Color(1, .93, .7))
 		x += 9.5
 	for k in 4:
 		_lamp(b, Vector3(RWY_X0 - .7, Y, RWY_Z + (k - 1.5) * 3.0), Color(.3, 1, .45))
@@ -380,7 +380,7 @@ func _windsock() -> void:
 		_sock_segs.append(seg); parent = seg
 
 # ---------------------------------------------------------------- what came out of the city
-# lifted = CityFix jobs: plane, tower, sign, ring (see CityFix._airport_jobs)
+# lifted = CityFix jobs: plane, tower, sign, ring, beam (see CityFix._airport_jobs)
 func _from_city(lifted: Dictionary) -> void:
 	if _fix == null: return
 	var items := []
@@ -405,8 +405,9 @@ func _from_city(lifted: Dictionary) -> void:
 		b.box(m_conc, TOWER + Vector3(0, Y + .12, 0), Vector3(4.0, .24, 4.0), Color(.9, .9, .92))
 	if lifted.has("sign") and lifted["sign"]["n"] > 0:
 		items.append([lifted["sign"], Vector3(-10.0, 10.5, 107.59), Vector3(GATE_X, Y + 6.33, Z0 - .72), PI, .78])
-	if lifted.has("ring") and lifted["ring"]["n"] > 0:
-		items.append([lifted["ring"], Vector3(-10.0, 0, 95.0), Vector3(GATE.x, Y + .04, GATE.y), 0.0, 1.0])
+	for k in ["ring", "beam"]:                        # 7.2's gate ring + its haze column: in front of the ticket window
+		if lifted.has(k) and lifted[k]["n"] > 0:
+			items.append([lifted[k], Vector3(-10.0, 0, 94.0), Vector3(GATE.x, Y + .04, GATE.y), 0.0, 1.0])
 	if not b.is_empty(): b.commit(_w, "AirfieldPlaneGear")
 	var n: MeshInstance3D = _fix.call("_lifted", items)
 	if n: n.name = "AirfieldFromCity"

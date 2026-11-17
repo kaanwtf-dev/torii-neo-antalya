@@ -692,11 +692,10 @@ func _solidify(n: Node) -> void:
 # glass, puddles) are walk-through like in 7.2. The sea and the river are recorded as water areas, which stop
 # her at the shore (player.gd) — so the river is crossed on Tower Bridge, as in 7.2.
 var water_rects: Array = []          # [x0, x1, z0, z1, surface y]
-# 7.2 only had flat colliders, so some of its scenery was walked straight through. These blocks stay
-# walk-through here too: Tower Bridge's two stone tower bases sit right across the deck (7.2: BoxGeometry
-# 5 x 7 x deckW+4 at x -200 / -228), and solid they'd wall the bridge off.
-const WALK_THROUGH := [AABB(Vector3(-202.6, -.2, -7.6), Vector3(5.2, 7.4, 15.2)),
-	AABB(Vector3(-230.6, -.2, -7.6), Vector3(5.2, 7.4, 15.2))]
+# 7.2 only had flat colliders, so some of its scenery was walked straight through. Blocks listed here stay
+# walk-through. (Until 8.2: Tower Bridge's two stone tower bases right across the deck; 8.3's CityFix cut them out
+# and built gatehouses she passes under, so the list is empty.)
+const WALK_THROUGH := []
 func _collide(mi: MeshInstance3D) -> void:
 	var mesh := mi.mesh
 	if not mesh: return
