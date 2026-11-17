@@ -145,9 +145,12 @@ func _load_kinds() -> void:
 
 # statics that hold Callables / meshes go when the scene goes (NEW GAME, a loaded save, quitting)
 func _exit_tree() -> void:
-	if me == self:
-		me = null; kinds.clear(); order.clear()
+	if me == self: drop()
 	_usable.clear(); _cells.clear(); _todo.clear(); _shapes.clear()
+
+# main._drop_statics: every kind (its Callables and built meshes) goes; setup registers them all again
+static func drop() -> void:
+	me = null; kinds.clear(); order.clear()
 
 # ---------------------------------------------------------------- settings
 func _read_settings() -> bool:

@@ -219,7 +219,7 @@ static func _drop_statics() -> void:
 	Enemy._scenes.clear(); Enemy._red = null; Enemy._tell = null; Enemy._tell_red = null; Enemy._shadow_mesh = null
 	Npc._scenes.clear(); MobModels._mats.clear(); Projectile._mats.clear(); Projectile._glow = null
 	Shot._m.clear(); Tavla._board_tex = null; Hud._cls.clear(); InventoryUI._cls.clear()
-	Kit.drop(); CityMap.drop()
+	Kit.drop(); CityMap.drop(); Props.drop()
 
 # drop every static Callable (Bus subs hold lambdas bound to the player & co) while the scripts are still
 # alive — left to the engine's own shutdown they crashed Godot on quit (recursive_mutex lock failed)

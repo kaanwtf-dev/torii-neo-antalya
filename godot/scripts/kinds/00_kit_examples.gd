@@ -40,8 +40,11 @@ static func _manhole_spots(rect: Rect2, _rng: RandomNumberGenerator, _cell: Vect
 		if s["cross"]: continue
 		var p: Vector2 = s["pos"]; var side := Vector2(-s["dir"].y, s["dir"].x)
 		var k := CityMap.roll(p.x, p.y, "manhole")
-		if k < .14: out.append(Props.at(p + side * (2.2 if k < .07 else -2.2), s["yaw"], 0))          # mid-lane cover
-		elif k < .32: out.append(Props.at(p + side * (3.95 if k < .23 else -3.95), s["yaw"] + PI * .5, 1))   # drain in the gutter
+		var q := Vector2.INF; var a := 0.0; var v := 0
+		if k < .14: q = p + side * (2.2 if k < .07 else -2.2); a = s["yaw"]                         # mid-lane cover
+		elif k < .32: q = p + side * (3.95 if k < .23 else -3.95); a = s["yaw"] + PI * .5; v = 1      # drain in the gutter
+		# decals skip the keep-clear checks: stay on real street (not the bridge ramps, not the runway)
+		if q != Vector2.INF and CityMap.surface(q.x, q.y) == CityMap.ROAD: out.append(Props.at(q, a, v))
 	return out
 
 # ---------------------------------------------------------------- fire hydrant
