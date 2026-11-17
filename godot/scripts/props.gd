@@ -48,6 +48,12 @@ const REACH := CELL * .5               # a placement may sit this far outside it
 const VIEW_K := [1.0, .85, .7]         # draw distance by VIEW (FAR / MID / NEAR)
 const GFX_K := [1.0, 1.2, 1.4]         # ... and by GRAFİK (PS1 / SHARP / SMOOTH: more pixels show small things further)
 const DENSITY_K := [1.0, .75, .5]      # default density by VIEW (the governor steps VIEW down on a slow Mac)
+# Static kinds are BATCHED: every placement of every static kind in a cell is baked into ONE mesh per distance band (one
+# surface per material: the Kit atlas layers + each pack model's own), so 40 kinds cost a cell 1-4 draw calls, not 40+.
+# A kind's "dist" is rounded UP to the nearest band. Kinds with "spawn", a "night" mode, or "batch": false get their own
+# MultiMesh per variant instead (and a draw call each).
+const BANDS := [50.0, 90.0, 150.0]
+const BAND_UNIT := 1000                # live / todo ids: 0.. = an unbatched kind's index in `order`, BAND_UNIT + b = band b
 
 var world: Node3D
 var torii: Node3D
@@ -67,6 +73,11 @@ var _shapes := {}
 var _burst := 1.0                      # seconds of BURST_US left
 var _last_here := Vector2(INF, INF)
 var _prompt: Label3D
+var max_show_us := 0                   # stats: the slowest single show step so far (the per-frame budget can't split one)
+var _show_us := 0; var _show_n := 0
+var max_commit_us := 0
+var build_ms := 0.0                    # stats: building every kind's meshes at load
+var max_plan_us := 0                   # stats: the slowest single kind-of-a-cell plan
 
 # ---------------------------------------------------------------- registering
 static func register(id: String, def: Dictionary) -> void:
@@ -78,6 +89,11 @@ static func register(id: String, def: Dictionary) -> void:
 		for k in ["clear", "free", "overlap"]:
 			if not K.has(k): K[k] = false
 		if not K.has("lift"): K["lift"] = DECAL_Y
+	K["_band"] = -1
+	if not (K.get("spawn") is Callable) and str(K.get("night", "")) == "" and K.get("batch", true):
+		K["_band"] = BANDS.size() - 1
+		for b in BANDS.size():
+			if float(K.get("dist", 90.0)) <= BANDS[b]: K["_band"] = b; break
 	kinds[id] = K
 
 # a placement: pos = Vector2 (x, z) or Vector3 (y given), yaw (radians, 0 = the model's +z looks south), v = variant
@@ -102,6 +118,10 @@ func setup(w: Node3D, p: Node3D) -> void:
 	if only.size() > 0:
 		for id in order.duplicate():
 			if not only.has(id): order.erase(id); kinds.erase(id)
+	var t0 := Time.get_ticks_usec()
+	for id in order: _meshes_of(kinds[id])            # build every kind's meshes now, while the game loads: never mid-walk
+	build_ms = (Time.get_ticks_usec() - t0) / 1000.0
+	Kit.flush()
 	_start_frame = Engine.get_physics_frames() + 2       # the city's colliders exist in physics from the next step on
 	if aerial != "": _dev_aerial(aerial)
 
@@ -141,7 +161,11 @@ func dist_of(K: Dictionary) -> float:
 	var far := 400.0
 	var cam = torii.get("cam") if torii else null
 	if cam is Camera3D: far = (cam as Camera3D).far
-	return minf(float(K.get("dist", 90.0)) * VIEW_K[_view] * GFX_K[_gfx], far * .9)
+	var base: float = BANDS[K["_band"]] if int(K.get("_band", -1)) >= 0 else float(K.get("dist", 90.0))
+	return minf(base * VIEW_K[_view] * GFX_K[_gfx], far * .9)
+
+func band_dist(b: int) -> float:
+	return dist_of({"_band": b})
 
 func density_of(K: Dictionary) -> float:
 	var d = K.get("density", 1.0)
@@ -199,11 +223,11 @@ func _scan() -> void:
 			var C = _cells.get(key)
 			if C == null: C = _new_cell(key)
 			if C["next"] < order.size(): _todo.append([d, key, -1]); continue
-			for i in order.size():
-				var has: bool = (C["live"] as Dictionary).has(i)
-				if (C["plans"][i] as Array).is_empty(): continue
-				if not has and d <= dists[i]: _todo.append([d + .01 * i, key, i])
-				elif has and d > dists[i] * 1.2 + 8.0: _hide(C, i)
+			for u in _units(C):
+				var has: bool = (C["live"] as Dictionary).has(u)
+				var ud: float = band_dist(u - BAND_UNIT) if u >= BAND_UNIT else dists[u]
+				if not has and d <= ud: _todo.append([d + .01 * (u % BAND_UNIT), key, u])
+				elif has and d > ud * 1.2 + 8.0: _hide(C, u)
 	_todo.sort_custom(func(a, b): return a[0] < b[0])
 	_night_pass()
 
@@ -212,11 +236,37 @@ func _step() -> void:
 	var C = _cells.get(t[1])
 	if C == null: _todo.pop_front(); return
 	if t[2] < 0:
+		var t1 := Time.get_ticks_usec()
 		_plan(C, t[1])
+		max_plan_us = maxi(max_plan_us, Time.get_ticks_usec() - t1)
 		if C["next"] >= order.size(): _todo.pop_front(); _scan_t = minf(_scan_t, .05)     # planned: the next scan shows it
 	else:
-		_todo.pop_front()
-		_show(C, t[2])
+		var t0 := Time.get_ticks_usec()
+		if t[2] >= BAND_UNIT:
+			if _show_band(C, t[2] - BAND_UNIT): _todo.pop_front()      # a big band bakes over several steps
+		else:
+			_todo.pop_front(); _show(C, t[2])
+		var us := Time.get_ticks_usec() - t0
+		max_show_us = maxi(max_show_us, us); _show_us += us; _show_n += 1
+
+# what a planned cell can show: every unbatched kind with something planned, and every band with a batched kind in it
+func _units(C: Dictionary) -> Array:
+	var out := []; var bands := {}
+	for i in order.size():
+		if (C["plans"][i] as Array).is_empty(): continue
+		var b := int(kinds[order[i]]["_band"])
+		if b < 0: out.append(i)
+		else: bands[BAND_UNIT + b] = true
+	out.append_array(bands.keys())
+	return out
+
+# how many placements a unit shows
+func _unit_count(C: Dictionary, u: int) -> int:
+	if u < BAND_UNIT: return (C["plans"][u] as Array).size()
+	var n := 0
+	for i in order.size():
+		if int(kinds[order[i]]["_band"]) == u - BAND_UNIT: n += (C["plans"][i] as Array).size()
+	return n
 
 func _new_cell(key: Vector2i) -> Dictionary:
 	var n := Node3D.new(); n.name = "c_%d_%d" % [key.x, key.y]; _root.add_child(n)
@@ -329,21 +379,72 @@ func _show(C: Dictionary, i: int) -> void:
 				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				mi.name = "%s_%d" % [K["id"], v]
 				(C["node"] as Node3D).add_child(mi); nodes.append(mi)
-	var col = K.get("collider")
-	if col is Dictionary and not plan.is_empty():
-		var body := StaticBody3D.new(); body.name = str(K["id"]) + "_col"; body.set_meta("kit_prop", K["id"])
-		body.collision_layer = int(col.get("layer", PROP_LAYER)); body.collision_mask = 0
-		var shape := _shape(K["id"], col)
-		var sy: float = (col["box"] as Vector3).y * .5 if col.has("box") else (col["cyl"] as Vector2).y * .5
-		for p in plan:
-			var cs := CollisionShape3D.new(); cs.shape = shape
-			var x := _xform(p, Vector3.ZERO)
-			cs.transform = Transform3D(x.basis.orthonormalized(), x.origin + Vector3(0, sy + float(col.get("y", 0.0)), 0))
-			body.add_child(cs)
-		(C["node"] as Node3D).add_child(body); nodes.append(body)
+	_collider(C, K, plan, nodes)
 	built_count += plan.size()
 	(C["live"] as Dictionary)[i] = nodes
 	_night_nodes(K, nodes)
+
+# ONE StaticBody per kind and cell, a shape per placement (only kinds with a "collider")
+func _collider(C: Dictionary, K: Dictionary, plan: Array, nodes: Array) -> void:
+	var col = K.get("collider")
+	if not (col is Dictionary) or plan.is_empty(): return
+	var body := StaticBody3D.new(); body.name = str(K["id"]) + "_col"; body.set_meta("kit_prop", K["id"])
+	body.collision_layer = int(col.get("layer", PROP_LAYER)); body.collision_mask = 0
+	var shape := _shape(K["id"], col)
+	var sy: float = (col["box"] as Vector3).y * .5 if col.has("box") else (col["cyl"] as Vector2).y * .5
+	for p in plan:
+		var cs := CollisionShape3D.new(); cs.shape = shape
+		var x := _xform(p, Vector3.ZERO)
+		cs.transform = Transform3D(x.basis.orthonormalized(), x.origin + Vector3(0, sy + float(col.get("y", 0.0)), 0))
+		body.add_child(cs)
+	(C["node"] as Node3D).add_child(body); nodes.append(body)
+
+# Every batched kind of band b in this cell baked into ONE MeshInstance3D (a surface per material), plus their
+# colliders. Bakes a kind at a time and stops once BAKE_US is used up: returns true when the band is on screen.
+const BAKE_US := 700
+func _show_band(C: Dictionary, b: int) -> bool:
+	var rect: Rect2 = C["rect"]; var origin := Vector3(rect.get_center().x, 0, rect.get_center().y)
+	if not C.has("jobs"): C["jobs"] = {}
+	if not (C["jobs"] as Dictionary).has(b): C["jobs"][b] = {"i": 0, "by_mat": {}, "mats": []}
+	var job: Dictionary = C["jobs"][b]
+	var by_mat: Dictionary = job["by_mat"]; var mats: Array = job["mats"]
+	var t0 := Time.get_ticks_usec()
+	while job["i"] < order.size():
+		var i: int = job["i"]; job["i"] = i + 1
+		var K: Dictionary = kinds[order[i]]; var plan: Array = C["plans"][i]
+		if int(K["_band"]) != b or plan.is_empty(): continue
+		var meshes := _meshes_of(K)
+		if meshes.is_empty(): continue
+		for p in plan:
+			var mesh: Mesh = meshes[posmod(int(p.get("v", 0)), meshes.size())]
+			var x := _xform(p, origin)
+			for s in mesh.get_surface_count():
+				if mesh.surface_get_primitive_type(s) != Mesh.PRIMITIVE_TRIANGLES: continue
+				var m = mesh.surface_get_material(s)
+				if not by_mat.has(m):
+					var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); by_mat[m] = st; mats.append(m)
+				(by_mat[m] as SurfaceTool).append_from(mesh, s, x)
+		if Time.get_ticks_usec() - t0 > BAKE_US and job["i"] < order.size(): return false
+	(C["jobs"] as Dictionary).erase(b)
+	var tc := Time.get_ticks_usec()
+	var nodes := []; var n := 0
+	for i in order.size():
+		var K: Dictionary = kinds[order[i]]
+		if int(K["_band"]) != b: continue
+		_collider(C, K, C["plans"][i], nodes)
+		n += (C["plans"][i] as Array).size()
+	if not mats.is_empty():
+		var am := ArrayMesh.new()
+		for m in mats:
+			(by_mat[m] as SurfaceTool).commit(am)
+			am.surface_set_material(am.get_surface_count() - 1, m)
+		var mi := MeshInstance3D.new(); mi.mesh = am; mi.position = origin; mi.name = "band_%d" % b
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		(C["node"] as Node3D).add_child(mi); nodes.append(mi)
+	built_count += n
+	(C["live"] as Dictionary)[BAND_UNIT + b] = nodes
+	max_commit_us = maxi(max_commit_us, Time.get_ticks_usec() - tc)
+	return true
 
 func _shape(id: String, col: Dictionary) -> Shape3D:
 	if _shapes.has(id): return _shapes[id]
@@ -361,7 +462,7 @@ func _hide(C: Dictionary, i: int) -> void:
 	for n in nodes:
 		_usable.erase(n)
 		if is_instance_valid(n): (n as Node).queue_free()
-	built_count -= (C["plans"][i] as Array).size()
+	built_count -= _unit_count(C, i)
 	(C["live"] as Dictionary).erase(i)
 
 # ---------------------------------------------------------------- night
@@ -378,7 +479,8 @@ func _night_pass() -> void:
 	_night_seen = now
 	for key in _cells:
 		var C: Dictionary = _cells[key]
-		for i in (C["live"] as Dictionary): _night_nodes(kinds[order[i]], C["live"][i])
+		for i in (C["live"] as Dictionary):
+			if i < BAND_UNIT: _night_nodes(kinds[order[i]], C["live"][i])     # batched kinds have no night mode
 
 # ---------------------------------------------------------------- E on an interactive prop
 # main._interact asks last: the nearest live interactive node with a "use" within its "use_r" (default 2 m)
@@ -417,14 +519,17 @@ func _prompt_tick() -> void:
 
 # ---------------------------------------------------------------- dev
 func info() -> String:
-	var per := {}; var mm := 0; var bodies := 0; var planned := 0
+	var per := {}; var mm := 0; var baked := 0; var bodies := 0; var planned := 0
 	for key in _cells:
 		var C: Dictionary = _cells[key]
 		if C["next"] >= order.size(): planned += 1
-		for i in (C["live"] as Dictionary):
-			per[order[i]] = int(per.get(order[i], 0)) + (C["plans"][i] as Array).size()
-			for n in C["live"][i]:
+		for u in (C["live"] as Dictionary):
+			for i in order.size():
+				if i == u or (u >= BAND_UNIT and int(kinds[order[i]]["_band"]) == u - BAND_UNIT):
+					per[order[i]] = int(per.get(order[i], 0)) + (C["plans"][i] as Array).size()
+			for n in C["live"][u]:
 				if n is MultiMeshInstance3D: mm += 1
+				elif n is MeshInstance3D: baked += 1
 				elif n is StaticBody3D: bodies += 1
 	var near := {}                       # the closest planned one of each kind to her (for --kitcam close-ups)
 	if is_instance_valid(torii):
@@ -437,8 +542,10 @@ func info() -> String:
 					if not near.has(order[i]) or d < near[order[i]][0]: near[order[i]] = [d, p["at"]]
 	var ns := ""
 	for id in near: ns += " %s@(%.1f,%.2f,%.1f)" % [id, near[id][1].x, near[id][1].y, near[id][1].z]
-	return "PROPS kinds %d cells %d (planned %d) instances %d multimeshes %d bodies %d todo %d atlas %.0f%% view %d gfx %d %s nearest:%s" % [
-		order.size(), _cells.size(), planned, built_count, mm, bodies, _todo.size(), Kit.atlas_used() * 100.0, _view, _gfx, str(per), ns]
+	return "PROPS kinds %d cells %d (planned %d) instances %d baked %d multimeshes %d bodies %d todo %d show steps %d avg %.2f ms slowest %.1f ms, slowest plan %.1f ms, slowest commit %.1f ms meshes built at load in %.0f ms, atlas %.0f%% view %d gfx %d | frame: draws %d objects %d prims %d | %s nearest:%s" % [
+		order.size(), _cells.size(), planned, built_count, baked, mm, bodies, _todo.size(), _show_n, _show_us / 1000.0 / maxf(1.0, _show_n), max_show_us / 1000.0, max_plan_us / 1000.0, max_commit_us / 1000.0, build_ms, Kit.atlas_used() * 100.0, _view, _gfx,
+		Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME),
+		Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME), str(per), ns]
 
 # --kitcam=x,y,z,tx,ty,tz with --shot=PATH (and --at=x,z,yaw to put her near, so the cells there get built): the shot
 # is taken by a free camera at x,y,z looking at tx,ty,tz, without the HUD. For close looks at props.
@@ -472,7 +579,8 @@ func _dev_aerial(arg: String) -> void:
 				if _cells.has(key): continue
 				var C := _new_cell(key)
 				while C["next"] < order.size(): _plan(C, key)
-				for i in order.size():
-					if not (C["plans"][i] as Array).is_empty(): _show(C, i)
+				for u in _units(C):
+					if u >= BAND_UNIT: while not _show_band(C, u - BAND_UNIT): pass
+					else: _show(C, u)
 	Kit.flush()
 	print(info())
