@@ -308,12 +308,13 @@ func _process(dt: float) -> void:
 	var tp := torii.global_position
 	var c0 := Vector2i(floori(tp.x / CELL), floori(tp.z / CELL))
 	var best := {}; var bd := READ_R
+	var gone := []                  # spots whose node was freed (a kit cell unloaded): dropped, so they don't pile up
 	for cx in range(c0.x - 1, c0.x + 2):
 		for cz in range(c0.y - 1, c0.y + 2):
 			for s in _spots.get(Vector2i(cx, cz), []):
 				if _done.has(s["k"]): continue
 				var p = _spot_pos(s)
-				if p == null: _done[s["k"]] = true; continue
+				if p == null: gone.append([Vector2i(cx, cz), s]); continue
 				var d := Vector2(p.x - tp.x, p.z - tp.z).length()
 				if d > MEET_R: continue
 				var e := w(str(s["id"]))
@@ -321,6 +322,8 @@ func _process(dt: float) -> void:
 				if s["how"] == "meet":
 					if _teach(str(s["id"]), p, false, str(s["text"])): _done[s["k"]] = true
 				elif d < bd: best = s; bd = d
+	for g in gone:
+		(_spots[g[0]] as Array).erase(g[1]); _keys.erase(g[1]["k"])
 	_cur = best
 	var show: bool = not _cur.is_empty() and torii.get("on_bike") != true and _calm() and not _fight()
 	if not show:
@@ -447,6 +450,10 @@ func _dev_test(dir: String) -> void:
 	imp.queue_free(); await tree.physics_frame; await tree.physics_frame
 	for i in 3: _last = -1e9; _last_hard = -1e9; teach("girilmez")          # above her unit: "hard" ~2 of 3 times
 	await tree.create_timer(4.0).timeout
+	# (the imp or a passing car may have nudged her: back to the spot, standing still)
+	p.global_position = Vector3(-26, tp.y + .05, 2); p.set("velocity", Vector3.ZERO)
+	for f in 6: await tree.physics_frame
+	tp = p.global_position
 	# two signs in front of her, as a builder would make them: a shop sign and a road sign
 	var shop := shop_name(3, "firin")
 	var signs := [[tp + Vector3(-1.2, 1.6, -2.2), "firin", shop["name"], Color("ffd66b")], [tp + Vector3(2.4, 1.4, -4.0), "dur", Sehir.sign("dur"), Color("ff5a5a")]]
@@ -457,6 +464,10 @@ func _dev_test(dir: String) -> void:
 	for f in 20: await tree.process_frame
 	await tree.create_timer(.5).timeout
 	print("SEHIRTEST prompt visible=%s over=%s" % [_prompt != null and _prompt.visible, _cur.get("text", "")])
+	if _prompt == null or not _prompt.visible:
+		var L := Lessons.me
+		print("SEHIRTEST why no prompt: overlay=%s cut=%s quiz=%s lesson=%s/%s/%s/%s fight=%s bike=%s spots=%d her=%s" % [Overlay.any(), Cutscene.busy(), QuizUI.open,
+			L.active, L.pend, L.quiz_pend, L.skipping, _fight(), torii.get("on_bike"), _spots.size(), torii.global_position])
 	await RenderingServer.frame_post_draw
 	if dir != "": get_viewport().get_texture().get_image().save_png(dir + "/sehir_prompt.png")
 	for pressed in [true, false]:                       # E through the real input path (main._interact -> try_read)

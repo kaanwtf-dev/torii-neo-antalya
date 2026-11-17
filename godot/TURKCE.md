@@ -51,7 +51,12 @@ out.append(Props.at(pos, yaw, v))
 Sehir.spot(Vector3(pos.x, 3.0, pos.y), s["id"], s["name"])      # registering the same spot twice is fine
 ```
 
-`spot` with a Node3D uses its live position: register it after it is in the tree. Spots are cleared on a reload.
+Sehir gives the words; the kit draws them: `Kit.sign(Sehir.shop_name(rng, "firin")["name"], 1.6)` is a crisp
+sign mesh with real İ Ş Ğ Ü Ö Ç, `Kit.text_tile(Sehir.sign("dur"))` puts a short word into the atlas.
+
+`spot` with a Node3D uses its live position: register it after it is in the tree. Prefer a Vector3 inside kit
+`place` functions (a cell that unloads and comes back registers the same spot again, which is free); a spot whose
+node is freed drops out by itself. Spots are cleared on a reload.
 Sehir is set up before Props in `main.gd`, so kinds can call it from `register` / `place` / `spawn`.
 `teach()` is cheap and safe to call every frame: it says no until the pace allows. Don't build your own word
 toasts: call `Sehir.teach` so it counts in WORDS, gets spoken and comes back in quizzes.
@@ -121,3 +126,14 @@ balconies, roofs → 🏢 · park / beach / river → 🌳 · parked cars, buses
 musicians, walkers → 🧑 + `lines` · weather, day and night → 🌤 + `lines.hava` · crates, barrels, vending machines → 📦 ·
 arcade, fishing, football, claw machine, photo spots, races → 🎮 · rooftops, alleys, graffiti, rooms → 🤫 + `graffiti` ·
 skills, monsters, bosses → ⚔️. Missing a word? Add it (rules above) rather than hard-coding Turkish in your file.
+
+## For CITY_KIT.md
+
+`godot/CITY_KIT.md` did not exist when this page was written (kit.gd points to it). Whoever writes it: paste this.
+
+> **Turkish on everything.** Every sign, shop name, street plate, bus stop, vendor cry and street line comes from
+> `Sehir` (`scripts/sehir.gd`, words in `assets/lessons/sehir.json`), never hard-coded: `Sehir.shop_name(rng, "firin")`,
+> `Sehir.sign("dur")`, `Sehir.street_at(x, z)`, `Sehir.line("simitci", rng)`. Draw the text with `Kit.sign` /
+> `Kit.text_tile`, and register what she can read with `Sehir.spot(pos, id, text)` (📖 E · OKU) or a thing she
+> meets with `Sehir.spot(pos, id, "", "meet")`. Rules, the word list by area and the Turkish capitals (İ / I):
+> [TURKCE.md](TURKCE.md).
