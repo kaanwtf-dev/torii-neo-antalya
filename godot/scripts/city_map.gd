@@ -9,7 +9,7 @@
 #   heights                 terrain_y (the 7.2 height function, no physics), ground_y (a real ray onto the city), roof_y(b)
 #   blocks + buildings      blocks, block_at, blocks_in(rect); buildings, building_at, buildings_in(rect), nearest_wall
 #   deterministic helpers   rng(cx, cz, salt), roll(...), and slots: curb_slots / corner_slots / wall_slots / roof_slots /
-#                           road_slots / intersections / scatter, all for a Rect2 (a Props cell)
+#                           road_slots / parking_slots / intersections / scatter, all for a Rect2 (a Props cell)
 #   KEEP-CLEAR              keep_clear(x, z, r, tag), keep_rect(rect, tag), is_clear(x, z, r): every gameplay spot is in
 #                           it (spawn, checkpoints, mission steps, quest givers, tutors, shops, tavla tables, hotspots,
 #                           interactables, chests, nazars, weapon spots, gods, lamp posts, the bike), so no prop blocks one

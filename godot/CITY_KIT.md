@@ -21,10 +21,14 @@ sign, a night glow, a collider, an E prompt; `--kitstress=N`: a load test).
 
 ## 1. Add your kind (one file per builder)
 
-Make **one new file** `godot/scripts/kinds/<NN>_<yours>.gd`. Props finds every `.gd` in `scripts/kinds/` by itself
-(sorted by name) and calls its `static func register()`. Nobody edits a shared list, nobody touches main.gd.
-The number prefix is the order: **earlier files get first pick of a spot** (a kind can't land on another kind's
-spot). Suggested prefixes, so big things claim space before small things:
+Make **one new file** `godot/scripts/kinds/<NN>_<yours>.gd` and add **one line** with its name to `Props.KINDS` at the
+top of `props.gd` (`"20_benches",`; keep the list sorted). Props loads exactly the files in that list and calls their
+`static func register()`. Nobody touches main.gd. (Why a list and not "every file in the folder": the in-game updater
+lays its pack OVER the app's files and never deletes one, so a renamed or removed kinds file would come back as a ghost.
+A file that's in the folder but not in the list is ignored, with a warning in dev runs.)
+Who gets a spot first: kinds that draw **further** are planned first (a cell is only planned as far as the kinds that
+reach it, so far kinds must come first), then the file order: **earlier files get first pick of a spot** (a kind can't
+land on another kind's spot). Suggested prefixes, so big things claim space before small things:
 
 | prefix | builder |
 |---|---|
@@ -80,6 +84,18 @@ Rules for `place`:
 - yaw 0 = the model's +z looks south (+z). `CityMap.yaw_of(dir)` turns +z towards a direction.
 - Don't test keep-clear / overlaps yourself: Props does it after you (see the register keys below).
 
+A thing flush on a wall, high up (shop signs, AC units, awnings): slots 4 cm off the wall, lifted, and the real-city
+test moved out in front of the wall (tested: 39 signs downtown, flush, none over a door or another sign):
+```gdscript
+Props.register("shop_sign", {
+	"build": func(): return Kit.sign("BAKKAL ŞİŞLİ", 1.6, .5),
+	"place": func(rect, _rng, _cell):
+		return CityMap.wall_slots(rect, 3.0, .04).filter(func(s): return s["front"] and CityMap.roll(s["pos"].x, s["pos"].y, "shop_sign") < .3),
+	"r": .3, "lift": 2.6,                       # 2.6 m up the wall
+	"free_off": .3, "free_r": .2, "free_h": .6, # test 2.6-3.2 m, 14-54 cm out from the wall
+	"dist": 90.0, "regions": ["downtown", "beach"]})
+```
+
 ---------------------------------------------------------------------------------------------------------------------
 
 ## 2. Props.register: every key
@@ -89,24 +105,38 @@ Props.register(id, {
   "build":    Callable -> Mesh | Array of Meshes      variants; a placement's "v" picks one (wraps)
   "place":    Callable(rect, rng, cell) -> Array      the generator (section 1)
   "r":        0.4       footprint radius (m) for keep-clear, overlaps and the real-city test
-  "dist":     90.0      draw distance; batched kinds round UP to a band (50 / 90 / 150); scaled by VIEW and GRAFİK
+  "dist":     90.0      draw distance; batched kinds round UP to a band (50 / 90 / 150); scaled by VIEW and GRAFİK.
+                        Over 150 the kind is unbatched automatically (its own MultiMesh per variant, a draw call each)
   "density":  1.0 | [FAR, MID, NEAR]   share kept (a number is multiplied by [1, .75, .5] by VIEW); x Props.detail
   "regions":  ["downtown", ...]        cells touching none of these are skipped fast (CityMap.region_of names)
   "collider": {"box": Vector3(w, h, d)} | {"cyl": Vector2(radius, height)}, optional "y" (lift)
-              ONE StaticBody per kind and cell on physics layer 6 (Props.PROP_LAYER = 32): she bumps into it, ground
-              rays, cars and monsters don't see it. Only for things big enough to matter. Kinds with a collider are
-              refused in car lanes and on the walkers' loop (CityMap.in_the_way) unless "block": true.
+              ONE StaticBody per kind and cell on physics layer 6 (Props.PROP_LAYER = 32). Who sees it:
+              - Torii bumps into it on foot. On the bike it's a curb: she slows down, never spills (only real walls
+                and monsters throw her off). Her blob shadow lands on it, and the ledge climb works on it: anything
+                0.55-2.5 m tall with a flat top is CLIMBABLE (a bus shelter roof, a kiosk, a car). Keep a collider
+                under 0.45 m (she steps over it) or a cylinder if she shouldn't stand on it.
+              - NOT seen (their rays use the mask Props.NOT_PROPS or 1): the camera (it never jumps in front of a
+                prop), her respawn ground, the cars, the walkers, monsters, mission / spawner rays, item / ammo /
+                weapon drops, shops' ground. So cars and walkers would drive / walk straight THROUGH a solid prop:
+                that's why kinds with a collider are refused in car lanes and on the walkers' squares
+                (CityMap.in_the_way) unless "block": true. Use Props.NOT_PROPS on any new ground ray of yours.
   "spawn":    Callable(placement) -> Node3D   INTERACTIVE: a real node per placement instead of a batched mesh
   "use":      Callable(node, torii)           E on the nearest one within "use_r" (default 2 m); main._interact asks last
   "prompt":   "E · OTUR"   "prompt_y": 1.6   one floating word over the nearest usable one
-  "night":    "" | "only" | "off"   shown only after dark / only by day (makes the kind unbatched)
+  "night":    "" | "only" | "off"   shown only after dark / only by day (makes the kind unbatched); while hidden its
+                                     colliders are switched off too (collision_layer 0), so no invisible walls
   "batch":    true      false = its own MultiMesh per variant (only if you must; costs a draw call per cell)
   "clear":    true      respect CityMap.is_clear (keep-clear spots)
   "free":     true      respect the real city (CityMap.is_free: a physics box against city.glb)
-  "overlap":  true      don't land on a spot an earlier kind took in this cell
+  "overlap":  true      don't land on a spot an earlier kind took in this cell. Two things only clash when their height
+                        bands meet too (lift .. lift + free_h): a sign high on a wall can sit over a trash pile
   "decal":    false     true = flat ground mark: clear / free / overlap off, "lift" = Props.DECAL_Y (3.5 cm)
-  "free_r":   r         the real-city test box's half width (smaller for things leaning on a wall)
-  "free_h":   1.4       ... and its height
+  "free_r":   r         the real-city test box's half width (smaller for things leaning on a wall; at least .15,
+                        or .02 when "free_off" is set)
+  "free_h":   1.4       ... its top over the ground (the box starts at .25 m, over the kerb). With a "lift" the box
+                        starts AT the lift and is free_h tall: a sign 2.6 m up is tested at 2.6-3.6 m, not at the ground
+  "free_off": 0.0       move that box this far out along the prop's front (+z after yaw): a flush wall prop tests the
+                        space in front of the wall instead of the wall itself (see the wall sign below)
   "ground":   "ray" | "terrain" | number   where y comes from (ray onto the city = kerbs and steps right)
   "lift":     0.0       added to y
 })
@@ -115,15 +145,21 @@ Props.register(id, {
 Placements: `Props.at(pos, yaw := 0.0, v := 0, scale = 1.0)` (scale a float or a Vector3).
 
 Other Props calls:
-- `Props.me` — the live node (null between scenes). `Props.me.refresh()` re-plans every cell.
-- `Props.set_detail(k)` — **the detail-density hook** (0..1, multiplies every kind's density; re-plans on the next scan).
+- `Props.me` — the live node (null between scenes). `Props.me.refresh()` re-plans every cell. A kind registered
+  late (after the game started) works: register() rebuilds every cell by itself.
+- `Props.set_detail(k)` — **the detail-density hook** (0..1, multiplies every kind's density). Plans are always made
+  at full density and the density is applied when a cell is shown (a stable roll per spot), so a density change
+  (this hook, VIEW, the Quality governor) never re-plans: each cell is re-shown nearest first and the old props stay
+  on screen until their replacement is there.
   Nothing sets it yet; GRAFİK / the Quality governor may. Distances already follow VIEW (FAR 1 / MID .85 / NEAR .7) and
   GRAFİK (PS1 1 / SHARP 1.2 / SMOOTH 1.4), density follows VIEW, so a slow Mac sheds props by itself.
 - `Props.CELL` = 40 m (`Props.cell_of(x, z)`, `Props.cell_rect(cell)`).
 
-How streaming works: every .25 s Props lists the cells within reach, then plans (one kind of one cell per step) and
-shows them nearest first, inside a 1.5 ms per-frame budget (12 ms for the first .6 s after a load or a teleport, while
-the screen is still settling). Every **static** kind of a cell is baked into ONE mesh per distance band (a surface per
+How streaming works: every .25 s Props lists the cells within reach, then plans (one kind of one cell per step, only
+the kinds that reach that cell) and shows them nearest first, inside a 1.5 ms per-frame budget (12 ms while the screen
+is covered: a menu, a cutscene, a dark fade; 4 ms for .6 s after she jumps far with the screen showing). A band is
+baked in small steps (placements checked one by one, one material committed per step, colliders a kind per step), so
+no single step runs long. Every **static** kind of a cell is baked into ONE mesh per distance band (a surface per
 material), so 40 kinds cost a cell 1-3 draw calls, not 40. Meshes are built once, at load, never mid-walk. Cells she
 leaves are freed. A NEW GAME / loaded save reloads the scene: `Props.drop()` / `Kit.drop()` / `CityMap.drop()` run from
 `main._drop_statics()` and everything registers again; nothing is left behind (checked with `--quittest=reload`).
@@ -138,7 +174,8 @@ All static, x / z in world metres (north = -z, east = +x), a `Vector2` is always
 edges, the beach promenade, the runway), `BUILDING`, `PARK`, `PLAZA` (bazaar, arena, Old Soul's terrace), `SAND`,
 `WATER`, `GRASS` (hills, suburbs), `BANK` (the raised river banks), `DECK` (Tower Bridge), `OTHER` (far zones).
 Shortcuts: `is_road`, `is_sidewalk`, `is_water`, `is_walkable`, `has_traffic` (7.2's cars drive there: x or z = -120,
--80, -40, 0, 40), `in_the_way(x, z, r)` (a car lane or the walkers' loop 17 m from a block centre).
+-80, -40, 0, 40, the full 9 m width), `in_the_way(x, z, r)` (a car lane, or the square a walker circles: 17 m round each
+real walker centre in people.json, `CityMap.ped_loops`: 9 downtown blocks + 5 in the suburbs).
 
 **Regions.** `region_of(x, z)` → `"downtown"` (the street grid), `"park"` (the two parks), `"riverside"` (river + banks,
 x ≈ -235..-193), `"westbank"` (across the river), `"beach"` (x ≥ 100), `"hill"` (north / west of the old city:
@@ -154,6 +191,9 @@ beyond; suburb streets at z 251 / 289 / 327 and x 6, sea south of z 332.
 `ground_y(x, z)` (a real ray onto city.glb: kerbs, steps; falls back to terrain_y before physics is up),
 `roof_y(building_id)`.
 
+**The east strip.** Between street x = 80 and the beach (x 84.5..100) there are no blocks: it's APRON with a row of
+buildings, so `curb_slots` / `corner_slots` give nothing there; use `wall_slots` (their street-side wall is `front`).
+
 **Blocks and buildings.** `blocks` (Array of `{id, rect: Rect2, c, col, row, west, special}`; special = "park",
 "capitol", "bazaar", "arena", "oldsoul" or ""), `block_at(x, z)`, `blocks_in(rect)`.
 `buildings` (`{id, x, z, hw, hd, h, rect, block, house}`, 102 of them, baked from city.glb by
@@ -167,25 +207,33 @@ beyond; suburb streets at z 251 / 289 / 327 and x 6, sea south of z 332.
 |---|---|---|
 | `curb_slots(rect, spacing=4, inset=1, corner=3.5)` | along every block edge, `inset` m in from the kerb | `pos, out (to the street), yaw (faces the street), along, block, side, i, surf` |
 | `corner_slots(rect, inset=1.5)` | the 4 corners of each block | `pos, out (diagonal), yaw, block, corner, lamp (a lamp post within 2 m), surf` |
-| `wall_slots(rect, spacing=3, off=.35, corner=1)` | along building walls, `off` m out | `pos, out, yaw (away from the wall), along, b, face, i, w, front (looks at the nearest street), surf` |
+| `wall_slots(rect, spacing=3, off=.35, corner=1)` | along building walls, `off` m out | `pos, out, yaw (away from the wall), along, b, face, i, w, front (looks at the nearest street; off the grid: the wall with a road nearest straight out of it), surf` |
 | `roof_slots(rect, spacing=4, inset=1.2)` | a grid on flat roofs (houses have none) | `pos, y (roof height), b, edge` |
 | `road_slots(rect, spacing=8)` | down the middle of every downtown street | `pos, dir, yaw, ns, line, cross (in a crossing), traffic` — a lane's middle is `pos + Vector2(-dir.y, dir.x) * 2.2` |
+| `parking_slots(rect, spacing=6.5, off=3.1, gap=3)` | the kerb lanes of streets WITHOUT traffic, none near a crossing | `pos, dir, yaw (along its side's driving direction), out, ns, line, side` |
 | `intersections(rect)` | crossing centres | `Vector2` |
 | `scatter(rect, rng, n, [CityMap.SAND, ...])` | n random tries landing on those surfaces | `Vector2` |
+
+**Parking.** The 5 traffic streets (x or z = -120..40) have no room for parked cars: 7.2's cars use the full width.
+Park on the others (x = -160 / 80, z = -160 / 80 / 120) with `parking_slots`; Props still drops a car with a collider
+on a walker's square (the kerb lane beside a block that walkers circle), so some stretches stay empty. Tested: a 4.2 m
+box car with a collider got 274 spots downtown.
 
 **Randomness.** `rng(a, b, salt)` (a seeded generator), `roll(x, z, salt)` (one stable number in [0, 1) for a spot),
 `seed_of(a, b, salt)`.
 
 **KEEP-CLEAR.** `keep_clear(x, z, r, tag)`, `keep_rect(rect, tag)`, `is_clear(x, z, r)`. Filled automatically from the
 game's own data, so a new mission or quest is covered without touching the kit: the spawn, the bike (-20, -11),
-Bandit, checkpoints, every mission step / delivery / pickup / travel spawn (missions.json), quest givers + quest steps,
+Bandit, checkpoints, every mission step / delivery / mob spawn / travel spawn (missions.json), mission pickups (with
+their whole random spread), quest givers + quest steps (targets, to / from, spawns, Kaptan's race rings (4 m), chase and
+escort paths, pages to collect, delivery stops, the cats to photograph),
 tutors and Old Soul's door, tavla tables, shops, hotspots (Kaan's door, the airport gate + airstrips), people who
 stand or sit (people.json), chests / nazar beads / weapon spots (items.json), god shrines, fountains, simit carts, the
 DJ booth, Josh, the Cruze's parking spots, every lamp post, the runway and Tower Bridge.
 **If your system adds a gameplay spot at runtime** (a new NPC, a new E thing), call `CityMap.keep_clear(...)` in its
 setup — main creates Props after the other systems and planning starts two physics frames later, so it's in time.
 
-`is_free(x, z, r, h)` = no part of the real city (or another static body) inside that box; Props uses it so nothing
+`is_free(x, z, r, h, y, lo=.25)` = no part of the real city (or another static body) inside that box; Props uses it so nothing
 grows out of a baked palm, bench, kiosk or wall.
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -271,6 +319,7 @@ Measured on Kaan's MacBook Air at the spawn (−24, −8), VIEW FAR, GRAFİK SMO
 | no props (`--props=off`) | ~212 | 963 | 112.6 k | 0 |
 | the 3 example kinds | ~209-212 | 978 (+15) | 118.7 k | 273 in 43 cells |
 | + 8 stress kinds (`--kitstress=8`, ≈ 8 builders) | ~206 | 985 (+22) | 159.8 k | 1337 |
+| re-measured after the review fixes (11-17): off / 3 kinds / +8 stress | 213 / 213-224 / 217 | 973 / 967-977 / 988 | 113.1 / 118.1-118.9 / 159.4 k | 0 / 273 / 1336 |
 
 (The first run after a different one is often ~140 FPS while the Mac warms up; run twice.) Showing a cell: average
 0.1 ms, slowest 0.4 ms (1.0 ms with the stress kinds); planning one kind of a cell ≤ 0.3 ms; all meshes built at load
@@ -322,6 +371,8 @@ short (`perl -e 'alarm 50; exec @ARGV' godot ...`).
 ## 9. Checklist before you hand in
 
 - [ ] One file `scripts/kinds/NN_name.gd`, `extends RefCounted`, `static func register()`; tile names prefixed.
+- [ ] Its name added to `Props.KINDS` (props.gd), or it never loads.
+- [ ] A collider only if she should bump into it; ≤ 0.45 m tall or a cylinder if she shouldn't climb onto it.
 - [ ] No `randf()` / `randi()` outside the given rng; same city every launch.
 - [ ] `regions` set; `dist` and `density` sensible; collider only where she should bump into it.
 - [ ] Pack models copied into `godot/assets/props/<pack>/` (+ colormap for Kenney), imported, `.import` files committed.
@@ -344,3 +395,5 @@ short (`perl -e 'alarm 50; exec @ARGV' godot ...`).
 - One downtown block (around x 60, z -180) renders as a near-black ground plate in aerial tiles; it's city.glb, not
   the kit.
 - Batched kinds have no night mode; a kind with `"night"` becomes unbatched (a draw call per variant per cell).
+- Any new ground ray (a new NPC, a new vehicle, a new drop) should set `q.collision_mask = Props.NOT_PROPS` (or 1),
+  or it lands on top of props.

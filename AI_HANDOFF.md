@@ -106,6 +106,14 @@ Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on to
 - Never put Torii's real photo (`assets/screenshots/torii face.jpg`) in git — it's ignored on purpose.
 
 ## Log
+- 2026-11-17 Claude (8.3 city kit review fixes, `build/8.3`): kinds now load from the `Props.KINDS` list in props.gd
+  (one line per builder: update packs never delete old files); walkers' squares come from people.json (`CityMap.ped_loops`)
+  + new `CityMap.parking_slots`; prop colliders: off while a "night" kind is hidden, the camera / respawn / cars / walkers /
+  drops / shops ground rays ignore them (`Props.NOT_PROPS`), the bike just clips them (no spill); wall props: lift-aware
+  real-city test + `free_off`, overlaps by height band; keep-clear covers quest race rings, paths, pages, stops, cats,
+  mob spawns, pickup spreads; density applied at show (VIEW change = re-show, no re-plan); far kinds planned first and
+  only as far as they reach; band bakes split in small steps; 12 ms burst only while the screen is covered. CITY_KIT.md
+  updated. Boot + reload quittests clean, FPS at spawn unchanged (~213-224).
 - 2026-11-17 Claude (8.3 city kit, `build/8.3`): **CITY KIT done** (not reviewed by a second agent yet): `CityMap`
   (city_map.gd), `Kit` (kit.gd), `Props` (props.gd, wired in main `_ready` + `_interact` + `_drop_statics`), kinds in
   `scripts/kinds/` (auto-loaded by name; 3 live examples: manhole/drain, hydrant, trash), guide `godot/CITY_KIT.md`
