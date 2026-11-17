@@ -29,6 +29,7 @@ Sehir.w("firin")                 # {id, tr, en, e, u, a, say?, sign?, where, ex:
 Sehir.sign("dur")                # "DUR": the word's sign text, or a shop kind's sign word, else the word in capitals
 Sehir.shop_name(rng, "eczane")   # {kind, id, sign: "ECZANE", name: "LALE ECZANESİ", en, extra: ["NÖBETÇİ ECZANE"]}
 Sehir.shop_name(rng)             # any shop kind
+Sehir.shop_names("firin")        # ["DENİZ FIRINI", "ÖZ ANTALYA FIRINI", ...]: every full name, fixed order (for variants)
 Sehir.street_name(7, "sokak")    # "Limon Sokak"   kinds: sokak, cadde, bulvar, mahalle   (same key = same name)
 Sehir.street_at(x, z)            # {name, sign: "ATATÜRK CAD.", kind, line}: the downtown grid street nearest (x, z)
 Sehir.street_sign("Lale Sokak")  # "LALE SK."
@@ -43,23 +44,38 @@ Sehir.upper("lale eczanesi")     # "LALE ECZANESİ"
 ```
 
 `rng` can be the kit's cell `RandomNumberGenerator` (same answer every launch), an int (a fixed pick), or nothing
-(random). Inside a kind's `place` function, register spots with the placement's world position:
+(random).
+
+**A kit kind with readable signs.** Never call `Sehir.spot()` inside `place`: Props still drops placements after
+`place` returns (density, keep-clear, overlap, walls), and a spot for a dropped sign floats 📖 over empty pavement.
+Put `"read": [id, text]` on the placement instead; Props registers it only for placements it keeps, and forgets it
+when the cell unloads. And a kind's `build` runs once, with no rng: make one mesh per name and let the placement's
+variant `v` pick both the mesh and the text, so the sign she sees is the sign she reads.
 
 ```gdscript
-var s := Sehir.shop_name(rng, "firin")
-out.append(Props.at(pos, yaw, v))
-Sehir.spot(Vector3(pos.x, 3.0, pos.y), s["id"], s["name"])      # registering the same spot twice is fine
+var NAMES := Sehir.shop_names("firin")                       # fixed order: variant v = NAMES[v]
+Props.register("firin_sign", {
+	"build": func(): return NAMES.map(func(n): return Kit.sign(n, 1.6)),   # crisp text with real İ Ş Ğ Ü Ö Ç
+	"place": func(rect, rng, cell):
+		var out := []
+		# ... pos, yaw from the CityMap slots ...
+		var v: int = rng.randi() % NAMES.size()
+		var a := Props.at(pos, yaw, v)
+		a["read"] = ["firin", NAMES[v]]                         # [id, text] or [id, "", "meet"]
+		out.append(a)
+		return out,
+})
 ```
 
-Sehir gives the words; the kit draws them: `Kit.sign(Sehir.shop_name(rng, "firin")["name"], 1.6)` is a crisp
-sign mesh with real İ Ş Ğ Ü Ö Ç, `Kit.text_tile(Sehir.sign("dur"))` puts a short word into the atlas.
+A road sign is the same with one text: `Kit.sign(Sehir.sign("dur"))` and `"read": ["dur", Sehir.sign("dur")]`.
+`Kit.text_tile(Sehir.sign("dur"))` puts a short word into the atlas.
 
-`spot` with a Node3D uses its live position: register it after it is in the tree. Prefer a Vector3 inside kit
-`place` functions (a cell that unloads and comes back registers the same spot again, which is free); a spot whose
-node is freed drops out by itself. Spots are cleared on a reload.
-Sehir is set up before Props in `main.gd`, so kinds can call it from `register` / `place` / `spawn`.
-`teach()` is cheap and safe to call every frame: it says no until the pace allows. Don't build your own word
-toasts: call `Sehir.teach` so it counts in WORDS, gets spoken and comes back in quizzes.
+Outside the kit, call `Sehir.spot(at, id, text)` yourself. `spot` with a Node3D uses its live position: register it
+after it is in the tree (a kind's `spawn` node is a good `at`); a spot whose node is freed drops out by itself. Spots
+are cleared on a reload. Sehir is set up before Props in `main.gd`, so kinds can call it from `register` / `spawn`.
+`teach()` checks the cheap things first (known, the pace clocks, distance), so calling it now and then from a thing's
+own timer is fine; for "teach when she walks past" use a `"meet"` spot rather than calling it every frame. Don't
+build your own word toasts: call `Sehir.teach` so it counts in WORDS, gets spoken and comes back in quizzes.
 
 Inside `sehir.gd` itself, write `Sehir.sign(...)`: a bare `sign()` there is GDScript's number sign.
 
@@ -80,7 +96,13 @@ Edit `sehir.json` (one word per line). A word:
   İÇİLMEZ and the -ci / -lik shop words = 15). Torii is around unit 2 (a typical save: unit 2, ~20 words).
 - `a`: the area (table below). `where`: `sign` (written on something), `card` (a thing she meets),
   `shout` (a vendor), `talk` (people say it), `graffiti`. A `sign` or `graffiti` needs `sign`.
-- `say`: only where English speakers trip (c = j, ç = ch, ş = sh, ğ silent, ı = "uh", ö ≈ "ur", ü ≈ "ew").
+- `say`: only where English speakers trip (c = j, ç = ch, ş = sh, ğ silent, ı = "uh", ö ≈ "ur", ü ≈ "ew",
+  i = "ee", u = "oo": a bare "I" reads as "eye", "tut" as "tuht"). CAPITALS = the stressed syllable, usually the
+  last one, but never on these: the negative -ma/-me/-maz/-mez (gi-RIL-mez, ya-PUL-maz, BAS-ma-yuh-nuz), -dır
+  (ya-SAK-tur), the formal ending -iniz / -siniz (CHE-kee-neez, af-fe-DER-see-neez, BOO-yoo-roon), -(y)ım (BOO-ra-da-yum).
+  Burada / nerede / sonra stress the first syllable.
+- `not`: optional ids of words that would also be a right answer in a quiz (restoran / lokanta, durak / otobüs
+  durağı): they are never each other's wrong option.
 - `ex`: one short sentence at HER level: `X var.` / `X var mı?` / `X yok.` / `Bu X çok güzel.` / `X nerede?`.
 - Shops: `shops.<kind>` = `names` (full sign names) + `extra` (window signs). Lines: `lines.<who>` =
   `[tr, en, unit]`. Streets, stops, routes and graffiti have their own lists.
@@ -95,7 +117,7 @@ Edit `sehir.json` (one word per line). A word:
   Notices use the formal -iniz form (İTİNİZ, ÇEKİNİZ). Street plates abbreviate (SK., CAD., BLV., MAH.).
 - **Shop names are compounds**: name + kind + -(s)i: LALE ECZANESİ, DENİZ FIRINI, KARDEŞLER KASABI (p → b),
   EGE LOKANTASI. Loanwords often go bare: YILDIZ KUAFÖR, MERKEZ BAKKAL. Copy from `shops` rather than build.
-- **Money**: 5 TL / 5₺ / "beş lira"; numbers after a noun stay singular: iki simit (not simitler).
+- **Money**: 5 TL / 5₺ / "beş lira"; a noun after a number stays singular: iki simit (not iki simitler).
 - **When to add English**: never on the sign itself (it's Neo Antalya, not a tourist trap). The English comes on the
   card, in a toast, or in brackets after a line people say: `"Simit! Taze simit! [i](Fresh simit!)[/i]"`.
 - **Speech**: `Tts.say(tr)` speaks Turkish; `Sehir.teach` already does it. Don't speak English through it.
@@ -114,7 +136,7 @@ Edit `sehir.json` (one word per line). A word:
 | 🌳 Park, beach and river | 27 | `agac` ağaç, `cimen` çimen, `cimenlere_basmayiniz` çimenlere basmayınız, `gul` gül, `lale` lale, `papatya` papatya, `begonvil` begonvil, `portakal_agaci` portakal ağacı, `yaprak` yaprak, `orman` orman, `kum` kum, `dalga` dalga, `sahil` sahil, `sezlong` şezlong, `havlu` havlu, `iskele` iskele, `nehir` nehir, `tas` taş, `kaya` kaya, `havuz` havuz, `oyun_parki` oyun parkı, `salincak` salıncak, `kaydirak` kaydırak, `yuzmek_yasak` yüzmek yasaktır, `yuzmek` yüzmek, `manzara` manzara, `bahce` bahçe |
 | 🚌 Vehicles | 20 | `otobus` otobüs, `taksi` taksi, `dolmus` dolmuş, `tramvay` tramvay, `kamyon` kamyon, `motosiklet` motosiklet, `ambulans` ambulans, `itfaiye` itfaiye, `polis_arabasi` polis arabası, `cop_kamyonu` çöp kamyonu, `tekne` tekne, `liman` liman, `vapur` vapur, `durak` durak, `bilet` bilet, `yolcu` yolcu, `otogar` otogar, `benzin` benzin, `lastik` lastik, `sofor` şoför |
 | 🐈 Animals | 22 | `yavru_kedi` yavru kedi, `sokak_kedisi` sokak kedisi, `tekir` tekir, `sarman` sarman, `miyav` miyav, `pisi_pisi` pisi pisi, `mama` mama, `guvercin` güvercin, `marti` martı, `serce` serçe, `karga` karga, `yuva` yuva, `tuy` tüy, `ucmak` uçmak, `balik` balık, `kaplumbaga` kaplumbağa, `hav_hav` hav hav, `sokak_kopegi` sokak köpeği, `ari` arı, `kelebek` kelebek, `kirpi` kirpi, `tavuk` tavuk |
-| 🧑 Street people | 15 | `amca` amca, `teyze` teyze, `abla` abla, `abi` abi, `cocuk` çocuk, `satici` satıcı, `simitci` simitçi, `garson` garson, `muzisyen` müzisyen, `turist` turist, `esnaf` esnaf, `kestaneci` kestaneci, `insan` insan, `kolay_gelsin` kolay gelsin, `afedersiniz` affedersiniz |
+| 🧑 Street people | 15 | `amca` amca, `teyze` teyze, `abla` abla, `abi` abi, `cocuk` çocuk, `satici` satıcı, `simitci` simitçi, `garson` garson, `muzisyen` müzisyen, `turist` turist, `esnaf` esnaf, `kestaneci` kestaneci, `insan` insan, `kolay_gelsin` kolay gelsin, `affedersiniz` affedersiniz |
 | 🌤 Weather and time of day | 21 | `hava` hava, `gunesli` güneşli, `bulutlu` bulutlu, `yagmurlu` yağmurlu, `ruzgarli` rüzgârlı, `sis` sis, `sisli` sisli, `simsek` şimşek, `gok_gurultusu` gök gürültüsü, `firtina` fırtına, `kar` kar, `gokkusagi` gökkuşağı, `semsiye` şemsiye, `serin` serin, `nemli` nemli, `islak` ıslak, `gun_batimi` gün batımı, `ogleden_sonra` öğleden sonra, `gece_yarisi` gece yarısı, `iyi_aksamlar` iyi akşamlar, `dakika` dakika |
 | 📦 Things to push and break | 16 | `varil` varil, `otomat` otomat, `kutu` kutu, `koli` koli, `sise` şişe, `kova` kova, `tahta` tahta, `cam` cam, `kirmak` kırmak, `itmek` itmek, `atmak` atmak, `agir` ağır, `hafif` hafif, `bos` boş, `dolu` dolu, `bozuk` bozuk |
 | 🎮 Activities | 19 | `oyun` oyun, `jeton` jeton, `puan` puan, `rekor` rekor, `balik_tutmak` balık tutmak, `balik_tutmak_yasak` balık tutmak yasaktır, `olta` olta, `yem` yem, `futbol` futbol, `top` top, `gol` gol, `tekme` tekme, `oyuncak` oyuncak, `hazir` hazır, `basla` başla, `baslangic` başlangıç, `bitis` bitiş, `birinci` birinci, `fotograf_yeri` fotoğraf noktası |
@@ -127,13 +149,13 @@ musicians, walkers → 🧑 + `lines` · weather, day and night → 🌤 + `line
 arcade, fishing, football, claw machine, photo spots, races → 🎮 · rooftops, alleys, graffiti, rooms → 🤫 + `graffiti` ·
 skills, monsters, bosses → ⚔️. Missing a word? Add it (rules above) rather than hard-coding Turkish in your file.
 
-## For CITY_KIT.md
+## In CITY_KIT.md
 
-`godot/CITY_KIT.md` did not exist when this page was written (kit.gd points to it). Whoever writes it: paste this.
+`godot/CITY_KIT.md` carries this paragraph (keep the two in step):
 
 > **Turkish on everything.** Every sign, shop name, street plate, bus stop, vendor cry and street line comes from
 > `Sehir` (`scripts/sehir.gd`, words in `assets/lessons/sehir.json`), never hard-coded: `Sehir.shop_name(rng, "firin")`,
-> `Sehir.sign("dur")`, `Sehir.street_at(x, z)`, `Sehir.line("simitci", rng)`. Draw the text with `Kit.sign` /
-> `Kit.text_tile`, and register what she can read with `Sehir.spot(pos, id, text)` (📖 E · OKU) or a thing she
-> meets with `Sehir.spot(pos, id, "", "meet")`. Rules, the word list by area and the Turkish capitals (İ / I):
-> [TURKCE.md](TURKCE.md).
+> `Sehir.shop_names("firin")`, `Sehir.sign("dur")`, `Sehir.street_at(x, z)`, `Sehir.line("simitci", rng)`. Draw the
+> text with `Kit.sign` / `Kit.text_tile` (one mesh per name, picked by the placement's `v`), and make it readable
+> (📖 E · OKU) with `"read": [id, text]` on the placement, or `[id, "", "meet"]` for a thing she meets; never call
+> `Sehir.spot` inside `place`. Rules, the word list by area and the Turkish capitals (İ / I): [TURKCE.md](TURKCE.md).

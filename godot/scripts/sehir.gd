@@ -12,6 +12,8 @@
 #   Sehir.teach("marti", at)          -> true if she got the word card just now (paced, see below)
 #   Sehir.spot(at, "firin", "DENİZ FIRINI")    a sign she can read: "📖 E · OKU" shows when she stands at it
 #   Sehir.spot(at, "marti", "", "meet")        a thing that teaches its word when she walks past it (paced)
+#   Sehir.shop_names("firin")         -> ["DENİZ FIRINI", ...]   (variant v of a kit sign kind = shop_names(k)[v])
+#   Kit kinds: a placement with "read": [id, text] (or [id, text, "meet"]) becomes a spot when Props keeps it (props.gd)
 #   Sehir.upper("lale eczanesi")      -> "LALE ECZANESİ"   (Turkish capitals: i -> İ, ı -> I; never String.to_upper())
 #
 # teach() goes through the course's own Lessons.teach(): the word joins her "words" (the HUD's WORDS counter), is
@@ -42,6 +44,7 @@ static var D := {}             # sehir.json
 static var _ids := {}          # id -> word entry
 static var _spots := {}        # Vector2i -> Array of {p, n, id, text, how, k}
 static var _keys := {}         # spot key -> true (registering twice is fine)
+static var _owned := {}        # owner (a Props cell key) -> [[grid cell, spot], ...]: dropped together with the cell
 static var _warned := {}
 static var dev := false
 
@@ -124,6 +127,14 @@ static func shop_name(r = null, kind := "") -> Dictionary:
 	return {"kind": k, "id": id, "sign": str(s.get("sign", "")), "name": str(names[_ri(r, names.size())]) if names.size() else str(s.get("sign", "")),
 		"en": str((_ids.get(id, {}) as Dictionary).get("en", "")), "extra": s.get("extra", [])}
 
+# every full name of one shop kind, in a fixed order: a kit sign kind builds variant v from shop_names(k)[v] and its
+# placement reads the same entry, so the sign she sees and the word card always match
+static func shop_names(kind: String) -> Array:
+	var s: Dictionary = (data().get("shops", {}) as Dictionary).get(kind, {})
+	if s.is_empty(): _warn("no shop kind '%s'" % kind); return []
+	var names: Array = s.get("names", [])
+	return names.duplicate() if names.size() else [str(s.get("sign", ""))]
+
 static func street_name(key = null, kind := "sokak") -> String:
 	var S: Dictionary = data().get("streets", {})
 	var list: Array = S.get(kind, [])
@@ -188,7 +199,8 @@ static func _key(at, id: String) -> String:
 	return "%d,%d,%d|%s" % [roundi(p.x * 2), roundi(p.y * 2), roundi(p.z * 2), id]
 
 # at = a Vector3 (or Vector2 x, z), or a Node3D that is already in the tree (its live position is used)
-static func spot(at, id: String, text := "", how := "read") -> void:
+# owner: anything (Props uses its cell key); drop_owner(owner) forgets every spot it registered
+static func spot(at, id: String, text := "", how := "read", owner = null) -> void:
 	if not (at is Vector3 or at is Vector2 or at is Node3D): return
 	var k := _key(at, id)
 	if _keys.has(k): return
@@ -198,7 +210,18 @@ static func spot(at, id: String, text := "", how := "read") -> void:
 	else: p = at if at is Vector3 else Vector3(at.x, 0, at.y)
 	var c := Vector2i(floori(p.x / CELL), floori(p.z / CELL))
 	if not _spots.has(c): _spots[c] = []
-	_spots[c].append({"p": p, "n": (at as Node3D).get_instance_id() if at is Node3D else 0, "id": id, "text": text, "how": how, "k": k})
+	var s := {"p": p, "n": (at as Node3D).get_instance_id() if at is Node3D else 0, "id": id, "text": text, "how": how, "k": k}
+	_spots[c].append(s)
+	if owner != null:
+		if not _owned.has(owner): _owned[owner] = []
+		_owned[owner].append([c, s])
+
+# Props._free_cell: the cell's things are gone (or re-planned), so are their spots
+static func drop_owner(owner) -> void:
+	for cs in _owned.get(owner, []):
+		if _spots.has(cs[0]): (_spots[cs[0]] as Array).erase(cs[1])
+		_keys.erase(cs[1]["k"])
+	_owned.erase(owner)
 
 static func _spot_pos(s: Dictionary):
 	if int(s["n"]) != 0:
@@ -219,7 +242,7 @@ static func teach(id: String, at = null) -> bool:
 
 func setup(p: Node3D, h: Hud) -> void:
 	me = self; torii = p; hud = h; name = "Sehir"
-	_spots.clear(); _keys.clear()
+	_spots.clear(); _keys.clear(); _owned.clear()
 	data()
 	if Lessons.me: _merge_words()
 	for a in OS.get_cmdline_user_args():
@@ -229,7 +252,7 @@ func setup(p: Node3D, h: Hud) -> void:
 
 func _exit_tree() -> void:
 	if me == self: me = null
-	_spots.clear(); _keys.clear()
+	_spots.clear(); _keys.clear(); _owned.clear()
 
 # the city words join the course's WORDS (t = 0: the vocab quiz takes its wrong answers from other city words, the
 # battle quiz's t >= 2 pool and the new-player t = 1 pool never see them). Book words keep their entry.
@@ -243,6 +266,8 @@ func _merge_words() -> void:
 	for e in D.get("words", []):
 		if not _ids.has(str(e.get("id", ""))) or have.has(str(e["tr"])): continue
 		var x := {"tr": str(e["tr"]), "en": str(e["en"]), "e": str(e.get("e", "🏙")), "t": 0, "city": str(e["id"])}
+		if e.get("not") is Array:           # words that would also be a right answer: never each other's wrong option
+			x["not"] = (e["not"] as Array).filter(func(i): return _ids.has(str(i))).map(func(i): return str(_ids[str(i)]["tr"]))
 		W.append(x); have[x["tr"]] = x
 
 func _hard(e: Dictionary) -> bool: return _unit_v(e.get("u")) > her_unit()
@@ -264,16 +289,19 @@ func _fight() -> bool:
 	return false
 
 # "" = she may have it now, else why not (dev_log shows these)
+# Cheap checks first (known, the pace clocks, distance): most calls stop there, before the enemy scan in _fight().
 func _why_not(e: Dictionary, at, read: bool) -> String:
 	if _words().has(str(e["tr"])): return "known"
-	if not _calm(): return "busy"
-	if _fight(): return "fight"
+	if not read:
+		if _t < FIRST: return "early"
+		if _t - _last < GAP: return "pace"
+		if _hard(e) and _t - _last_hard < GAP_HARD: return "hard"
+	if torii == null or not is_instance_valid(torii): return "busy"
 	var p = _pos(at)
 	if p != null and Vector2(p.x - torii.global_position.x, p.z - torii.global_position.z).length() > FAR_R: return "far"
-	if read: return ""
-	if _t < FIRST: return "early"
-	if _t - _last < GAP: return "pace"
-	if _hard(e) and (_t - _last_hard < GAP_HARD or randf() > HARD_P): return "hard"
+	if not _calm(): return "busy"
+	if _fight(): return "fight"
+	if not read and _hard(e) and randf() > HARD_P: return "hard"
 	return ""
 
 func _teach(id: String, at, read: bool, text := "") -> bool:
@@ -325,7 +353,7 @@ func _process(dt: float) -> void:
 	for g in gone:
 		(_spots[g[0]] as Array).erase(g[1]); _keys.erase(g[1]["k"])
 	_cur = best
-	var show: bool = not _cur.is_empty() and torii.get("on_bike") != true and _calm() and not _fight()
+	var show: bool = not _cur.is_empty() and torii.get("on_bike") != true and not _e_taken() and _calm() and not _fight()
 	if not show:
 		if _prompt: _prompt.visible = false
 		return
@@ -335,6 +363,13 @@ func _process(dt: float) -> void:
 	var q: Vector3 = _spot_pos(_cur)
 	_prompt.global_position = Vector3(q.x, maxf(q.y + .7, tp.y + 2.3), q.z)
 	_prompt.visible = true
+
+# E would do something else here: main._unhandled_input mounts the parked bike within 2.6 m (the same test), and a
+# kit prop with its own E prompt wins in main._interact. Then no 📖 prompt, so two E prompts never compete.
+func _e_taken() -> bool:
+	var bk = torii.get("bike")
+	if bk is Node3D and is_instance_valid(bk) and (bk as Node3D).global_position.distance_to(torii.global_position) < 2.6 and torii.global_position.x < 400: return true
+	return Props.me != null and is_instance_valid(Props.me) and Props.me._nearest_usable(torii) != null
 
 # main._interact asks last: E at a sign she can't read yet
 func try_read(_p: Node3D) -> bool:
@@ -364,7 +399,7 @@ static func guide() -> Dictionary:
 		"Every sign, shop and street name in the city is real Turkish. When you stand at one you can't read yet, [b]📖 E · OKU[/b] floats over it: press [b]E[/b] to read it (\"oku\" = read!).",
 		"You get the word, how to say it and a little sentence. It joins your [b]📚 WORDS[/b] and comes back in your quizzes.",
 		"Walking around, the city also hands you a new word now and then: a cat, a gull, the weather. Never in a fight."],
-		"x": ["City words you know: [b]%d[/b] of %d." % [city_known().size(), _ids.size()]]}
+		"x": ["City words you know: [b]%d[/b] of %d." % [_ids.keys().filter(func(i): return knows(str(i))).size(), _ids.size()]]}
 
 # ---------------------------------------------------------------- dev
 func _dev_clear() -> void:
@@ -395,9 +430,14 @@ func _dev_check() -> void:
 		if not WHERE.has(str(e.get("where", ""))): bad.append("%s: where must be one of %s" % [id, WHERE])
 		var ex = e.get("ex")
 		if not (ex is Array and ex.size() == 2 and str(ex[0]) != "" and str(ex[1]) != ""): bad.append("%s: ex must be [tr, en]" % id)
+		if e.has("not") and not (e["not"] is Array): bad.append("%s: not must be a list of ids" % id)
 		var sg := str(e.get("sign", ""))
 		if sg != "" and sg != upper(sg): bad.append("%s: sign not in Turkish capitals: %s" % [id, sg])
 		if str(e.get("where", "")) in ["sign", "graffiti"] and sg == "": bad.append("%s: a %s needs its sign text" % [id, e.get("where")])
+	for e in d.get("words", []):
+		if e is Dictionary and e.get("not") is Array:
+			for i in e["not"]:
+				if not _ids.has(str(i)): bad.append("%s: not-id %s is no word" % [e.get("id"), i])
 	for k in d.get("shops", {}):
 		var s: Dictionary = d["shops"][k]
 		if str(s.get("id", "")) != "" and not ids.has(str(s["id"])): bad.append("shop %s: no word %s" % [k, s["id"]])
@@ -417,6 +457,15 @@ func _dev_check() -> void:
 	if upper("çiçekçi ılık şöğü") != "ÇİÇEKÇİ ILIK ŞÖĞÜ": bad.append("upper() is wrong: " + upper("çiçekçi ılık şöğü"))
 	if lower("IŞIK İNDİRİM") != "ışık indirim": bad.append("lower() is wrong: " + lower("IŞIK İNDİRİM"))
 	var merged := (Lessons.me.data.get("WORDS", []) as Array).filter(func(x): return x.has("city")).size() if Lessons.me else -1
+	if Lessons.me:                      # a "not" pair is never a wrong option of the other (40 quiz questions each)
+		for x in (Lessons.me.data["WORDS"] as Array).filter(func(x): return x.has("not")):
+			for i in 40:
+				var q: Dictionary = Lessons.me.vocab_q([x])
+				var en: bool = str(q["text"]).begins_with("How")
+				for o in q["opts"]:
+					for y in Lessons.me.data["WORDS"]:
+						if y != x and (x["not"] as Array).has(y["tr"]) and str(o) == str(y["tr"] if en else y["en"]):
+							bad.append("quiz: %s offers %s as a wrong answer" % [x["tr"], o])
 	print("SEHIRCHECK words=%d ok=%d bad=%d shops=%d lines=%d who=%d stops=%d merged_into_WORDS=%d" % [n, _ids.size(), bad.size(),
 		(d.get("shops", {}) as Dictionary).size(), nl, (d.get("lines", {}) as Dictionary).size(), (d.get("stops", []) as Array).size(), merged])
 	print("SEHIRCHECK sample: sign(dur)=%s · sign(firin)=%s · shop(7,eczane)=%s · street_at(41,13)=%s · street_at(2,-78)=%s · stop(3)=%s · line(simitci,0)=%s · kapı=%s" % [
@@ -478,6 +527,18 @@ func _dev_test(dir: String) -> void:
 	await RenderingServer.frame_post_draw
 	if dir != "": get_viewport().get_texture().get_image().save_png(dir + "/sehir_read.png")
 	print("SEHIRTEST after E: prompt visible=%s knows firin=%s" % [_prompt != null and _prompt.visible, knows("firin")])
+	# her parked bike right beside a sign: E would mount the bike, so no 📖 prompt; bike away again, the prompt is back
+	var bk = p.get("bike")
+	if bk is Node3D:
+		var bk0: Vector3 = (bk as Node3D).global_position
+		var l2 := Shops.sign3d(Sehir.sign("tek_yon"), Color("7bf7ff"), 44); p.get_parent().add_child(l2); l2.global_position = tp + Vector3(.8, 1.4, 1.6)
+		spot(l2, "tek_yon", Sehir.sign("tek_yon"))
+		(bk as Node3D).global_position = tp + Vector3(1.6, 0, .4)
+		await tree.create_timer(.5).timeout
+		var with_bike: bool = _prompt != null and _prompt.visible
+		(bk as Node3D).global_position = bk0
+		await tree.create_timer(.5).timeout
+		print("SEHIRTEST bike beside the sign: prompt=%s · bike gone: prompt=%s over=%s" % [with_bike, _prompt != null and _prompt.visible, _cur.get("text", "")])
 	# a third known city word, then a unit revision: its first question is a city word
 	_give(w("dur"), null, false)
 	await tree.create_timer(.3).timeout

@@ -17,6 +17,13 @@ Examples to copy: `scripts/kinds/00_kit_examples.gd` (manhole covers + storm dra
 in the game, all over downtown) and `scripts/kinds/zz_kit_demo.gd` (dev only, `--kitdemo`: pack models, a Turkish
 sign, a night glow, a collider, an E prompt; `--kitstress=N`: a load test).
 
+**Turkish on everything.** Every sign, shop name, street plate, bus stop, vendor cry and street line comes from
+`Sehir` (`scripts/sehir.gd`, words in `assets/lessons/sehir.json`), never hard-coded: `Sehir.shop_name(rng, "firin")`,
+`Sehir.shop_names("firin")`, `Sehir.sign("dur")`, `Sehir.street_at(x, z)`, `Sehir.line("simitci", rng)`. Draw the
+text with `Kit.sign` / `Kit.text_tile` (one mesh per name, picked by the placement's `v`), and make it readable
+(📖 E · OKU) with `"read": [id, text]` on the placement, or `[id, "", "meet"]` for a thing she meets; never call
+`Sehir.spot` inside `place`. Rules, the word list by area and the Turkish capitals (İ / I): [TURKCE.md](TURKCE.md).
+
 ---------------------------------------------------------------------------------------------------------------------
 
 ## 1. Add your kind (one file per builder)

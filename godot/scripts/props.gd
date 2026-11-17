@@ -10,6 +10,7 @@
 #                                                      # or any CityMap slot (it has pos + yaw already). Every thing
 #                                                      # must come from exactly ONE cell: ask the CityMap slot helpers
 #                                                      # with `rect` (each slot belongs to one cell), then shift freely
+#                                                      # p["read"] = [id, text]: readable once kept (TURKCE.md)
 #       "r": .35,            # its footprint radius (m): keep-clear spots, the real city and other props are avoided
 #       "dist": 90.0,        # drawn within this many metres (scaled by VIEW and GRAFİK)
 #       "density": 1.0,      # 0..1 share that is kept, or [FAR, MID, NEAR] by the VIEW setting (default [1, .75, .5])
@@ -282,6 +283,7 @@ func _free_cell(key: Vector2i) -> void:
 	for i in (C["live"] as Dictionary).keys(): _hide(C, i)
 	if is_instance_valid(C["node"]): (C["node"] as Node).queue_free()
 	_cells.erase(key)
+	Sehir.drop_owner(key)                     # its readable signs go with it (a re-plan registers the kept ones again)
 
 # does this kind live in this cell at all?
 func _lives(K: Dictionary, rect: Rect2) -> bool:
@@ -333,6 +335,8 @@ func _plan(C: Dictionary, key: Vector2i) -> void:
 		var q: Dictionary = p.duplicate()
 		q["at"] = Vector3(x, y + lift, z)
 		out.append(q)
+		var rd = q.get("read")                # [id, text(, "meet")]: a sign she can read, only once it is really placed (TURKCE.md)
+		if rd is Array and rd.size() >= 2: Sehir.spot(q["at"], str(rd[0]), str(rd[1]), str(rd[2]) if rd.size() > 2 else "read", key)
 
 static func _xform(p: Dictionary, origin: Vector3) -> Transform3D:
 	var b := Basis(Vector3.UP, float(p.get("yaw", 0.0)))
