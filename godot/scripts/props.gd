@@ -426,8 +426,19 @@ func info() -> String:
 			for n in C["live"][i]:
 				if n is MultiMeshInstance3D: mm += 1
 				elif n is StaticBody3D: bodies += 1
-	return "PROPS kinds %d cells %d (planned %d) instances %d multimeshes %d bodies %d todo %d atlas %.0f%% view %d gfx %d %s" % [
-		order.size(), _cells.size(), planned, built_count, mm, bodies, _todo.size(), Kit.atlas_used() * 100.0, _view, _gfx, str(per)]
+	var near := {}                       # the closest planned one of each kind to her (for --kitcam close-ups)
+	if is_instance_valid(torii):
+		var here := torii.global_position
+		for key in _cells:
+			var C: Dictionary = _cells[key]
+			for i in (C["plans"] as Array).size():
+				for p in C["plans"][i]:
+					var d: float = (p["at"] as Vector3).distance_to(here)
+					if not near.has(order[i]) or d < near[order[i]][0]: near[order[i]] = [d, p["at"]]
+	var ns := ""
+	for id in near: ns += " %s@(%.1f,%.2f,%.1f)" % [id, near[id][1].x, near[id][1].y, near[id][1].z]
+	return "PROPS kinds %d cells %d (planned %d) instances %d multimeshes %d bodies %d todo %d atlas %.0f%% view %d gfx %d %s nearest:%s" % [
+		order.size(), _cells.size(), planned, built_count, mm, bodies, _todo.size(), Kit.atlas_used() * 100.0, _view, _gfx, str(per), ns]
 
 # --kitcam=x,y,z,tx,ty,tz with --shot=PATH (and --at=x,z,yaw to put her near, so the cells there get built): the shot
 # is taken by a free camera at x,y,z looking at tx,ty,tz, without the HUD. For close looks at props.
