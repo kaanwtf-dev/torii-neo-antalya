@@ -40,7 +40,7 @@ func setup(w: Node3D, p: Node3D, h: Hud) -> void:
 	_line.add_theme_color_override("font_outline_color", Color(0, 0, 0, .85)); _line.add_theme_constant_override("outline_size", 6)
 	layer.add_child(_line)
 	var ds := Shops.sign3d("MİDTOWN EV · KAPI 🚪", Color("ffd66b"), 48); ds.position = Vector3(DOORXZ.x, 3.6, DOORXZ.y + .4); world.add_child(ds)
-	var ga := Shops.sign3d("✈️ GATE AGENT", Color("8ff2ff"), 56); ga.position = Vector3(AIRPORT.x, Shops.ground_y(AIRPORT.x, AIRPORT.y) + 3.0, AIRPORT.y); world.add_child(ga)
+	var ga := Shops.sign3d("✈️ GATE AGENT", Color("8ff2ff"), 56); ga.position = Vector3(AIRPORT.x, Shops.ground_y(AIRPORT.x, AIRPORT.y) + 4.4, AIRPORT.y); world.add_child(ga)   # (8.3: 4.4 m, over the ticket hut's own sign)
 	for z in ZAIR:
 		var a: Vector2 = ZAIR[z]
 		var hs := Shops.sign3d("✈️ HOME · EVE DÖN", Color("8ff2ff"), 56); hs.position = Vector3(a.x, Shops.ground_y(a.x, a.y) + 3.0, a.y); world.add_child(hs)
