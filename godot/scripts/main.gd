@@ -628,7 +628,7 @@ func _dev_aerial(w: Node3D, p: Node3D, arg: String) -> void:
 			marked = true
 			var mm := StandardMaterial3D.new(); mm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mm.albedo_color = Color(1, 0, 1)
 			var data = JSON.parse_string(FileAccess.get_file_as_string("res://assets/city/city_data.json"))
-			for lp in data["lampPosts"]:
+			for lp in CityFix.lamp_posts(data["lampPosts"]):
 				var d := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = .7; cm.bottom_radius = .7; cm.height = .2
 				d.mesh = cm; d.material_override = mm; d.position = Vector3(lp[0], 60, lp[2]); w.add_child(d)
 		c.size = float(v[2]); c.position = Vector3(float(v[0]), 400, float(v[1]))

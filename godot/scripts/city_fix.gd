@@ -252,6 +252,8 @@ func _airport_jobs() -> Dictionary:
 		"plane": _job(AABB(Vector3(-5, 0, -4.5), Vector3(10, 4, 9)), PLANE_MATS, null, true),
 		"plane2": _job(AABB(Vector3(2, 0, 116), Vector3(13, 4, 12)), PLANE_MATS),
 		"tower": _job(AABB(Vector3(8.5, -1, 98.5), Vector3(7, 17, 7)), ["Material_663", "Material_950"], null, true),
+		# the terminal hall (x -23..3, z 97.5..106.5, 9 m): its east end stood across the whole x=0 street
+		"terminal": _job(AABB(Vector3(-23.3, -.1, 97.2), Vector3(26.6, 9.3, 9.6)), ["Material_675", "Material_700", "Material_947"]),
 		"sign": _job(AABB(Vector3(-19, 9, 107.2), Vector3(18, 3.5, .8)), ["Material_948"], null, true),
 		"ring": _job(AABB(Vector3(-11.5, -.2, 92.5), Vector3(3, .6, 3)), ["Material_10"], null, true),
 		"beam": _job(AABB(Vector3(-11.1, -.2, 92.9), Vector3(2.2, 4.8, 2.2)), ["Material_666"], null, true),
@@ -266,10 +268,15 @@ func _airport_done(j: Dictionary) -> void:
 	var af := Airfield.new(); af.name = "Airfield"; add_child(af)
 	af.build(_world, self, j)
 
-# what the minimap draws as buildings: city_data.json colliders without the old control tower, + the airfield's
+# what the minimap draws as buildings: city_data.json colliders without the old control tower and terminal,
+# + the airfield's
+const MAP_GONE := [[12.0, 102.0], [-10.0, 102.0]]
 static func map_blocks(list: Array) -> Array:
 	if "--cfoff" in OS.get_cmdline_user_args(): return list
-	var out := list.filter(func(b): return not (absf(float(b[0]) - 12.0) < .1 and absf(float(b[1]) - 102.0) < .1))
+	var out := list.filter(func(b):
+		for g in MAP_GONE:
+			if absf(float(b[0]) - g[0]) < .1 and absf(float(b[1]) - g[1]) < .1: return false
+		return true)
 	for b in Airfield.BLOCKS: out.append(b.duplicate())
 	return out
 
