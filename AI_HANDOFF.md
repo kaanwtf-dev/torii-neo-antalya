@@ -106,6 +106,13 @@ Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on to
 - Never put Torii's real photo (`assets/screenshots/torii face.jpg`) in git — it's ignored on purpose.
 
 ## Log
+- 2026-11-16 Claude (Opus 5.5): **8.3 "living city" PAUSED by Kaan, mid stage 1a** (nothing merged, main = 8.2).
+  Plan + Kaan's answers: memory `city-powerup-update` / this log. Stage 1a = 3 parallel builders, each resumed from WIP commits
+  after usage limits cut them off (Fable weekly limit until Nov 22, then Opus): (1) city kit on `build/8.3` (city_map.gd,
+  kit.gd, props.gd, scripts/kinds/, no CITY_KIT.md yet) at 279c2b1; (2) city fixes + airfield on `wf83/cityfix` in
+  `.claude/worktrees/wf_4a756f92-e6e-2` at b5b71ef (city_fix.gd, airfield.gd, lowpoly.gd); (3) Turkish-teaching layer on
+  `wf83/turkce` in `.claude/worktrees/wf_a2fcbeb3-d87-1`: nothing written yet. None reviewed. To resume: the workflow script
+  `found3.js` (scratchpad, may be wiped) = same specs; agents must start from those commits. Packs: assets/models/PACKS.md.
 - 2026-11-11 Claude (smoke test 8.2): windowed `--smoke82=DIR` tour (play HUD, weapon wheel, call letterbox, lesson, quiz,
   pause/options, bag, title) at 960/1152/1280/1680 x 720: 960 matches the pre-8.2 baselines, wide = corners in the real
   corners, panels centred, dims/bars full width. `--smokeresize=1280x720` (start 960, widen in game): everything re-places.
