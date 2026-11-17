@@ -290,13 +290,11 @@ func _give(e: Dictionary, at, read: bool, text := "") -> void:
 	_last = _t
 	if _hard(e): _last_hard = _t
 	var p = _pos(at)
-	var shown := text if text != "" else str(e.get("sign", e["tr"]))
-	if p != null and Fx.me: Fx.me.label(p + Vector3(0, .5, 0), "%s = %s" % [shown, e["en"]], Color("ffd66b"), 3.5, true)
+	if p != null and Fx.me: Fx.me.label(p + Vector3(0, .5, 0), "%s = %s" % [e["tr"], e["en"]], Color("ffd66b"), 3.5, true)
 	if not read: return
-	# she chose to read it: the whole sign, the word in it, how to say it, and a sentence
-	var t := "📖 [b]%s[/b]" % shown
-	if Rich.plain(shown) != upper(str(e["tr"])): t += "  ·  [i]%s[/i] = %s" % [e["tr"], e["en"]]
-	if str(e.get("say", "")) != "": t += "  ·  🗣 %s" % e["say"]
+	# she chose to read it: the whole sign, how to say the word, and a sentence (the word card above has the meaning)
+	var t := "📖 [b]%s[/b]" % (text if text != "" else str(e.get("sign", upper(str(e["tr"])))))
+	if str(e.get("say", "")) != "": t += "  ·  🗣 [i]%s[/i] = %s" % [e["tr"], e["say"]]
 	var ex = e.get("ex")
 	if ex is Array and ex.size() == 2: t += "\n💬 [i]%s[/i] — %s" % [ex[0], ex[1]]
 	if hud: hud.toast(t, 9.0)
