@@ -319,7 +319,8 @@ func _bridge_done(cut: Array) -> void:
 		# gold bands: a parapet along the top and one at the spring line, the keystone
 		for s: float in [-1.0, 1.0]:
 			b.box(gold, Vector3(x + s * (hx - .05), GATE_TOP + .2, 0), Vector3(.3, .4, 2.0 * hz), white)
-			b.box(gold, Vector3(x + s * (hx + .08), ARCH_SPRING - .12, 0), Vector3(.16, .24, 2.0 * hz + .2), white)
+			for t: float in [-1.0, 1.0]:      # impost bands on the shafts where the arch springs
+				b.box(gold, Vector3(x + s * (hx + .08), ARCH_SPRING - .12, t * 7.1), Vector3(.16, .24, 4.6), white)
 			b.box(gold, Vector3(x + s * (hx + .1), ARCH_CROWN + .45, 0), Vector3(.2, .9, .7), white)
 			# three lit windows over the arch (the bridge's own window material, like the shafts' slits)
 			for wz in [-2.6, 0.0, 2.6]:
@@ -350,6 +351,75 @@ func _dev() -> void:
 			get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
 		if a.begins_with("--cfshots="):             # dev: --cfshots=DIR;name,x,y,z,tx,ty,tz[,hour[,fov]];... = 3D-only shots from a free camera
 			_dev_shots(a.substr(10).split(";"))     #      (she stands at the look-at point so the lamps near it are on; --cfsharp = full window pixels)
+		if a.begins_with("--cfwalk="):              # dev: --cfwalk=x0,z0,x1,z1[,bike];... walks (or rides) her straight from one spot to
+			_dev_walk(a.substr(9).split(";"))       #      the other and prints how far she got and the highest / lowest ground on the way
+		if a.begins_with("--cfray="):               # dev: --cfray=x0,y0,z0,x1,y1,z1;... prints what each ray hits first
+			for _i in 20: await get_tree().physics_frame
+			for part in a.substr(8).split(";"):
+				var v := part.split(",")
+				var q := PhysicsRayQueryParameters3D.create(Vector3(float(v[0]), float(v[1]), float(v[2])), Vector3(float(v[3]), float(v[4]), float(v[5])))
+				var hit := _world.get_world_3d().direct_space_state.intersect_ray(q)
+				print("CFRAY %s: %s" % [part, ("hit %s at %s" % [(hit["collider"] as Node).name, hit["position"]]) if hit else "nothing"])
+			get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
+		if a.begins_with("--cftravel="):            # dev: --cftravel=zone = E at the gate agent, fly there, E at the airstrip, fly home
+			_dev_travel(a.substr(11))
+
+func _dev_walk(runs: PackedStringArray) -> void:
+	for _i in 60: await get_tree().physics_frame
+	var hs := get_tree().root.find_children("*", "Hud", true, false)
+	if hs.size(): await get_parent().call("_dev_clear", hs[0])
+	var p := _world.get_node_or_null("Torii") as CharacterBody3D
+	for run in runs:
+		var v := run.split(",")
+		var a := Vector3(float(v[0]), 0, float(v[1])); var to := Vector3(float(v[2]), 0, float(v[3]))
+		var d := to - a; var yaw := atan2(-d.x, -d.z)
+		var bike := v.size() > 4 and v[4] == "bike"
+		a.y = _ground(a.x, a.z, 8.0) + .1          # (from 8 m down: not onto the bridge's high walkways)
+		if p.get("on_bike"): p.call("_get_off")
+		p.global_position = a; p.velocity = Vector3.ZERO; p.set("yaw", yaw); p.call("snap_camera")
+		if bike:
+			var bk: Node3D = p.get("bike"); bk.global_position = a; bk.rotation = Vector3(0, yaw + PI, 0); p.call("_get_on")
+		Input.action_press("move_forward")
+		if not bike: Input.action_press("sprint")
+		var t := 0.0; var lo := INF; var hi := -INF; var stuck := 0.0; var last := p.global_position; var ok := false
+		while t < 30.0:
+			await get_tree().physics_frame; t += get_physics_process_delta_time()
+			if bike: p.set("heading", yaw)
+			else: p.set("yaw", yaw)
+			var q := p.global_position
+			lo = minf(lo, q.y); hi = maxf(hi, q.y)
+			if Vector2(q.x - to.x, q.z - to.z).length() < 2.5: ok = true; break
+			if q.distance_to(last) < .02: stuck += get_physics_process_delta_time()
+			else: stuck = 0.0
+			last = q
+			if stuck > 2.0: break
+		Input.action_release("move_forward"); Input.action_release("sprint")
+		var q := p.global_position
+		print("CFWALK %s %s -> %s: %s at (%.1f, %.2f, %.1f) after %.1fs, y %.2f..%.2f" % ["bike" if bike else "foot", str(Vector2(a.x, a.z)), str(Vector2(to.x, to.z)),
+			"ARRIVED" if ok else "STOPPED", q.x, q.y, q.z, t, lo, hi])
+	get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
+
+func _dev_travel(zone: String) -> void:
+	for _i in 60: await get_tree().physics_frame
+	var hs := get_tree().root.find_children("*", "Hud", true, false)
+	if hs.size(): await get_parent().call("_dev_clear", hs[0])
+	var p := _world.get_node_or_null("Torii") as CharacterBody3D
+	var hot: Node = Hotspots.me
+	p.global_position = Vector3(Airfield.GATE.x - 2.0, _ground(Airfield.GATE.x - 2.0, Airfield.GATE.y) + .1, Airfield.GATE.y)
+	await get_tree().physics_frame
+	print("CFTRAVEL at gate: prompt='%s'" % hot.call("prompt", p))
+	hot.call("travel", zone)                    # what picking the destination in the GATE AGENT menu does
+	await get_tree().create_timer(2.0).timeout
+	print("CFTRAVEL abroad at %s" % p.global_position)
+	var air: Vector2 = Hotspots.ZAIR[zone]           # she walks up to the airstrip sign
+	p.global_position = Vector3(air.x + 1.0, _ground(air.x + 1.0, air.y, 8.0) + .1, air.y)
+	await get_tree().physics_frame
+	print("CFTRAVEL at the airstrip, prompt='%s'" % hot.call("prompt", p))
+	print("CFTRAVEL E -> %s" % hot.call("try_travel", p))
+	await get_tree().create_timer(2.0).timeout
+	var q := p.global_position
+	print("CFTRAVEL home at (%.1f, %.2f, %.1f), ground %.2f, prompt='%s'" % [q.x, q.y, q.z, _ground(q.x, q.z), hot.call("prompt", p)])
+	get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
 
 func _dev_shots(parts: PackedStringArray) -> void:
 	for _i in 60: await get_tree().process_frame
@@ -375,8 +445,8 @@ func _dev_shots(parts: PackedStringArray) -> void:
 		img.save_png("%s/%s.png" % [parts[0], v[0]]); print("CFSHOT ", v[0], " ", img.get_size())
 	get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
 
-func _ground(x: float, z: float) -> float:
-	var q := PhysicsRayQueryParameters3D.create(Vector3(x, 80, z), Vector3(x, -30, z))
+func _ground(x: float, z: float, top := 80.0) -> float:
+	var q := PhysicsRayQueryParameters3D.create(Vector3(x, top, z), Vector3(x, -30, z))
 	var hit := _world.get_world_3d().direct_space_state.intersect_ray(q)
 	return hit["position"].y if hit else 0.0
 
