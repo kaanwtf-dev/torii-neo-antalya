@@ -106,6 +106,11 @@ Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on to
 - Never put Torii's real photo (`assets/screenshots/torii face.jpg`) in git — it's ignored on purpose.
 
 ## Log
+- 2026-11-17 Claude (8.3 city kit, `build/8.3`): **CITY KIT done** (not reviewed by a second agent yet): `CityMap`
+  (city_map.gd), `Kit` (kit.gd), `Props` (props.gd, wired in main `_ready` + `_interact` + `_drop_statics`), kinds in
+  `scripts/kinds/` (auto-loaded by name; 3 live examples: manhole/drain, hydrant, trash), guide `godot/CITY_KIT.md`
+  (read it before adding props). Checked: boot + reload quittests clean, --citymap aerials (downtown, riverside, beach,
+  suburbs, runway, bridge ramp), day/night close-ups, --fps at spawn ~210 with and without props (+15 draw calls).
 - 2026-11-16 Claude (Opus 5.5): **8.3 "living city" PAUSED by Kaan, mid stage 1a** (nothing merged, main = 8.2).
   Plan + Kaan's answers: memory `city-powerup-update` / this log. Stage 1a = 3 parallel builders, each resumed from WIP commits
   after usage limits cut them off (Fable weekly limit until Nov 22, then Opus): (1) city kit on `build/8.3` (city_map.gd,
