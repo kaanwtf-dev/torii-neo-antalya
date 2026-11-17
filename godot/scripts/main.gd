@@ -123,6 +123,8 @@ func _ready() -> void:
 	# first-time cards for the new moves (combo, roll, block, lock-on, skills, wheel, bag)
 	var tips := Tips.new(); add_child(tips); tips.setup(p)
 	# the living city (8.3): every small street thing, streamed around her (CITY KIT: godot/CITY_KIT.md)
+	# the city's Turkish (8.3): signs / shop / street names, city words at a calm pace, 📖 E · OKU (TURKCE.md); before Props
+	var sehir := Sehir.new(); add_child(sehir); sehir.setup(p, hud)
 	var props := Props.new(); add_child(props); props.setup(world, p)
 	if "--godkey" in OS.get_cmdline_user_args(): _dev_godkey(m, p, hud); return
 	if "--fxtest" in OS.get_cmdline_user_args(): _dev_fxtest(p, hud); return
@@ -242,13 +244,13 @@ func _dev_quittest(mode: String) -> void:
 # dev runs (autoplay, lesson test, screenshots) never stop at the BRING YOUR SAVE screen
 func _dev() -> bool:
 	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--autoplay=") or a == "--lessontest" or a.begins_with("--shot=") or a == "--fps" or a == "--savecheck" or a == "--godkey" or a == "--fxtest" or a.begins_with("--probe=") or a.begins_with("--brawl=") or a.begins_with("--iconshot=") or a.begins_with("--aerial=") or a.begins_with("--cf"): return true
+		if a.begins_with("--autoplay=") or a == "--lessontest" or a.begins_with("--shot=") or a == "--fps" or a == "--savecheck" or a == "--godkey" or a == "--fxtest" or a.begins_with("--probe=") or a.begins_with("--brawl=") or a.begins_with("--iconshot=") or a.begins_with("--aerial=") or a.begins_with("--cf") or a.begins_with("--sehir"): return true
 	return false
 
 # dev checks that need a calm city: no roaming monsters walking into the shot / test
 func _quiet_dev() -> bool:
 	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--shot=") or a in ["--lessontest", "--fxtest", "--godkey", "--savecheck", "--fps"] or a.begins_with("--probe=") or a.begins_with("--iconshot=") or a.begins_with("--aerial=") or a.begins_with("--cf"): return true
+		if a.begins_with("--shot=") or a in ["--lessontest", "--fxtest", "--godkey", "--savecheck", "--fps"] or a.begins_with("--probe=") or a.begins_with("--iconshot=") or a.begins_with("--aerial=") or a.begins_with("--cf") or a.begins_with("--sehir"): return true
 	return false
 
 # 7.2's interact(): ONE E, first taker wins, in 7.2's order. The bike (player.gd) comes first, and the
@@ -276,6 +278,7 @@ func _interact(p: Node3D) -> bool:
 	if Hotspots.me and Hotspots.me.try_travel(p): return true           # the airport gate / airstrip
 	if Interactables.me and Interactables.me.try_dj(p): return true     # the DJ booth
 	if Props.me and Props.me.try_interact(p): return true               # interactive city props (kinds with "use")
+	if Sehir.me and Sehir.me.try_read(p): return true                   # 📖 E · OKU: a sign she can't read yet
 	return false
 
 # developer check only (batch 2): the river stops her at the bank, a checkpoint heals and becomes her

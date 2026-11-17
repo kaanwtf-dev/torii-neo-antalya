@@ -497,6 +497,7 @@ func _guide_list() -> Array:
 		"Nothing can hurt you while a scene is playing.",
 		"Out in the city: the three [b]trickster gods[/b] bet 40₺ on a coin toss, [b]fountains[/b] heal you, [b]simit carts[/b] sell simit, and the [b]DJ decks[/b] at Club Holo are yours."],
 		"x": ["Missions done: [b]%d / 20[/b]%s" % [mini(20, SaveBridge.get_i("next")), " · 🌴 FREE PLAY" if SaveBridge.data.get("done") == true else ""]]})
+	out.append(Sehir.guide())             # 📖 reading the city (8.3)
 	out.append({"id": "saves", "ic": "💾", "n": "Saving", "t": "KAYIT · SAVING", "l": [
 		"The game saves by itself, all the time. [b]💾 SAVE & LOAD[/b] on this pause menu gives you a file to keep somewhere safe.",
 		"Same save as the browser game: bring it over with that file, and take it back the same way.",
