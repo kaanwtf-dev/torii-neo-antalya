@@ -354,7 +354,7 @@ static func _ken_mesh(name: String, paint: String, cache: Dictionary, night := f
 	_tiles()
 	var src := _src(name, cache); src["_img"] = cache["_pal"]
 	var m := Kit.mesher()
-	var b := _ken(m, src, Color(paint))
+	var b := _ken(m, src, Color(paint) if paint != "" else Color.WHITE)
 	_plates(m, b, b.size.y * .24)
 	if night: _lights(m, b, b.size.y * .36, b.size.x * .33, true)
 	match name:
@@ -472,7 +472,7 @@ static func _dolmus_body(m: Kit.Mesher, night: bool) -> AABB:
 	var gx := W * .5 - .02
 	m.quad(Vector3(-gx, 1.23, nose + .5), Vector3(gx, 1.23, nose + .5), Vector3(gx, 2.26, nose - .45), Vector3(-gx, 2.26, nose - .45), "vehicles_glass")
 	for s in [-1.0, 1.0]:
-		var x := W * .5 * s
+		var x: float = W * .5 * s
 		var a := Vector3(x, 1.23, nose - .5); var b := Vector3(x, 1.23, nose + .5); var c := Vector3(x, 2.26, nose - .45); var d := Vector3(x, 2.26, nose - .5)
 		if s > 0: m.quad(b, a, d, c, "vehicles_glass")
 		else: m.quad(a, b, c, d, "vehicles_glass")
