@@ -487,7 +487,7 @@ func _model(type: String) -> Node3D:
 # ---------------------------------------------------------------- pickups in the world
 func _ground(x: float, z: float) -> float:
 	if not world: return 0.0
-	var q := PhysicsRayQueryParameters3D.create(Vector3(x, 60, z), Vector3(x, -30, z))
+	var q := PhysicsRayQueryParameters3D.create(Vector3(x, 60, z), Vector3(x, -30, z)); q.collision_mask = Props.NOT_PROPS
 	if is_instance_valid(player): q.exclude = [player.get_rid()]
 	var hit := world.get_world_3d().direct_space_state.intersect_ray(q)
 	return hit["position"].y if hit else 0.0

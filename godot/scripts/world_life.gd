@@ -324,7 +324,7 @@ func _hit_her(p: Node3D, d: Vector3) -> void:
 
 func _ground(x: float, z: float, keep: float) -> float:
 	var space := world.get_world_3d().direct_space_state
-	var q := PhysicsRayQueryParameters3D.create(Vector3(x, keep + 3.0, z), Vector3(x, keep - 6.0, z))
+	var q := PhysicsRayQueryParameters3D.create(Vector3(x, keep + 3.0, z), Vector3(x, keep - 6.0, z)); q.collision_mask = Props.NOT_PROPS
 	if player is CollisionObject3D: q.exclude = [(player as CollisionObject3D).get_rid()]
 	var hit := space.intersect_ray(q)
 	return float(hit["position"].y) if hit else keep

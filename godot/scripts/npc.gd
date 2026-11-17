@@ -137,7 +137,7 @@ func sit_at(y: float, sc: float) -> void:
 var scene_kind := "male"
 
 func _ground(x: float, z: float) -> float:
-	var q := PhysicsRayQueryParameters3D.create(Vector3(x, base_y + 4, z), Vector3(x, base_y - 8, z))
+	var q := PhysicsRayQueryParameters3D.create(Vector3(x, base_y + 4, z), Vector3(x, base_y - 8, z)); q.collision_mask = Props.NOT_PROPS
 	var hit := get_world_3d().direct_space_state.intersect_ray(q)
 	return hit.position.y if hit else base_y
 

@@ -487,7 +487,7 @@ func drop_ammo(pos: Vector3, n := 3) -> void:
 	if player == null: return
 	var d := AmmoDrop.new(); d.n = n
 	player.get_parent().add_child(d)
-	var q := PhysicsRayQueryParameters3D.create(pos + Vector3(0, 3, 0), pos + Vector3(0, -20, 0))
+	var q := PhysicsRayQueryParameters3D.create(pos + Vector3(0, 3, 0), pos + Vector3(0, -20, 0)); q.collision_mask = Props.NOT_PROPS
 	var hit: Dictionary = player.get_world_3d().direct_space_state.intersect_ray(q)
 	d.global_position = hit["position"] if hit else Vector3(pos.x, 0, pos.z)
 
@@ -530,7 +530,8 @@ func _director(dt: float) -> void:
 		var x := randf_range(-192, 146)
 		var z := randf_range(-192, 168)
 		if Vector2(x - player.global_position.x, z - player.global_position.z).length() < 30: continue
-		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(x, 80, z), Vector3(x, -20, z)))
+		var rq := PhysicsRayQueryParameters3D.create(Vector3(x, 80, z), Vector3(x, -20, z)); rq.collision_mask = Props.NOT_PROPS
+		var hit := space.intersect_ray(rq)
 		if hit.is_empty() or hit["position"].y > 1.5 or hit["normal"].y < .8: continue      # a roof, a wall top, nothing
 		drop_weapon(roll_weapon(), hit["position"])
 		return

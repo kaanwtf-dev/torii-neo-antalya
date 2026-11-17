@@ -575,6 +575,7 @@ func respawn_point() -> Vector3:
 
 func _ground_y(x: float, z: float) -> float:
 	var q := PhysicsRayQueryParameters3D.create(Vector3(x, 60, z), Vector3(x, -30, z)); q.exclude = [get_rid()]
+	q.collision_mask = Props.NOT_PROPS                # respawn on the street, not on top of a city prop
 	var hit := get_world_3d().direct_space_state.intersect_ray(q)
 	return hit["position"].y if hit else 0.0
 
@@ -957,6 +958,7 @@ func _camera(dt: float) -> void:
 	var k := 1.0 - pow(4e-9 if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED else 6e-4, dt)
 	var head := p + Vector3(0, 1.9, 0)
 	var q := PhysicsRayQueryParameters3D.create(head, target); q.exclude = [get_rid()]
+	q.collision_mask = Props.NOT_PROPS                # small city props (hydrants, bins) never yank the camera in
 	var hit := get_world_3d().direct_space_state.intersect_ray(q)
 	if hit:
 		target = hit["position"] + (head - hit["position"]).normalized() * .35
@@ -1067,7 +1069,7 @@ func _ride(dt: float, fresh := true) -> void:
 	# hitting something: above 9 m/s head-on is a real spill (a coin flip), below that she just clips it
 	if is_on_wall() and absf(bspeed) > 3.5:
 		var head_on := f.dot(get_wall_normal()) < -.45
-		if bspeed > 9 and head_on:
+		if bspeed > 9 and head_on and not _only_props_hit():     # a city prop (hydrant, bin) is a curb: she just clips it
 			_bike_crash(bspeed, "wall"); return
 		bspeed *= .4 if head_on else .85
 		_sfx("drop")
@@ -1091,6 +1093,21 @@ func _ride(dt: float, fresh := true) -> void:
 		pose.ride(t, bspeed, lean)
 		if wobble_t > 0: pose.wobble(t, wobble_t / .7)
 	_model_xf(dt)
+
+# the walls she hit this frame were all city-kit props (Props.PROP_LAYER bodies or a spawned prop): no spill
+func _only_props_hit() -> bool:
+	var any := false
+	for i in get_slide_collision_count():
+		var c := get_slide_collision(i)
+		if c.get_normal().y > .7: continue                  # the floor
+		var o = c.get_collider()
+		var prop: bool = o is CollisionObject3D and ((o as CollisionObject3D).collision_layer & Props.PROP_LAYER) != 0
+		var n := o as Node
+		while not prop and n != null:
+			prop = n.has_meta("kit_prop"); n = n.get_parent()
+		if not prop: return false
+		any = true
+	return any
 
 # 7.2's bikeRam(): riding through a monster above 7 m/s hurts it, throws it forward... and might throw her
 func _bike_ram() -> bool:

@@ -65,7 +65,7 @@ const LAND_Z0 := -424.0
 const LAND_Z1 := 332.0
 const BRIDGE := {"x0": -236.0, "x1": -192.0, "ramp": 13.0, "hw": 5.5, "top": 3.55}
 const CAR_LINES := [-120.0, -80.0, -40.0, 0.0, 40.0]      # 7.2's cars drive these streets (both directions, both axes)
-const PED_LOOP := 17.0               # walkers circle a block 17 m from its centre = 1.5 m out in the gutter
+const PED_LOOP := 17.0               # walkers circle their square 17 m from its centre (downtown: 1.5 m out in the gutter)
 # special ground inside the grid: [cx, cz, w, d, surface, name]
 const SPECIAL := [
 	[20.0, -60.0, 29.0, 29.0, PARK, "park"], [-60.0, 60.0, 29.0, 29.0, PARK, "capitol"],
@@ -86,6 +86,7 @@ const FEATHER := 70.0
 static var blocks: Array = []        # {id, rect: Rect2, c: Vector2, col, row, west: bool, special: String}
 static var buildings: Array = []     # {id, x, z, hw, hd, h (roof height), rect: Rect2 (the walls), block: id / -1, house: bool}
 static var lamp_posts: PackedVector2Array = []
+static var ped_loops: Array = []     # Vector2: the centre of every square a walker circles (people.json "ped": cx, cz)
 static var spawn := Vector2(-24, -8)
 static var keep_list: Array = []     # every keep-clear circle: [x, z, r, tag]
 static var keep_rects: Array = []    # [Rect2, tag]
@@ -114,6 +115,13 @@ static func drop() -> void:
 static func _load() -> void:
 	_loaded = true
 	blocks.clear(); buildings.clear(); lamp_posts.clear(); keep_list.clear(); keep_rects.clear(); _bgrid.clear(); _keep.clear(); _pads.clear()
+	ped_loops.clear()
+	var P = _json("res://assets/npc/people.json")
+	if P is Array:
+		for d in P:
+			if d is Dictionary and d.get("ped") is Dictionary:
+				var c := Vector2(float(d["ped"].get("cx", 0)), float(d["ped"].get("cz", 0)))
+				if not ped_loops.has(c): ped_loops.append(c)
 	for i in PX.size():
 		for j in PZ.size():
 			var c := Vector2(PX[i], PZ[j])
@@ -207,15 +215,19 @@ static func has_traffic(x: float, z: float) -> bool:
 		if absf(x - l) <= ROAD_HW or absf(z - l) <= ROAD_HW: return true
 	return false
 
-# Is a thing of radius r here in somebody's way: a car lane (has_traffic) or the line the walkers follow round a block
-# (PED_LOOP m from its centre, in the gutter)? Cars and walkers find the ground with a ray, so a solid prop there would
-# make them hop over it. Props refuses colliders on such spots by itself.
+# Is a thing of radius r here in somebody's way: a car lane (has_traffic) or the square a walker circles (PED_LOOP m
+# from one of the real walkers' centres in people.json, downtown and in the suburbs)? Cars and walkers ignore prop
+# colliders (their ground rays skip Props.PROP_LAYER), so they would walk / drive straight through a solid prop there.
+# Props refuses colliders on such spots by itself.
 static func in_the_way(x: float, z: float, r := .5) -> bool:
+	ensure()
 	if has_traffic(x, z): return true
-	var i := int(floor((x + 200.0) / 40.0)); var j := int(floor((z + 200.0) / 40.0))
-	if i < 0 or i >= PX.size() or j < 0 or j >= PZ.size(): return false
-	var dx := absf(x - PX[i]); var dz := absf(z - PZ[j])
-	return absf(maxf(dx, dz) - PED_LOOP) <= r + .45
+	var m := r + .45
+	for c in ped_loops:
+		var dx := absf(x - c.x); var dz := absf(z - c.y)
+		if dx > PED_LOOP + m or dz > PED_LOOP + m: continue
+		if absf(maxf(dx, dz) - PED_LOOP) <= m: return true
+	return false
 
 static func region_of(x: float, z: float) -> String:
 	if x > 400.0 or z > 470.0: return "other"
@@ -288,6 +300,7 @@ static func ground_y(x: float, z: float) -> float:
 	var space := _world.get_world_3d().direct_space_state
 	if space == null: return ty
 	var q := PhysicsRayQueryParameters3D.create(Vector3(x, ty + 3.0, z), Vector3(x, ty - 4.0, z))
+	q.collision_mask = Props.NOT_PROPS
 	var ex: Array[RID] = []
 	for _i in 6:
 		q.exclude = ex
@@ -302,21 +315,29 @@ static func roof_y(b: int) -> float:
 	ensure()
 	return float(buildings[b]["h"]) if b >= 0 and b < buildings.size() else -1.0
 
+# the real city (any static body) but no prop: Props' own bodies sit on PROP_LAYER (masked off), and anything a kind
+# spawns carries the "kit_prop" meta on itself or a parent (a spawned node's own StaticBody / AnimatableBody)
 static func _is_city(o: Object) -> bool:
-	return o is StaticBody3D and not (o as Node).has_meta("kit_prop")
+	if not (o is StaticBody3D): return false
+	var n := o as Node
+	while n != null:
+		if n.has_meta("kit_prop"): return false
+		n = n.get_parent()
+	return true
 
 # is this spot free of the REAL city: nothing of city.glb (or any other static thing: tavla tables, stalls) inside
-# a box of half-width r between .25 and h metres over the ground? Catches the baked palms, benches, carts, kiosks,
-# fountains, lamp posts and walls that no list knows about. Other props, her and the mobs don't count.
-static func is_free(x: float, z: float, r := .5, h := 1.6, y := INF) -> bool:
+# a box of half-width r between `lo` (.25) and h metres over the ground? Catches the baked palms, benches, carts,
+# kiosks, fountains, lamp posts and walls that no list knows about. Other props, her and the mobs don't count.
+static func is_free(x: float, z: float, r := .5, h := 1.6, y := INF, lo := .25) -> bool:
 	if not is_instance_valid(_world) or not _world.is_inside_tree(): return true
 	var space := _world.get_world_3d().direct_space_state
 	if space == null: return true
 	if _probe == null: _probe = BoxShape3D.new()
 	if y == INF: y = ground_y(x, z)
-	_probe.size = Vector3(r * 2.0, maxf(.1, h - .25), r * 2.0)
+	_probe.size = Vector3(r * 2.0, maxf(.1, h - lo), r * 2.0)
 	var q := PhysicsShapeQueryParameters3D.new()
-	q.shape = _probe; q.transform = Transform3D(Basis(), Vector3(x, y + .25 + (h - .25) * .5, z))
+	q.collision_mask = Props.NOT_PROPS
+	q.shape = _probe; q.transform = Transform3D(Basis(), Vector3(x, y + lo + maxf(.1, h - lo) * .5, z))
 	for hit in space.intersect_shape(q, 12):
 		if _is_city(hit["collider"]): return false
 	return true
@@ -458,10 +479,25 @@ static func wall_slots(rect: Rect2, spacing := 3.0, off := .35, corner := 1.0) -
 				out.append({"pos": p, "out": o, "yaw": yaw_of(o), "along": al, "b": b["id"], "face": face, "i": i, "w": w, "front": face == front, "surf": s})
 	return out
 
-# which wall looks at the nearest street: the face closest to its block's edge (-1 off the grid)
+# which wall looks at the nearest street: on a block, the face closest to the block's edge; off the grid (the beach
+# row at x 84-100, the north / south edges), the face with a ROAD nearest straight out of it (-1: none within 25 m)
 static func _front_face(b: Dictionary) -> int:
 	var blk: int = b["block"]
-	if blk < 0: return 2 if b["house"] else -1
+	if blk < 0:
+		if b["house"]: return 2
+		if b.has("_front"): return b["_front"]
+		var best := -1; var bd := 26.0
+		var c := Vector2(b["x"], b["z"]); var hs := Vector2(b["hw"], b["hd"])
+		for face in 4:
+			var o: Vector2 = [Vector2(0, -1), Vector2(1, 0), Vector2(0, 1), Vector2(-1, 0)][face]
+			for k in range(1, 26):
+				if float(k) >= bd: break
+				var q := c + o * (hs + Vector2(k, k))
+				var s := surface(q.x, q.y)
+				if s == BUILDING or s == WATER: break
+				if s == ROAD: bd = k; best = face; break
+		b["_front"] = best
+		return best
 	var r: Rect2 = blocks[blk]["rect"]
 	var d := [(b["z"] - b["hd"]) - r.position.y, r.end.x - (b["x"] + b["hw"]), r.end.y - (b["z"] + b["hd"]), (b["x"] - b["hw"]) - r.position.x]
 	var best := 0
@@ -506,6 +542,26 @@ static func road_slots(rect: Rect2, spacing := 8.0) -> Array:
 				out.append({"pos": Vector2(x, lz), "dir": Vector2(1, 0), "yaw": PI * .5, "ns": false, "line": lz,
 					"cross": _crossing(x, lz), "traffic": CAR_LINES.has(lz)})
 			x += spacing
+	return out
+
+# Parking spots for cars: the kerb lane (`off` m from the centre line, both sides) of every downtown street WITHOUT
+# traffic (the 5 traffic streets are full width: 7.2's cars use both lanes), `spacing` m apart, none in or within
+# `gap` m of a crossing. Each: {pos, dir (along the street), yaw (a car's +z points along its side's driving direction),
+# out (from the centre line to the kerb), ns, line, side (+1 / -1)}. Props still refuses a solid car on a walker's
+# square (in_the_way): the kerb lanes next to a block that walkers circle stay empty.
+static func parking_slots(rect: Rect2, spacing := 6.5, off := 3.1, gap := 3.0) -> Array:
+	var out := []
+	for s in road_slots(rect, spacing):
+		if s["traffic"] or s["cross"]: continue
+		var p: Vector2 = s["pos"]; var dir: Vector2 = s["dir"]
+		var along: float = p.y if s["ns"] else p.x
+		var nearest := roundf(along / 40.0) * 40.0
+		if absf(along - nearest) < ROAD_HW + gap and (ROAD_Z if s["ns"] else ROAD_X).has(nearest): continue
+		for side: int in [1, -1]:
+			var o: Vector2 = Vector2(-dir.y, dir.x) * side
+			var q: Vector2 = p + o * off
+			if surface(q.x, q.y) != ROAD: continue
+			out.append({"pos": q, "dir": dir, "yaw": yaw_of(dir * side), "out": o, "ns": s["ns"], "line": s["line"], "side": side})
 	return out
 
 static func _crossing(x: float, z: float) -> bool:
@@ -577,8 +633,16 @@ static func _fill_keep_clear() -> void:
 						"kill", "photo": r = 2.5
 					keep_clear(float(st["x"]), float(st["z"]), r, "mission")
 				if st.get("to") is Array: keep_clear(float(st["to"][0]), float(st["to"][1]), 3.0, "mission")
+				for mb in st.get("mobs", []):                        # kill steps: where the mobs spawn
+					if mb is Dictionary and mb.get("x") is Array and mb.get("z") is Array: keep_clear(float(mb["x"][0]), float(mb["z"][0]), 3.0, "mission")
+			# a pickup lands at random in [x0 + a, x0 + b] x [z0 + c, z0 + d]: keep that whole spread clear
 			for pk in ms.get("pickups", []):
-				if pk.get("x") is Array and pk.get("z") is Array: keep_clear(float(pk["x"][0]), float(pk["z"][0]), 1.5, "pickup")
+				if pk.get("x") is Array and pk.get("z") is Array:
+					var sp := 0.0
+					for k in [1, 2]:
+						if (pk["x"] as Array).size() > k: sp = maxf(sp, absf(float(pk["x"][k])))
+						if (pk["z"] as Array).size() > k: sp = maxf(sp, absf(float(pk["z"][k])))
+					keep_clear(float(pk["x"][0]), float(pk["z"][0]), 1.5 + sp, "pickup")
 		for zk in M.get("zspawn", {}): keep_clear(float(M["zspawn"][zk]["x"]), float(M["zspawn"][zk]["z"]), 4.0, "travel")
 	var Q = _json("res://assets/side/quests.json")
 	if Q is Dictionary:
@@ -590,6 +654,11 @@ static func _fill_keep_clear() -> void:
 					for k in ["to", "from"]:
 						if st.get(k) is Array: keep_clear(float(st[k][0]), float(st[k][1]), 2.5, "quest")
 					if st.get("spawn") is Dictionary: keep_clear(float(st["spawn"]["x"]), float(st["spawn"]["z"]), 2.5, "quest")
+					# every point list: race rings (pts, wider), chase / escort paths, pages to collect, delivery stops, cats
+					for k in ["pts", "path", "pickups", "stops", "cats"]:
+						if not (st.get(k) is Array): continue
+						for pt in st[k]:
+							if pt is Array and pt.size() >= 2: keep_clear(float(pt[0]), float(pt[1]), 4.0 if k == "pts" else 2.5, "quest")
 	var T = _json("res://assets/side/tutors.json")
 	if T is Dictionary:
 		for n in T.get("NPCS", []): keep_clear(float(n["x"]), float(n["z"]), 3.0, "tutor")

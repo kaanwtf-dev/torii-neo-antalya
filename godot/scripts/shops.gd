@@ -126,7 +126,7 @@ static func sign3d(text: String, col: Color, size := 64, hide_near := 0.0) -> La
 
 static func ground_y(x: float, z: float, from := 60.0) -> float:
 	if me == null or me.world == null: return 0.0
-	var q := PhysicsRayQueryParameters3D.create(Vector3(x, from, z), Vector3(x, -30, z))
+	var q := PhysicsRayQueryParameters3D.create(Vector3(x, from, z), Vector3(x, -30, z)); q.collision_mask = Props.NOT_PROPS
 	if me.torii is CollisionObject3D: q.exclude = [me.torii.get_rid()]
 	var hit := me.world.get_world_3d().direct_space_state.intersect_ray(q)
 	return hit.position.y if hit else 0.0
