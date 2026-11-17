@@ -7,6 +7,8 @@ extends RefCounted
 const Z := 14.0
 
 static func register() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--kitstress="): _stress(int(a.substr(12)))
 	if not ("--kitdemo" in OS.get_cmdline_user_args()): return
 	var free := {"clear": false, "free": false, "overlap": false, "ground": "ray"}
 	Props.register("demo_cone", _with(free, {                  # Kenney car kit: cone.glb
@@ -59,3 +61,14 @@ static func _crate_node(_p: Dictionary) -> Node3D:
 	var m := Kit.mesher(); m.box(Vector3(0, .4, 0), Vector3(.8, .8, .8), "crate")
 	var mi := MeshInstance3D.new(); mi.mesh = m.commit()
 	return mi
+
+# --kitstress=N (dev, for the performance budget in CITY_KIT.md): N more static kinds, each scattering about 6 small
+# code-built props (the hydrant / trash meshes) over every downtown sidewalk cell, as if N builders had each added one
+static func _stress(n: int) -> void:
+	for k in n:
+		var meshes := func(): return [load("res://scripts/kinds/00_kit_examples.gd")._hydrant_mesh()] + load("res://scripts/kinds/00_kit_examples.gd")._trash_meshes()
+		Props.register("stress_%d" % k, {"build": meshes, "r": .4, "dist": 90.0, "regions": ["downtown"],
+			"place": func(rect, rng, _c):
+				var out := []
+				for p in CityMap.scatter(rect, rng, 10, [CityMap.SIDEWALK]): out.append(Props.at(p, rng.randf() * TAU, rng.randi() % 4))
+				return out})
