@@ -1,7 +1,8 @@
 # CITY KIT demo (dev only: --kitdemo). Registers nothing in the real game. A line-up on the sidewalk south of HOME
 # (around x -30..-8, z 14) that proves the rest of the kit: pack models (two Kenney GLBs, one Quaternius FBX), a sign
 # with Turkish letters, a "night" surface, a thing with a collider and a thing with an E prompt.
-#   godot --path godot -- --kitdemo --shot=/tmp/demo.png --at=-19,24,3.14 --clear --hour=13 --savedir=DIR
+#   godot --path godot -- --kitdemo --shot=DIR/demo.png --kitcam=-20,2.2,6.5,-20,.9,14 --at=-19,24,0 --clear --hour=13 --savedir=DIR
+# (the row faces north, so the free camera stands north of it at z 6.5 and looks south; --hour=22 for the night glow)
 extends RefCounted
 
 const Z := 14.0
