@@ -5,9 +5,10 @@
 #     south lot are gone; the 27 in the middle of the three suburb streets and the 3 on the mountain road moved
 #     to the kerb. lamp_posts() gives main the corrected list (lights + halos follow it).
 #  2. The two planes on the ground (the main crossroads, the old "airport" street) are gone, and that street is a
-#     normal street again. Its runway, plane, control tower and neon sign moved to a real AIRFIELD at the south-west
-#     edge of town (AIR_*): fence + gate, hangar, terminal hut, apron, runway lights that glow at night, windsock.
-#     Hotspots / missions.json / the minimap point at AIR_GATE now.
+#     normal street again. Its plane (the crossroads one), control tower, neon sign and gate ring moved to a real
+#     AIRFIELD at the south-west corner of the big lot south of downtown (airfield.gd): fence + gate, hangar, ticket
+#     hut, apron, runway lights that glow at night, windsock. Hotspots, missions.json (goto / zone / travel steps +
+#     zspawn.city), hotspots.json's "The Airport" and the minimap point at Airfield.GATE / ARRIVE / APRON now.
 #  3. Tower Bridge: the two stone slabs across the deck are gone; each tower pair now stands on two solid piers
 #     and carries a gatehouse with an arch she walks and rides under.
 class_name CityFix
