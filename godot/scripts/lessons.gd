@@ -93,7 +93,7 @@ func next_lesson() -> void:
 	if ul >= ls.size():
 		var L2: Dictionary = ls.pick_random()
 		hud.toast("📖 Unit %d pratiği — you've had all three lessons, so this is revision." % unit(), 6.0)
-		quiz.run(build_session(L2).slice(0, 5), func(_s):
+		quiz.run(Sehir.mix(build_session(L2).slice(0, 5)), func(_s):      # Sehir.mix: a city word she learned leads it
 			xp(20); SaveBridge.write()
 			hud.toast("✍️ Revision done — +20 XP. Finish Kaan's mission to reach Unit %d." % (unit() + 1), 7.0),
 			"✍️ UNIT %d REVISION" % unit(), true)
@@ -202,12 +202,14 @@ func _on_answer(ok: bool, q: Dictionary) -> void:
 	SaveBridge.data["missed"] = missed
 
 # ---- words (teach) and the vocab quiz every 4 new ones (maybeQuiz) ----
-func teach(tr: String) -> void:
+# card = {tr, en, e} to show instead of the WORDS entry (Sehir: the city's meaning of a word the book also has)
+func teach(tr: String, card := {}) -> void:
 	var words := _words()
 	if words.has(tr): return
-	var w = null
-	for x in data["WORDS"]:
-		if x["tr"] == tr: w = x; break
+	var w = card if not card.is_empty() else null
+	if w == null:
+		for x in data["WORDS"]:
+			if x["tr"] == tr: w = x; break
 	if w == null: return
 	words.append(tr); SaveBridge.data["words"] = words
 	hud.toast("%s  %s = %s 🇹🇷" % [w["e"], String(w["en"]).to_upper(), w["tr"]], 7.5)
