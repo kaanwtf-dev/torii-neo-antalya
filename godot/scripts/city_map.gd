@@ -5,7 +5,7 @@
 #
 #   what's under a point    surface(x,z) -> ROAD / SIDEWALK / APRON / BUILDING / PARK / PLAZA / SAND / WATER / GRASS / BANK / DECK / OTHER
 #                           is_road, is_sidewalk, is_water, is_walkable, region_of (downtown / riverside / westbank / beach /
-#                           park / hill / suburbs / other), has_traffic (7.2's cars drive there)
+#                           park / hill / suburbs / sea / other = the far zones), has_traffic (7.2's cars drive there)
 #   heights                 terrain_y (the 7.2 height function, no physics), ground_y (a real ray onto the city), roof_y(b)
 #   blocks + buildings      blocks, block_at, blocks_in(rect); buildings, building_at, buildings_in(rect), nearest_wall
 #   deterministic helpers   rng(cx, cz, salt), roll(...), and slots: curb_slots / corner_slots / wall_slots / roof_slots /
@@ -58,6 +58,11 @@ const BEACH_Z0 := -230.0
 const BEACH_Z1 := 190.0
 const WEST_X := -256.0               # the West Bank: four 30 x 31 plots along x = -256
 const WEST_PZ := [-140.0, -60.0, 20.0, 100.0]
+# the island: everything outside this rectangle (and short of the far zones) is open sea (seen on --aerial tiles)
+const LAND_X0 := -520.0
+const LAND_X1 := 152.0
+const LAND_Z0 := -424.0
+const LAND_Z1 := 332.0
 const BRIDGE := {"x0": -236.0, "x1": -192.0, "ramp": 13.0, "hw": 5.5, "top": 3.55}
 const CAR_LINES := [-120.0, -80.0, -40.0, 0.0, 40.0]      # 7.2's cars drive these streets (both directions, both axes)
 const PED_LOOP := 17.0               # walkers circle a block 17 m from its centre = 1.5 m out in the gutter
@@ -101,17 +106,20 @@ static func setup(world: Node3D) -> void:
 static func ensure() -> void:
 	if not _loaded: _load()
 
-# main._drop_statics: nothing here holds a GPU resource but the probe shape; the world reference must go on a reload
+# main._drop_statics: nothing here holds a GPU resource but the probe shape; the world reference must go on a reload,
+# and the data is read again on the next look (so keep_clear calls made by a system at runtime never pile up)
 static func drop() -> void:
-	_world = null; _probe = null
+	_world = null; _probe = null; _loaded = false
 
 static func _load() -> void:
 	_loaded = true
-	blocks.clear(); buildings.clear(); keep_list.clear(); keep_rects.clear(); _bgrid.clear(); _keep.clear(); _pads.clear()
+	blocks.clear(); buildings.clear(); lamp_posts.clear(); keep_list.clear(); keep_rects.clear(); _bgrid.clear(); _keep.clear(); _pads.clear()
 	for i in PX.size():
 		for j in PZ.size():
 			var c := Vector2(PX[i], PZ[j])
-			blocks.append({"id": blocks.size(), "rect": Rect2(c.x - PLOT_HW, c.y - PLOT_HW, PLOT_HW * 2, PLOT_HW * 2), "c": c, "col": i, "row": j, "west": false, "special": ""})
+			var r := Rect2(c.x - PLOT_HW, c.y - PLOT_HW, PLOT_HW * 2, PLOT_HW * 2)
+			if r.position.x < GRID_X0: r = Rect2(GRID_X0, r.position.y, r.end.x - GRID_X0, r.size.y)     # the west column ends at the river bank
+			blocks.append({"id": blocks.size(), "rect": r, "c": r.get_center(), "col": i, "row": j, "west": false, "special": ""})
 	for pz in WEST_PZ:
 		blocks.append({"id": blocks.size(), "rect": Rect2(WEST_X - 15.0, pz - PLOT_HW, 30.0, PLOT_HW * 2), "c": Vector2(WEST_X, pz), "col": -1, "row": -1, "west": true, "special": ""})
 	for s in SPECIAL:
@@ -152,12 +160,13 @@ static func _is_pad(x: float, z: float) -> bool:
 # ---------------------------------------------------------------- what's under a point
 static func surface(x: float, z: float) -> int:
 	ensure()
-	if x > 400.0: return OTHER
+	if x > 400.0 or z > 470.0: return OTHER
 	if building_at(x, z) >= 0: return BUILDING
 	if absf(z) <= BRIDGE["hw"] and x > BRIDGE["x0"] - BRIDGE["ramp"] and x < BRIDGE["x1"] + BRIDGE["ramp"]: return DECK
 	if x > RIVER_X0 and x < RIVER_X1: return WATER
 	if (x >= RIVER_X0 - BANK_W and x <= RIVER_X0) or (x >= RIVER_X1 and x <= RIVER_X1 + BANK_W): return BANK
 	if x >= SEA_X: return WATER
+	if x < LAND_X0 or z < LAND_Z0 or z > LAND_Z1: return WATER     # the sea round the island
 	if x < RIVER_X0 - BANK_W:                                  # across the river
 		if x >= -282.0 and z >= -240.0 and z <= 200.0:
 			for pz in WEST_PZ:
@@ -209,9 +218,10 @@ static func in_the_way(x: float, z: float, r := .5) -> bool:
 	return absf(maxf(dx, dz) - PED_LOOP) <= r + .45
 
 static func region_of(x: float, z: float) -> String:
-	if x > 400.0: return "other"
-	if x < CITY_X0 or z < CITY_Z0: return "hill" if x >= -520.0 and z >= -424.0 else "other"
-	if z > CITY_Z1: return "suburbs" if x <= 152.0 and z <= 332.0 else "other"
+	if x > 400.0 or z > 470.0: return "other"
+	if x < LAND_X0 or z < LAND_Z0 or z > LAND_Z1 or x >= SEA_X: return "sea"
+	if x < CITY_X0 or z < CITY_Z0: return "hill"
+	if z > CITY_Z1: return "suburbs"
 	if x >= BEACH_X0: return "beach"
 	if x < RIVER_X0 - BANK_W: return "westbank"
 	if x <= RIVER_X1 + BANK_W: return "riverside"
@@ -618,7 +628,7 @@ static func _fill_keep_clear() -> void:
 	for k in Hotspots.ZAIR: keep_clear(Hotspots.ZAIR[k].x, Hotspots.ZAIR[k].y, 5.0, "airport")
 	for k in Hotspots.ZSPAWN: keep_clear(Hotspots.ZSPAWN[k].x, Hotspots.ZSPAWN[k].y, 4.0, "airport")
 	for s in Spawner.STINK_SPOTS: keep_clear(s[0], s[1], 4.0, "cruze")        # where the stinky Cruze parks
-	# whole areas: the runway, Tower Bridge with its ramps, the marina pier
+	# whole areas: the runway, Tower Bridge with its ramps (the marina pier stands in the river: no prop goes there)
 	keep_rect(Rect2(-62, 116.5, 94, 15), "runway")
 	keep_rect(Rect2(-251, -7.5, 74, 15), "bridge")
 
