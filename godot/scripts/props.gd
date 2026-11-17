@@ -97,6 +97,7 @@ func setup(w: Node3D, p: Node3D) -> void:
 		elif a.begins_with("--props="): only = a.substr(8).split(",")
 		elif a.begins_with("--aerial="): aerial = a.substr(9)
 		elif a == "--propsinfo" or a == "--fps": _info_t = 5.5
+		elif a.begins_with("--kitcam="): _dev_cam(a.substr(9))
 	if not off: _load_kinds()
 	if only.size() > 0:
 		for id in order.duplicate():
@@ -427,6 +428,19 @@ func info() -> String:
 				elif n is StaticBody3D: bodies += 1
 	return "PROPS kinds %d cells %d (planned %d) instances %d multimeshes %d bodies %d todo %d atlas %.0f%% view %d gfx %d %s" % [
 		order.size(), _cells.size(), planned, built_count, mm, bodies, _todo.size(), Kit.atlas_used() * 100.0, _view, _gfx, str(per)]
+
+# --kitcam=x,y,z,tx,ty,tz with --shot=PATH (and --at=x,z,yaw to put her near, so the cells there get built): the shot
+# is taken by a free camera at x,y,z looking at tx,ty,tz, without the HUD. For close looks at props.
+func _dev_cam(arg: String) -> void:
+	var v := arg.split_floats(",")
+	if v.size() < 6: return
+	await get_tree().create_timer(.3).timeout
+	var c := Camera3D.new(); c.fov = 55.0; c.far = 400.0; world.add_child(c)
+	c.global_position = Vector3(v[0], v[1], v[2]); c.look_at(Vector3(v[3], v[4], v[5]))
+	while is_inside_tree():
+		c.make_current()
+		for n in get_tree().root.find_children("*", "CanvasLayer", true, false): (n as CanvasLayer).visible = false
+		await get_tree().process_frame
 
 # --aerial=DIR,cx,cz,size;...: build every cell under the tiles at once (no streaming), so the map shows the props
 func _dev_aerial(arg: String) -> void:

@@ -245,10 +245,11 @@ static func mat(layer := "solid") -> StandardMaterial3D:
 
 # ---------------------------------------------------------------- text
 static func _text_key(text: String, o: Dictionary) -> String:
-	return "%s|%d|%s|%s|%d" % [text, int(o.get("px", 12)), (o.get("fg", Color.WHITE) as Color).to_html(), (o.get("bg", Color(0, 0, 0, 0)) as Color).to_html(), int(o.get("pad", 2))]
+	return "%s|%d|%s|%s|%d|%s" % [text, int(o.get("px", 12)), (o.get("fg", Color.WHITE) as Color).to_html(), (o.get("bg", Color(0, 0, 0, 0)) as Color).to_html(), int(o.get("pad", 2)), str(o.get("bold", ""))]
 
-# Text as pixels. opts: px (letter size, default 12), fg, bg (default see-through), pad (px around), bold (default
-# true), font (a Font; default the game's own). No smoothing: every pixel is on or off, so it stays crisp at 1/3 res.
+# Text as pixels. opts: px (letter size, default 12; under 10 Turkish dots and tails get lost), fg, bg (default
+# see-through), pad (px around), bold (one pixel fatter; default on from 20 px up), font (a Font; default the game's
+# own). No smoothing: every pixel is on or off, so it stays crisp at 1/3 res.
 static func text_image(text: String, opts := {}) -> Image:
 	var px := int(opts.get("px", 12)); var pad := int(opts.get("pad", 2))
 	var fg: Color = opts.get("fg", Color.WHITE); var bg: Color = opts.get("bg", Color(0, 0, 0, 0))
@@ -258,7 +259,7 @@ static func text_image(text: String, opts := {}) -> Image:
 	ts.shaped_text_add_string(sh, text, font.get_rids(), px)
 	ts.shaped_text_shape(sh)
 	var size := ts.shaped_text_get_size(sh); var asc := ts.shaped_text_get_ascent(sh)
-	var bold := 1 if opts.get("bold", true) else 0
+	var bold := 1 if opts.get("bold", px >= 20) else 0          # smearing small letters glues the dots of Ö Ü İ together
 	var w := maxi(1, int(ceil(size.x)) + pad * 2 + bold); var h := maxi(1, int(ceil(size.y)) + pad * 2)
 	var img := Image.create(w, h, false, Image.FORMAT_RGBA8); img.fill(bg)
 	var pen := float(pad)

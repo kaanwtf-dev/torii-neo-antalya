@@ -17,7 +17,7 @@ static func register() -> void:
 		"place": func(rect, _r, _c): return _row(rect, [Vector2(-24.5, Z + .4)]),
 		"collider": {"box": Vector3(2.1, 1.3, 1.1)}}))
 	Props.register("demo_stop", _with(free, {                  # Quaternius street pack: Sign_Stop.fbx
-		"build": func(): return Kit.model_mesh("quaternius_street/Sign_Stop", {"h": 2.6}),
+		"build": func(): return Kit.model_mesh("quaternius_street/Sign_Stop", {"h": 2.6, "yaw": -PI * .5}),    # yaw: the file's face looks down -x
 		"place": func(rect, _r, _c): return _row(rect, [Vector2(-21.2, Z)])}))
 	Props.register("demo_sign", _with(free, {                  # letters: İ Ş Ğ Ü Ö Ç, lit after dark
 		"build": _sign_mesh,
@@ -40,8 +40,8 @@ static func _row(rect: Rect2, pts: Array) -> Array:
 
 static func _sign_mesh() -> Mesh:
 	var m := Kit.mesher()
-	m.cyl(Vector3(-.85, 0, 0), .05, 2.1, 5, Color("6b7080")); m.cyl(Vector3(.85, 0, 0), .05, 2.1, 5, Color("6b7080"))
-	var plate := Kit.sign("ÇÖP ŞİŞE İĞNE ÜZÜM ÖĞLE", 2.0, 0.0, {"px": 14, "fg": Color("ffe9a0"), "bg": Color("1d2f6f"), "night": true, "y": 1.5, "pad": 4})
+	m.cyl(Vector3(-1.3, 0, 0), .05, 2.1, 5, Color("6b7080")); m.cyl(Vector3(1.3, 0, 0), .05, 2.1, 5, Color("6b7080"))
+	var plate := Kit.sign("ÇÖP ŞİŞE İĞNE ÜZÜM ÖĞLE", 3.0, 0.0, {"px": 16, "fg": Color("ffe9a0"), "bg": Color("1d2f6f"), "night": true, "y": 1.5, "pad": 4})
 	return Kit.merge([m.commit(), plate])
 
 static func _lamp_mesh() -> Mesh:
