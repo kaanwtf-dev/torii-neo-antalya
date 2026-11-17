@@ -242,13 +242,13 @@ func _dev_quittest(mode: String) -> void:
 # dev runs (autoplay, lesson test, screenshots) never stop at the BRING YOUR SAVE screen
 func _dev() -> bool:
 	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--autoplay=") or a == "--lessontest" or a.begins_with("--shot=") or a == "--fps" or a == "--savecheck" or a == "--godkey" or a == "--fxtest" or a.begins_with("--probe=") or a.begins_with("--brawl=") or a.begins_with("--iconshot=") or a.begins_with("--aerial="): return true
+		if a.begins_with("--autoplay=") or a == "--lessontest" or a.begins_with("--shot=") or a == "--fps" or a == "--savecheck" or a == "--godkey" or a == "--fxtest" or a.begins_with("--probe=") or a.begins_with("--brawl=") or a.begins_with("--iconshot=") or a.begins_with("--aerial=") or a.begins_with("--cf"): return true
 	return false
 
 # dev checks that need a calm city: no roaming monsters walking into the shot / test
 func _quiet_dev() -> bool:
 	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--shot=") or a in ["--lessontest", "--fxtest", "--godkey", "--savecheck", "--fps"] or a.begins_with("--probe=") or a.begins_with("--iconshot=") or a.begins_with("--aerial="): return true
+		if a.begins_with("--shot=") or a in ["--lessontest", "--fxtest", "--godkey", "--savecheck", "--fps"] or a.begins_with("--probe=") or a.begins_with("--iconshot=") or a.begins_with("--aerial=") or a.begins_with("--cf"): return true
 	return false
 
 # 7.2's interact(): ONE E, first taker wins, in 7.2's order. The bike (player.gd) comes first, and the
@@ -632,7 +632,7 @@ func _dev_aerial(w: Node3D, p: Node3D, arg: String) -> void:
 			marked = true
 			var mm := StandardMaterial3D.new(); mm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mm.albedo_color = Color(1, 0, 1)
 			var data = JSON.parse_string(FileAccess.get_file_as_string("res://assets/city/city_data.json"))
-			for lp in data["lampPosts"]:
+			for lp in CityFix.lamp_posts(data["lampPosts"]):
 				var d := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = .7; cm.bottom_radius = .7; cm.height = .2
 				d.mesh = cm; d.material_override = mm; d.position = Vector3(lp[0], 60, lp[2]); w.add_child(d)
 		c.size = float(v[2]); c.position = Vector3(float(v[0]), 400, float(v[1]))
@@ -677,11 +677,14 @@ func _build_world(w: Node3D) -> void:
 	# the scenery that moves on its own (club neon, ferry, windmill, gods' coins, water): lifted out of the frozen
 	# chunks before they become colliders
 	var amb := Ambient.new(); amb.name = "Ambient"; add_child(amb); amb.setup(w, city)
+	# 8.3 city fixes: road lamps, the two stray ground planes + the old airport street, Tower Bridge's towers,
+	# and the airfield at the south edge (also before the colliders are made)
+	var fix := CityFix.new(); fix.name = "CityFix"; add_child(fix); fix.setup(w, city)
 	_solidify(city)
 	Tint.apply(city)
 	var data = JSON.parse_string(FileAccess.get_file_as_string("res://assets/city/city_data.json"))
 	if data:
-		for lp in data["lampPosts"]:
+		for lp in CityFix.lamp_posts(data["lampPosts"]):      # (8.3: without the posts that stood on a road)
 			_lamp(w, Vector3(lp[0], lp[1], lp[2]))
 		spawn = Vector3(data["spawn"][0], data["spawn"][1] + .05, data["spawn"][2])
 	_checkpoints(w)
@@ -694,11 +697,10 @@ func _solidify(n: Node) -> void:
 # glass, puddles) are walk-through like in 7.2. The sea and the river are recorded as water areas, which stop
 # her at the shore (player.gd) — so the river is crossed on Tower Bridge, as in 7.2.
 var water_rects: Array = []          # [x0, x1, z0, z1, surface y]
-# 7.2 only had flat colliders, so some of its scenery was walked straight through. These blocks stay
-# walk-through here too: Tower Bridge's two stone tower bases sit right across the deck (7.2: BoxGeometry
-# 5 x 7 x deckW+4 at x -200 / -228), and solid they'd wall the bridge off.
-const WALK_THROUGH := [AABB(Vector3(-202.6, -.2, -7.6), Vector3(5.2, 7.4, 15.2)),
-	AABB(Vector3(-230.6, -.2, -7.6), Vector3(5.2, 7.4, 15.2))]
+# 7.2 only had flat colliders, so some of its scenery was walked straight through. Blocks listed here stay
+# walk-through. (Until 8.2: Tower Bridge's two stone tower bases right across the deck; 8.3's CityFix cut them out
+# and built gatehouses she passes under, so the list is empty.)
+const WALK_THROUGH := []
 func _collide(mi: MeshInstance3D) -> void:
 	var mesh := mi.mesh
 	if not mesh: return

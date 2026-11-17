@@ -15,10 +15,11 @@ const MMR := 120.0                  # 7.2: world metres from the centre to the e
 const R := 66.0                     # radius on screen
 const CITY := [-520.0, 152.0, -424.0, 332.0]
 const ABROAD := [[562.0, 638.0, -38.0, 38.0, "CAMEROON"], [562.0, 638.0, 262.0, 338.0, "ARIZONA"], [562.0, 638.0, -338.0, -262.0, "LIVERMORE"]]
-# 7.2's MMDOT: home, the market, the mosque, Jayna, the castle... (same coordinates, the city is 7.2's)
+# 7.2's MMDOT: home, the market, the mosque, Jayna, the castle... (same coordinates, the city is 7.2's; 8.3 moved
+# the airport dot to the airfield's gate)
 const MMDOT := [[-24, -24, "ff9ecf"], [60, -64, "ff4d4d"], [-100, 16, "ff8a5c"], [60, 64, "ffd66b"],
 	[-100, -104, "ff2d2d"], [20, 66, "b06bff"], [92, -2, "ff2d78"], [-60, 60, "e8e8f2"],
-	[-10, 100, "8ff2ff"], [20, 20, "d8b36a"], [-46, -170, "5fff9e"], [20, -60, "3dff9e"], [-126, 0, "d8a53e"],
+	[-78, 168, "8ff2ff"], [20, 20, "d8b36a"], [-46, -170, "5fff9e"], [20, -60, "3dff9e"], [-126, 0, "d8a53e"],
 	[-140, 60, "ffd66b"], [-180, 100, "8ff2ff"], [-180, -20, "ffe9a0"], [60, -16, "b06bff"], [-60, -64, "2fd0a0"],
 	[-20, -58, "3dff9e"], [-214, 0, "ffd66b"], [-232, 60, "8ff2ff"], [-256, -20, "e8e8f2"], [-236, -150, "fff2b0"]]
 
@@ -44,6 +45,7 @@ func setup(p: Node3D, h: Node) -> void:
 	var data = JSON.parse_string(FileAccess.get_file_as_string("res://assets/city/city_data.json"))
 	if data is Dictionary:
 		for c in data.get("colliders", []): _blds.append([float(c["x"]), float(c["z"]), float(c["hw"]), float(c["hd"])])
+		_blds = CityFix.map_blocks(_blds)     # 8.3: the old control tower is gone, the airfield's buildings are new
 	# the disc is a mask: everything on the map is clipped to it
 	_clip = Control.new(); _clip.size = size; _clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_clip.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW; add_child(_clip)

@@ -869,15 +869,15 @@
    "steps": [
     {
      "t": "goto",
-     "x": -10,
-     "z": 94,
+     "x": -78,
+     "z": 167.5,
      "lab": "Ride to the airport gate ✈️"
     },
     {
      "t": "travel",
      "zone": "cam",
-     "x": -10,
-     "z": 94,
+     "x": -78,
+     "z": 167.5,
      "lab": "Flight to Cameroon 🇨🇲"
     },
     {
@@ -984,15 +984,15 @@
    "steps": [
     {
      "t": "goto",
-     "x": -10,
-     "z": 94,
+     "x": -78,
+     "z": 167.5,
      "lab": "Back to the airport ✈️"
     },
     {
      "t": "travel",
      "zone": "az",
-     "x": -10,
-     "z": 94,
+     "x": -78,
+     "z": 167.5,
      "lab": "Flight to Arizona 🌵"
     },
     {
@@ -1101,15 +1101,15 @@
    "steps": [
     {
      "t": "goto",
-     "x": -10,
-     "z": 94,
+     "x": -78,
+     "z": 167.5,
      "lab": "Airport — one last flight ✈️"
     },
     {
      "t": "travel",
      "zone": "liv",
-     "x": -10,
-     "z": 94,
+     "x": -78,
+     "z": 167.5,
      "lab": "Flight to Livermore 🍇"
     },
     {
@@ -2137,14 +2137,14 @@
     },
     {
      "t": "goto",
-     "x": -10,
-     "z": 94,
+     "x": -78,
+     "z": 167.5,
      "lab": "Ride to the airport with Bandit ✈️"
     },
     {
      "t": "zone",
-     "x": -10,
-     "z": 94,
+     "x": -78,
+     "z": 167.5,
      "r": 7,
      "dur": 8,
      "dance": true,
@@ -2153,8 +2153,8 @@
     {
      "t": "travel",
      "zone": "cam",
-     "x": -10,
-     "z": 94,
+     "x": -78,
+     "z": 167.5,
      "lab": "Board the plane 🛫"
     },
     {
@@ -2237,8 +2237,8 @@
  ],
  "zspawn": {
   "city": {
-   "x": -10,
-   "z": 92
+   "x": -80,
+   "z": 173
   },
   "cam": {
    "x": 622,

@@ -6,7 +6,8 @@
 #    species (the gate's own one pinned on top, paged 5 at a time), then how many (never more than the hunt
 #    still wants), pay the finder's fee, and they wait at one of 18 city spots. They appear when she's within
 #    48 m and each kill counts toward the gate. Saved like 7.2 in `bounty` {place,x,z,left,total,cost,type,tag}.
-#  · the airport GATE AGENT (openTravel / travelTo / ZAIR, STY-17/18): E at (-10, 94) flies her to Cameroon /
+#  · the airport GATE AGENT (openTravel / travelTo / ZAIR, STY-17/18): E at the airfield's ticket window
+#    (Airfield.GATE; 7.2 had it at (-10, 94) on a widened street, 8.3 moved it) flies her to Cameroon /
 #    Arizona / Livermore once those missions have started (or in free play); E at the airstrip abroad flies her
 #    home. Dark fade + woosh, she's put down at the zone's spawn and Bandit comes along.
 class_name Hotspots
@@ -26,9 +27,9 @@ var _t := 0.0
 const DOORXZ := Vector2(-24, -18.2)
 const DOORUP := Vector2(-24, -16.4)
 const KD := {"x0": -26.0, "x1": -20.0, "z0": -19.0, "z1": -14.8, "y": 5.85}
-const AIRPORT := Vector2(-10, 94)
+const AIRPORT := Airfield.GATE        # 8.3: the airfield south-west of downtown (7.2: (-10, 94))
 const ZAIR := {"cam": Vector2(628, 8), "az": Vector2(628, 308), "liv": Vector2(628, -292)}
-const ZSPAWN := {"city": Vector2(-10, 92), "cam": Vector2(622, 0), "az": Vector2(622, 300), "liv": Vector2(622, -300)}
+const ZSPAWN := {"city": Airfield.ARRIVE, "cam": Vector2(622, 0), "az": Vector2(622, 300), "liv": Vector2(622, -300)}
 const ZNAME := {"cam": "CAMEROON 🇨🇲 — Dede's homeland", "az": "ARIZONA 🌵 — Grandma's desert", "liv": "LIVERMORE 🍇 — the hometown"}
 
 func setup(w: Node3D, p: Node3D, h: Hud) -> void:
@@ -39,7 +40,7 @@ func setup(w: Node3D, p: Node3D, h: Hud) -> void:
 	_line.add_theme_color_override("font_outline_color", Color(0, 0, 0, .85)); _line.add_theme_constant_override("outline_size", 6)
 	layer.add_child(_line)
 	var ds := Shops.sign3d("MİDTOWN EV · KAPI 🚪", Color("ffd66b"), 48); ds.position = Vector3(DOORXZ.x, 3.6, DOORXZ.y + .4); world.add_child(ds)
-	var ga := Shops.sign3d("✈️ GATE AGENT", Color("8ff2ff"), 56); ga.position = Vector3(AIRPORT.x, Shops.ground_y(AIRPORT.x, AIRPORT.y) + 3.0, AIRPORT.y); world.add_child(ga)
+	var ga := Shops.sign3d("✈️ GATE AGENT", Color("8ff2ff"), 56); ga.position = Vector3(AIRPORT.x, Shops.ground_y(AIRPORT.x, AIRPORT.y) + 4.4, AIRPORT.y); world.add_child(ga)   # (8.3: 4.4 m, over the ticket hut's own sign)
 	for z in ZAIR:
 		var a: Vector2 = ZAIR[z]
 		var hs := Shops.sign3d("✈️ HOME · EVE DÖN", Color("8ff2ff"), 56); hs.position = Vector3(a.x, Shops.ground_y(a.x, a.y) + 3.0, a.y); world.add_child(hs)
