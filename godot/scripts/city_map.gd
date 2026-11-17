@@ -70,7 +70,8 @@ const PED_LOOP := 17.0               # walkers circle their square 17 m from its
 const SPECIAL := [
 	[20.0, -60.0, 29.0, 29.0, PARK, "park"], [-60.0, 60.0, 29.0, 29.0, PARK, "capitol"],
 	[-140.0, 60.0, 30.0, 30.0, PLAZA, "bazaar"], [-180.0, -20.0, 24.0, 24.0, PLAZA, "arena"],
-	[-20.0, -51.0, 26.0, 14.0, PLAZA, "oldsoul"], [-15.0, 124.0, 94.0, 15.0, APRON, "runway"]]
+	[-20.0, -51.0, 26.0, 14.0, PLAZA, "oldsoul"]]
+# (7.2's "runway" strip on the z=120 street is gone since 8.3: CityFix deleted it, it's a normal street again)
 # suburb + mountain roads painted into the terrain (7.2 TROADS): width, polyline
 const TROADS := [
 	[15.0, [Vector2(6, 206), Vector2(6, 250), Vector2(4, 300), Vector2(6, 336)]],
@@ -155,7 +156,7 @@ static func _load() -> void:
 					(_bgrid[k] as Array).append(id)
 	var data = _json("res://assets/city/city_data.json")
 	if data is Dictionary:
-		for lp in data.get("lampPosts", []): lamp_posts.append(Vector2(lp[0], lp[2]))
+		for lp in CityFix.lamp_posts(data.get("lampPosts", [])): lamp_posts.append(Vector2(lp[0], lp[2]))   # 8.3: 6 gone, 30 moved
 		var sp = data.get("spawn")
 		if sp is Array and sp.size() >= 3: spawn = Vector2(sp[0], sp[2])
 	_fill_keep_clear()
@@ -697,9 +698,11 @@ static func _fill_keep_clear() -> void:
 	for k in Hotspots.ZAIR: keep_clear(Hotspots.ZAIR[k].x, Hotspots.ZAIR[k].y, 5.0, "airport")
 	for k in Hotspots.ZSPAWN: keep_clear(Hotspots.ZSPAWN[k].x, Hotspots.ZSPAWN[k].y, 4.0, "airport")
 	for s in Spawner.STINK_SPOTS: keep_clear(s[0], s[1], 4.0, "cruze")        # where the stinky Cruze parks
-	# whole areas: the runway, Tower Bridge with its ramps (the marina pier stands in the river: no prop goes there)
-	keep_rect(Rect2(-62, 116.5, 94, 15), "runway")
-	keep_rect(Rect2(-251, -7.5, 74, 15), "bridge")
+	# whole areas: the airfield (fence box + the street into its gate), Tower Bridge with its ramps and gatehouses
+	# (the marina pier stands in the river: no prop goes there)
+	keep_rect(Rect2(Airfield.X0 - 1.0, Airfield.Z0 - 1.0, Airfield.X1 - Airfield.X0 + 2.0, Airfield.Z1 - Airfield.Z0 + 2.0), "airfield")
+	keep_rect(Rect2(Airfield.GATE_X - 8.0, Airfield.Z0 - 12.0, 16.0, 12.0), "airfield")
+	keep_rect(Rect2(-251, -10.5, 74, 21), "bridge")
 
 static func _json(path: String):
 	if not FileAccess.file_exists(path): return null
