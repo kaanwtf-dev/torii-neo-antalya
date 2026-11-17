@@ -21,7 +21,7 @@
 class_name Kit
 extends RefCounted
 
-const ATLAS := 256                    # pixels, square
+const ATLAS := 512                    # pixels, square (8.3: 512, eight builders' tiles + shop / graffiti words)
 const CELL := 8                       # tiles are allocated on an 8 px grid
 const PROPS_DIR := "res://assets/props/"
 
