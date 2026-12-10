@@ -11,7 +11,7 @@ const MEET := ["trafik_lambasi", "kirmizi", "yesil", "sari"]      # by approach 
 static func register() -> void:
 	Props.register("signs_tlight", {
 		"build": _meshes, "place": _spots,
-		"r": .3, "free_r": .15, "free_h": 2.0, "dist": 120.0, "density": [1.0, 1.0, 1.0],
+		"r": .3, "free_r": .15, "free_h": 2.0, "dist": 85.0, "density": [1.0, 1.0, 1.0],
 		"regions": ["downtown"], "block": true,
 		"collider": {"cyl": Vector2(.09, 3.3)}})
 	if Props.me and not Props.me.has_node("signs_tick"):         # the light cycle (freed with the scene)
@@ -33,6 +33,7 @@ static func _pole(ns: bool) -> Mesh:
 	var m := SignsKit.mesher()
 	m.cyl(Vector3.ZERO, .13, .14, 6, grey)                                   # foot
 	m.cyl(Vector3(0, .14, 0), .07, 3.16, 6, {"side": "signs_pole", "top": grey})
+
 	# the car head, facing +z (the oncoming cars), on a white back plate
 	m.box(Vector3(0, 2.86, .075), Vector3(.5, 1.06, .03), plate)
 	m.box(Vector3(0, 2.86, .2), Vector3(.32, .9, .22), house)
@@ -40,7 +41,7 @@ static func _pole(ns: bool) -> Mesh:
 	for k in 3:
 		var y: float = ys[k]
 		m.quad(Vector3(-.1, y - .1, .312), Vector3(.1, y - .1, .312), Vector3(.1, y + .1, .312), Vector3(-.1, y + .1, .312), SignsKit.lens(ns, w[k]))
-		m.box(Vector3(0, y + .115, .37), Vector3(.24, .025, .14), house)          # the visor
+		m.quad(Vector3(-.12, y + .12, .44), Vector3(.12, y + .12, .44), Vector3(.12, y + .12, .31), Vector3(-.12, y + .12, .31), house)  # the visor
 	# the walk light facing -x (across the zebra), for the people crossing this approach's street
 	m.box(Vector3(-.17, 2.0, 0), Vector3(.2, .56, .28), house)
 	var x := -.272

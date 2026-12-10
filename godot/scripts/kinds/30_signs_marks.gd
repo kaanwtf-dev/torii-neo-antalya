@@ -27,7 +27,7 @@ static func register() -> void:
 		"decal": true, "dist": 70.0, "density": [1.0, 1.0, .8], "regions": ["downtown", "park"]})
 	Props.register("signs_words", {
 		"build": _word_meshes, "place": _word_spots,
-		"decal": true, "dist": 120.0, "density": [1.0, 1.0, 1.0], "regions": ["downtown", "park"]})
+		"decal": true, "dist": 85.0, "density": [1.0, 1.0, 1.0], "regions": ["downtown", "park"]})
 
 # ---------------------------------------------------------------- crossings
 enum { ZEBRA, STOP, A_UP, A_RIGHT, A_LEFT, STOP_FULL }
@@ -95,40 +95,41 @@ static func _bay_spots(rect: Rect2, _rng: RandomNumberGenerator, _cell: Vector2i
 	return out
 
 # ---------------------------------------------------------------- painted kerbs
-# a 2 m kerb piece: +z = towards the street; the paint covers the kerb's top edge and its face (down into the road)
-static func _kerb_piece(cols: Array) -> Mesh:
+# a 4 m kerb piece: +z = towards the street; the paint covers the kerb's top edge and its face (down into the road)
+const KERB_L := 4.0
+
+static func _kerb_piece(skin) -> Mesh:
 	var m := Kit.mesher(); m.shade = false
-	var n := cols.size(); var L := 2.0
-	for k in n:
-		var x0 := -L * .5 + L * k / n; var x1 := x0 + L / n
-		m.quad(Vector3(x0, 0, .13), Vector3(x1, 0, .13), Vector3(x1, 0, -.15), Vector3(x0, 0, -.15), cols[k])
-		m.shade = true
-		m.quad(Vector3(x0, -.32, .135), Vector3(x1, -.32, .135), Vector3(x1, 0, .135), Vector3(x0, 0, .135), cols[k])
-		m.shade = false
+	var h := KERB_L * .5
+	m.quad(Vector3(-h, 0, .13), Vector3(h, 0, .13), Vector3(h, 0, -.15), Vector3(-h, 0, -.15), skin)
+	m.shade = true
+	m.quad(Vector3(-h, -.32, .135), Vector3(h, -.32, .135), Vector3(h, 0, .135), Vector3(-h, 0, .135), skin)
 	return m.commit()
 
 static func _kerb_meshes() -> Array:
-	return [_kerb_piece([KRED, PAINT, KRED, PAINT]), _kerb_piece([YELLOW])]
+	Kit.tile("signs_kerb_rw", 16, 8, func(i: Image):                      # 4 red and 4 white blocks along 4 m
+		i.fill(PAINT)
+		for k in 4: Kit.p_rect(i, k * 4, 0, 2, 8, KRED))
+	return [_kerb_piece("signs_kerb_rw"), _kerb_piece(YELLOW)]
 
 static func _kerb_spots(rect: Rect2, _rng: RandomNumberGenerator, _cell: Vector2i) -> Array:
 	var out := []
-	for s in CityMap.curb_slots(rect, 2.0, .13, 0.0):
-		var pos: Vector2 = s["pos"]; var o: Vector2 = s["out"]
+	var B := {}
+	for b in CityMap.blocks_in(rect.grow(2.0)): B[b["id"]] = b
+	for s in CityMap.curb_slots(rect, KERB_L, .13, 2.0):
+		var pos: Vector2 = s["pos"]; var o: Vector2 = s["out"]; var al: Vector2 = s["along"]
 		var road := pos + o * 2.0
 		if CityMap.surface(road.x, road.y) != CityMap.ROAD: continue
-		var blk = CityMap.block_at(pos.x, pos.y)
-		if not (blk is Dictionary) or blk.is_empty(): continue
-		var r: Rect2 = blk["rect"]
-		# how far along this edge from the nearer corner
-		var along := absf(o.y) > .5
-		var a: float = pos.x if along else pos.y
-		var lo: float = r.position.x if along else r.position.y; var hi: float = r.end.x if along else r.end.y
-		var from_corner := minf(a - lo, hi - a)
-		if from_corner < 3.2:
-			out.append(Props.at(pos, s["yaw"], 0))                                  # red-white round the corner
-		elif CityMap.has_traffic(road.x, road.y) and from_corner > 6.0:
-			var e := CityMap.roll(roundf(r.get_center().x), roundf(r.get_center().y) + o.x * 3.0 + o.y * 7.0, "signs_yk")
-			if e < .4: out.append(Props.at(pos, s["yaw"], 1))                       # a yellow stretch: no parking
+		if not B.has(s["block"]): continue
+		var r: Rect2 = B[s["block"]]["rect"]
+		var c := r.get_center()
+		var t: float = (pos - c).dot(al)                                   # along this edge from its middle
+		var half: float = absf((r.size * .5).dot(al))
+		if half - absf(t) < KERB_L:                                        # the last piece: red-white, right to the corner
+			out.append(Props.at(pos + al * signf(t) * (half - absf(t) - KERB_L * .5 - .05), s["yaw"], 0))
+		elif CityMap.has_traffic(road.x, road.y) and half - absf(t) > 6.0:
+			var e := CityMap.roll(roundf(c.x) + o.x * 3.0, roundf(c.y) + o.y * 7.0, "signs_yk")
+			if e < .4: out.append(Props.at(pos, s["yaw"], 1))               # a yellow stretch: no parking
 	return out
 
 # ---------------------------------------------------------------- painted words

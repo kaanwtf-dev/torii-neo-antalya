@@ -31,15 +31,15 @@ static var _dir_plates: Array = []      # per DIR_SPOTS entry: [[word id, text, 
 static func register() -> void:
 	Props.register("signs_street", {
 		"build": _street_meshes, "place": _street_spots,
-		"r": .25, "free_r": .15, "free_h": 2.0, "dist": 120.0, "density": [1.0, 1.0, 1.0], "regions": ["downtown", "park"],
+		"r": .25, "free_r": .15, "free_h": 2.0, "dist": 85.0, "density": [1.0, 1.0, 1.0], "regions": ["downtown", "park"],
 		"collider": {"cyl": Vector2(.06, 2.6)}, "block": true})
 	Props.register("signs_road", {
 		"build": _road_meshes, "place": _road_spots,
-		"r": .3, "free_r": .15, "free_h": 2.0, "dist": 120.0, "density": [1.0, 1.0, .85], "regions": ["downtown", "park"],
+		"r": .3, "free_r": .15, "free_h": 2.0, "dist": 85.0, "density": [1.0, 1.0, .85], "regions": ["downtown", "park"],
 		"collider": {"cyl": Vector2(.05, 2.5)}, "block": true})
 	Props.register("signs_dir", {
 		"build": _dir_meshes, "place": _dir_spots,
-		"r": .35, "free_r": .15, "free_h": 2.2, "dist": 120.0, "density": [1.0, 1.0, 1.0], "regions": ["downtown"],
+		"r": .35, "free_r": .15, "free_h": 2.2, "dist": 85.0, "density": [1.0, 1.0, 1.0], "regions": ["downtown"],
 		"collider": {"cyl": Vector2(.07, 3.2)}, "block": true})
 
 # ---------------------------------------------------------------- street plates
@@ -65,7 +65,7 @@ static func _street_post(ns: String, ew: String) -> Mesh:
 	var a := _plate_tile(ns); var b := _plate_tile(ew)
 	var wa := SignsKit.uv(a).size.x * SignsKit.SHEET * .0095; var wb := SignsKit.uv(b).size.x * SignsKit.SHEET * .0095
 	var m := SignsKit.mesher()
-	m.cyl(Vector3.ZERO, .045, 2.62, 6, GREY)
+	m.cyl(Vector3.ZERO, .045, 2.62, 6, {"side": GREY})
 	m.box(Vector3(0, 2.52, 0), Vector3(.022, .19, wa), {"left": a, "right": a, "side": BLUE})     # along the NS street
 	m.box(Vector3(0, 2.28, 0), Vector3(wb, .19, .022), {"front": b, "back": b, "side": BLUE})     # along the EW street
 	return m.commit()
@@ -192,7 +192,7 @@ static func _road_meshes() -> Array:
 		var id: String = ROAD[v][1]
 		var face := _face(id); var back := _back(id)
 		var m := SignsKit.mesher()
-		m.cyl(Vector3.ZERO, .04, 2.6, 6, GREY)
+		m.cyl(Vector3.ZERO, .04, 2.6, 6, {"side": GREY})
 		if id.begins_with("tek"):                                               # one-way: an oblong plate
 			m.box(Vector3(0, 2.38, .05), Vector3(.9, .39, .025), {"front": face, "back": face, "side": BLUE})
 		else:
@@ -238,6 +238,8 @@ static func _road_spots(rect: Rect2, _rng: RandomNumberGenerator, _cell: Vector2
 			elif along_busy: _sign(p, -t, YAYA, out)
 			elif t.x == 0.0 and CityMap.roll(c.x, c.y, "signs_yavas") < .6: _sign(p, -t, YAVAS, out)
 	# along the kerbs: speed limits, parking, the one-way street, the school
+	var B := {}
+	for b in CityMap.blocks_in(rect.grow(2.0)): B[b["id"]] = b
 	for s in CityMap.curb_slots(rect, 8.0, .6, 7.0):
 		var pos: Vector2 = s["pos"]; var o: Vector2 = s["out"]
 		var road := pos + o * 3.0
@@ -252,8 +254,8 @@ static func _road_spots(rect: Rect2, _rng: RandomNumberGenerator, _cell: Vector2
 				var rgt := SignsKit.right_of(f)
 				_sign(pos, o, TEK_R if rgt.dot(Vector2(0, -1)) > 0.0 else TEK_L, out)
 			continue
-		var blk = CityMap.block_at(pos.x, pos.y)
-		if blk is Dictionary and not blk.is_empty() and str(blk.get("special", "")) == "park" and blk["c"] == PARK:
+		var blk: Dictionary = B.get(s["block"], {})
+		if str(blk.get("special", "")) == "park" and blk.get("c") == PARK:
 			if CityMap.roll(pos.x, pos.y, "signs_okul") < .3: _sign(pos, -t, OKUL, out)
 			continue
 		var k := CityMap.roll(pos.x, pos.y, "signs_road")
@@ -304,7 +306,7 @@ static func _dir_meshes() -> Array:
 	var out := []
 	for list in _dir_plates:
 		var m := SignsKit.mesher()
-		m.cyl(Vector3.ZERO, .06, 3.2, 6, GREY)
+		m.cyl(Vector3.ZERO, .06, 3.2, 6, {"side": GREY})
 		var y := 3.0
 		for p in list:
 			var tl := _dir_tile(p[1], p[2], p[3])
