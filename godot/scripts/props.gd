@@ -52,6 +52,9 @@ const KINDS_DIR := "res://scripts/kinds"
 # every kinds file, by name (no .gd), in file order. ADD YOUR LINE HERE (one per builder); a file not listed is ignored.
 const KINDS := [
 	"00_kit_examples",
+	"30_signs_lights",
+	"30_signs_marks",
+	"30_signs_road",
 	"zz_kit_demo",
 ]
 const BUDGET_US := 1500                # at most this long per frame on planning / building
