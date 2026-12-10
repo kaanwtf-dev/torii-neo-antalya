@@ -57,6 +57,11 @@ const KINDS := [
 	"30_signs_lights",
 	"30_signs_marks",
 	"30_signs_road",
+	"40_dressing",
+	"40_roofs",
+	"40_shops",
+	"40_upper",
+	"40_walls",
 	"45_surfaces",
 	"zz_kit_demo",
 ]
