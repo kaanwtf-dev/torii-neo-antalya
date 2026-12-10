@@ -1,4 +1,4 @@
-# BUILDING DRESSING (8.3, the living city), part 1 of 4: shared bits + the dev camera.
+# BUILDING DRESSING (8.3, the living city), part 1 of 5: shared bits + the dev camera.
 # The 40_ files make Neo Antalya's buildings look lived in (see godot/CITY_KIT.md):
 #   40_dressing.gd   shared helpers (floors, colours) + --dressshots (dev: many close-ups in one run)
 #   40_shops.gd      shopfronts on the street walls: a lit sign with a real Turkish shop word (E · OKU), a striped
@@ -7,7 +7,8 @@
 #                    Turkish flags, wall lamps
 #   40_roofs.gd      flat roofs: Antalya's solar water heaters, water tanks, antennas, a few roof gardens
 #   40_walls.gd      posters, a faded painted ad, graffiti from Sehir.graffiti, on side and back walls
-# Everything is batched Kit atlas (solid / cut / night layers), so the 40_ kinds add no material of their own.
+# Everything is batched Kit atlas (solid + night layers; "cut" only for graffiti letters), no material of its own.
+# Dev: --dressshots=DIR;... close-ups (below), --dressprobe=x,z,dx,dz facade depths, --dresstris triangle counts.
 # Tile and helper names start with "dressing_".
 extends RefCounted
 
@@ -69,7 +70,7 @@ static func dressing_side(yaw: float) -> Vector2: return Vector2(cos(yaw), -sin(
 const SHOP_SPACING := 4.2
 const SHOP_OFF := .02
 const SHOP_CORNER := 1.5
-const SHOP_SHARE := .7
+const SHOP_SHARE := .58
 
 # does this face of a building look onto a street? (wall_slots' "front" is only the face towards the NEAREST street;
 # a corner building faces two.) Straight out from the face's middle: a road before another building / water / 20 m.
@@ -181,22 +182,6 @@ static func dressing_text(name: String, text: String, bg: Color, fg: Color, h :=
 static func dressing_aspect(name: String) -> float:
 	var t = _tw.get(name, [16, 16])
 	return float(t[1]) / 16.0
-
-# ---------------------------------------------------------------- planners (shared by several kinds, cached per cell)
-# One deterministic plan per cell for each family; every kind of the family takes its own type out of it, so two kinds
-# never put things on the same spot of a wall (their own "overlap" is off: Props' overlap test only knows one height band).
-static var _plans := {}
-static func dressing_plan(family: String, rect: Rect2, maker: Callable) -> Array:
-	var key := "%s|%d|%d" % [family, int(rect.position.x), int(rect.position.y)]
-	if _plans.has(key): return _plans[key]
-	if _plans.size() > 400: _plans.clear()
-	var out: Array = maker.call(rect)
-	_plans[key] = out
-	return out
-
-# placements of one type out of a family plan
-static func dressing_take(plan: Array, type: String) -> Array:
-	return plan.filter(func(p): return p["type"] == type)
 
 # --dressshots=DIR;name,hour,camx,camy,camz,tx,ty,tz;name2,...  (dev, windowed, with --savedir=): a free camera
 # close-up per entry at that hour (she is moved under the look-at point so the cells there get built), no HUD.

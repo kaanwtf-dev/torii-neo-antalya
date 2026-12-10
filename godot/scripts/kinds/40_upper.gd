@@ -33,7 +33,7 @@ static func _spots(rect: Rect2, rng: RandomNumberGenerator, _cell: Vector2i) -> 
 		if not fl.has(s["b"]): fl[s["b"]] = [D.dressing_floors(b), CityMap.terrain_y(b["x"], b["z"])]
 		var floors: Array = fl[s["b"]][0]; var g: float = fl[s["b"]][1]
 		# the ground floor: a wall lamp where there's no shop
-		if rng.randf() < .15 and not shop and not D.dressing_is_shop_slot(s):
+		if rng.randf() < .12 and not shop and not D.dressing_is_shop_slot(s):
 			_put(out, p, o, s["yaw"], g + 2.45, LAMP, .35)
 		var flag := front and CityMap.roll(b["x"], b["z"], "dressing_flag") < .3
 		for fi in floors.size():
@@ -44,15 +44,15 @@ static func _spots(rect: Rect2, rng: RandomNumberGenerator, _cell: Vector2i) -> 
 			var v := -1
 			if front:
 				if flag and fi == floors.size() - 1 and r > .8: v = FLAG
-				elif r < .07: v = BAL_LAUNDRY if r2 < .55 else BAL_PLANTS
-				elif r < .12: v = FLOWERS
-				elif r < .16: v = AC if r < .145 else AC2
-				elif r < .19: v = SHUTTER_G if r2 < .6 else SHUTTER_B
-				elif r < .2: v = DISH
+				elif r < .05: v = BAL_LAUNDRY if r2 < .55 else BAL_PLANTS
+				elif r < .085: v = FLOWERS
+				elif r < .115: v = AC if r < .105 else AC2
+				elif r < .135: v = SHUTTER_G if r2 < .6 else SHUTTER_B
+				elif r < .143: v = DISH
 			else:
-				if r < .08: v = AC if r < .055 else AC2
-				elif r < .1: v = DISH
-				elif r < .125: v = LINE
+				if r < .06: v = AC if r < .04 else AC2
+				elif r < .075: v = DISH
+				elif r < .095: v = LINE
 			if v >= 0: _put(out, p, o, s["yaw"], g + f, v, 1.0)
 	return out
 
