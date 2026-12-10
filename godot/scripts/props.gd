@@ -53,7 +53,10 @@ const KINDS_DIR := "res://scripts/kinds"
 const KINDS := [
 	"00_kit_examples",
 	"40_dressing",
+	"40_roofs",
 	"40_shops",
+	"40_upper",
+	"40_walls",
 	"zz_kit_demo",
 ]
 const BUDGET_US := 1500                # at most this long per frame on planning / building
