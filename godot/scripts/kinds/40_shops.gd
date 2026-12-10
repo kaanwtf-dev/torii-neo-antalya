@@ -39,11 +39,8 @@ static func register() -> void:
 static func _spots(rect: Rect2, _rng: RandomNumberGenerator, _cell: Vector2i) -> Array:
 	var out := []
 	for s in CityMap.wall_slots(rect, 4.2, .02, 1.5):
-		if not s["front"] or s["surf"] == CityMap.GRASS: continue
-		var b: Dictionary = CityMap.buildings[s["b"]]
-		if D.dressing_skip(b) or float(b["h"]) < 4.5: continue
+		if not D.dressing_is_shop_slot(s): continue
 		var p: Vector2 = s["pos"]
-		if CityMap.roll(p.x, p.y, "dressing_shop") > .7: continue
 		var k := CityMap.roll(p.x, p.y, "dressing_shop_kind")
 		var a: Dictionary
 		if k < .1:                                               # closed: kepenk down, KİRALIK on it

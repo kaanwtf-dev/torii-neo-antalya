@@ -23,19 +23,18 @@ static func register() -> void:
 static func _spots(rect: Rect2, rng: RandomNumberGenerator, _cell: Vector2i) -> Array:
 	var out := []
 	var fl := {}                                                              # building -> its floors
-	for s in CityMap.wall_slots(rect, 3.0, .02, 1.3):
+	for s in CityMap.wall_slots(rect, 3.4, .02, 1.3):
 		if s["surf"] == CityMap.GRASS: continue
 		var b: Dictionary = CityMap.buildings[s["b"]]
 		if D.dressing_skip(b) or float(b["h"]) < 5.5: continue
-		var p: Vector2 = s["pos"]; var o: Vector2 = s["out"]; var front: bool = s["front"]
-		var g := CityMap.terrain_y(p.x, p.y)
+		var p: Vector2 = s["pos"]; var o: Vector2 = s["out"]; var front := D.dressing_streetside(s)
 		var h := float(b["h"])
 		var shop := front and D.dressing_shop_near(b, s["face"], p, 2.4)
+		if not fl.has(s["b"]): fl[s["b"]] = [D.dressing_floors(b), CityMap.terrain_y(b["x"], b["z"])]
+		var floors: Array = fl[s["b"]][0]; var g: float = fl[s["b"]][1]
 		# the ground floor: a wall lamp where there's no shop
-		if not shop and not D.dressing_is_shop_slot(s) and rng.randf() < .13:
+		if rng.randf() < .15 and not shop and not D.dressing_is_shop_slot(s):
 			_put(out, p, o, s["yaw"], g + 2.45, LAMP, .35)
-		if not fl.has(s["b"]): fl[s["b"]] = D.dressing_floors(b)
-		var floors: Array = fl[s["b"]]
 		var flag := front and CityMap.roll(b["x"], b["z"], "dressing_flag") < .3
 		for fi in floors.size():
 			var f: float = floors[fi]

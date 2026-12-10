@@ -29,7 +29,8 @@ static func _spots(rect: Rect2, _rng: RandomNumberGenerator, _cell: Vector2i) ->
 		var b: Dictionary = CityMap.buildings[s["b"]]
 		if D.dressing_skip(b) or float(b["h"]) < 4.0: continue
 		var p: Vector2 = s["pos"]; var o: Vector2 = s["out"]
-		if s["front"] and (D.dressing_is_shop_slot(s) or D.dressing_shop_near(b, s["face"], p, 2.6)): continue
+		var street := D.dressing_streetside(s)
+		if street and (D.dressing_is_shop_slot(s) or D.dressing_shop_near(b, s["face"], p, 2.6)): continue
 		var g := CityMap.terrain_y(p.x, p.y)
 		var r := CityMap.roll(p.x, p.y, "dressing_wall")
 		var v := -1; var y := g; var rd := []
@@ -40,7 +41,7 @@ static func _spots(rect: Rect2, _rng: RandomNumberGenerator, _cell: Vector2i) ->
 			var k := int(CityMap.roll(p.y, p.x, "dressing_graf") * ng)
 			var gw := Sehir.graffiti(k)
 			v = POSTERS.size() + k; rd = [str(gw.get("id", "")), Sehir.sign(str(gw.get("id", "")))]
-		elif r < .2 and not s["front"] and float(b["h"]) >= 8.5 and float(s["w"]) >= 6.0:
+		elif r < .2 and not street and float(b["h"]) >= 8.5 and float(s["w"]) >= 6.0:
 			var k := int(CityMap.roll(p.y, p.x, "dressing_ad") * ADS.size())
 			v = POSTERS.size() + SPRAY.size() + k; y = g + 4.2; rd = [ADS[k][0], Sehir.sign(ADS[k][0])]
 		if v < 0: continue

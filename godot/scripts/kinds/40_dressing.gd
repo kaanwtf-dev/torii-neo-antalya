@@ -46,29 +46,58 @@ const SHOP_OFF := .02
 const SHOP_CORNER := 1.5
 const SHOP_SHARE := .7
 
+# does this face of a building look onto a street? (wall_slots' "front" is only the face towards the NEAREST street;
+# a corner building faces two.) Straight out from the face's middle: a road before another building / water / 20 m.
+static var _faces := {}          # building id * 4 + face -> bool (plain values: harmless across a reload)
+static func dressing_street_face(bi: int, face: int) -> bool:
+	var key := bi * 4 + face
+	if _faces.has(key): return _faces[key]
+	var b: Dictionary = CityMap.buildings[bi]
+	var o: Vector2 = [Vector2(0, -1), Vector2(1, 0), Vector2(0, 1), Vector2(-1, 0)][face]
+	var mid := Vector2(b["x"], b["z"]) + o * Vector2(b["hw"], b["hd"])
+	var yes := false
+	for d in [1.5, 4.0, 7.0, 10.0, 13.0, 16.0, 20.0]:
+		var sf := CityMap.surface(mid.x + o.x * d, mid.y + o.y * d)
+		if sf == CityMap.ROAD: yes = true; break
+		if sf == CityMap.BUILDING or sf == CityMap.WATER or sf == CityMap.OTHER: break
+	_faces[key] = yes
+	return yes
+
+static func dressing_streetside(s: Dictionary) -> bool:
+	return s["front"] or dressing_street_face(s["b"], s["face"])
+
 # would this wall slot hold a shopfront? (40_shops' own rule; Props may still drop one later, so this is the safe side)
 static func dressing_is_shop_slot(s: Dictionary) -> bool:
-	if not s["front"] or s["surf"] == CityMap.GRASS: return false
+	if s["surf"] == CityMap.GRASS or not dressing_streetside(s): return false
 	var b: Dictionary = CityMap.buildings[s["b"]]
 	if dressing_skip(b) or float(b["h"]) < 4.5: return false
 	var p: Vector2 = s["pos"]
 	return CityMap.roll(p.x, p.y, "dressing_shop") <= SHOP_SHARE
 
+# (callers ask only for street-side faces: dressing_streetside)
 # is there a shop candidate on this building's face within `reach` m of p (along the wall)? Same slot maths as
 # CityMap.wall_slots, so it works across cell borders.
+static var _shopq := {}          # building id * 4 + face -> [along-wall axis, shop centres] (plain values)
 static func dressing_shop_near(b: Dictionary, face: int, p: Vector2, reach: float) -> bool:
 	if dressing_skip(b) or float(b["h"]) < 4.5: return false
-	var c := Vector2(b["x"], b["z"]); var hs := Vector2(b["hw"], b["hd"])
-	var o: Vector2 = [Vector2(0, -1), Vector2(1, 0), Vector2(0, 1), Vector2(-1, 0)][face]
-	var al := Vector2(-o.y, o.x)
-	var w: float = (hs.x if face % 2 == 0 else hs.y) * 2.0
-	var mid := c + o * (hs + Vector2(SHOP_OFF, SHOP_OFF))
-	var half := w * .5 - SHOP_CORNER
-	if half < 0.0: return false
-	var n := int(floor(half * 2.0 / SHOP_SPACING)) + 1
-	for i in n:
-		var q := mid + al * ((i - (n - 1) * .5) * SHOP_SPACING)
-		if absf((q - p).dot(al)) < reach and CityMap.roll(q.x, q.y, "dressing_shop") <= SHOP_SHARE: return true
+	var key := int(b["id"]) * 4 + face
+	if not _shopq.has(key):
+		var c := Vector2(b["x"], b["z"]); var hs := Vector2(b["hw"], b["hd"])
+		var o: Vector2 = [Vector2(0, -1), Vector2(1, 0), Vector2(0, 1), Vector2(-1, 0)][face]
+		var al := Vector2(-o.y, o.x)
+		var w: float = (hs.x if face % 2 == 0 else hs.y) * 2.0
+		var mid := c + o * (hs + Vector2(SHOP_OFF, SHOP_OFF))
+		var half := w * .5 - SHOP_CORNER
+		var qs := PackedVector2Array()
+		if half >= 0.0:
+			var n := int(floor(half * 2.0 / SHOP_SPACING)) + 1
+			for i in n:
+				var q := mid + al * ((i - (n - 1) * .5) * SHOP_SPACING)
+				if CityMap.roll(q.x, q.y, "dressing_shop") <= SHOP_SHARE: qs.append(q)
+		_shopq[key] = [al, qs]
+	var e: Array = _shopq[key]
+	for q in (e[1] as PackedVector2Array):
+		if absf((q - p).dot(e[0])) < reach: return true
 	return false
 
 # ---------------------------------------------------------------- the real facade (city.glb), one ray each
