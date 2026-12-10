@@ -72,27 +72,9 @@ static func _tiles() -> void:
 		Kit.p_circle(i, 6, 8, 5.2, Color("9aa0aa")); Kit.p_ring(i, 6, 8, 5.2, 1, Color("bcc0c8"))
 		Kit.p_rect(i, 5, 7, 2, 2, Color("e4e2dc"))
 		for y in 4: Kit.p_rect(i, 12, 3 + y * 3, 3, 1, Color("a8acb4")))
-	Kit.tile("dressing_dish", 16, 16, func(i: Image):                   # a round dish, seen from its front
-		i.fill(Color(0, 0, 0, 0))
-		Kit.p_circle(i, 8, 8, 7.6, Color("d8d8d4")); Kit.p_ring(i, 8, 8, 7.6, 1, Color("b8b8b4"))
-		Kit.p_circle(i, 8, 8, 1.6, Color("9a9ea8")))
 	Kit.tile("dressing_geranium", 16, 8, func(i: Image):
 		i.fill(Color("4f8a3c"))
 		for k in 7: Kit.p_rect(i, 1 + k * 2 + (k % 2), (k * 3) % 5, 2, 2, [Color("e0303c"), Color("f06a8a"), Color("e0303c"), Color("ffffff")][k % 4]))
-	Kit.tile("dressing_rail", 16, 16, func(i: Image):                   # a balcony railing (cut: see-through)
-		i.fill(Color(0, 0, 0, 0))
-		Kit.p_rect(i, 0, 0, 16, 2, Color("e8e6e0")); Kit.p_rect(i, 0, 14, 16, 2, Color("d0cec8"))
-		for x in 4: Kit.p_rect(i, 1 + x * 4, 2, 1, 12, Color("d0cec8")))
-	Kit.tile("dressing_clothes", 32, 16, func(i: Image):                # washing pegged on a line (cut)
-		i.fill(Color(0, 0, 0, 0))
-		var cols := [Color("f4f4f0"), Color("4a7ac8"), Color("e8a23a"), Color("d24a5a"), Color("7cc0a0"), Color("f4f4f0")]
-		var x := 0
-		for k in 6:
-			var w: int = [6, 4, 5, 3, 6, 4][k]; var hh: int = [10, 13, 8, 5, 11, 7][k]
-			Kit.p_rect(i, x, 0, w, hh, cols[k])
-			if k == 1: Kit.p_rect(i, x, 6, 1, 7, Color(0, 0, 0, 0))    # trouser legs
-			x += w + 1
-			if x >= 31: break)
 	Kit.tile("dressing_shut_g", 8, 16, func(i: Image):                  # louvred shutter
 		i.fill(Color("5a9a6e")); Kit.p_frame(i, Color("4a8460")); Kit.p_stripes(i, Color("78b48a"), 2))
 	Kit.tile("dressing_shut_b", 8, 16, func(i: Image):
@@ -115,7 +97,7 @@ static func _meshes() -> Array:
 	_tiles()
 	var out := []
 	for v in LAMP + 1: out.append(_mesh(v).commit())
-	return out
+	return D.dressing_tris("upper", out)
 
 static func _mesh(v: int) -> Kit.Mesher:
 	var m := Kit.mesher()
@@ -126,17 +108,11 @@ static func _mesh(v: int) -> Kit.Mesher:
 			var c := Color("e4e2dc") if v == AC else Color("d6d9de")
 			m.box(Vector3(.1, y + .3, .19), Vector3(.82, .58, .34), {"side": c, "top": c.darkened(.05), "front": "dressing_ac"})
 			for x in [-.18, .38]: m.box(Vector3(x, y - .02, .2), Vector3(.04, .04, .4), Color("8a909c"))
-			m.box(Vector3(-.42, y + .2, .03), Vector3(.03, .03, .06), Color("8a909c"))   # the pipe into the wall
-			m.box(Vector3(-.42, y - .4 + .05, .03), Vector3(.02, .9, .02), Color("9aa0aa"))   # the drip hose
+			m.quad(Vector3(-.43, y - .4, .02), Vector3(-.41, y - .4, .02), Vector3(-.41, y + .22, .02), Vector3(-.43, y + .22, .02), Color("9aa0aa"))   # the drip hose
 		DISH:                                                            # a dish on an arm, looking up and sideways
 			m.box(Vector3(0, 1.6, .2), Vector3(.05, .05, .4), Color("9aa0aa"))
 			m.box(Vector3(0, 1.45, .02), Vector3(.12, .3, .04), Color("9aa0aa"))
-			m.layer = "cut"
-			var c := Vector3(0, 1.75, .45)
-			var ax := Vector3(.3, 0, -.08); var ay := Vector3(0, .26, .14)
-			m.quad(c - ax - ay, c + ax - ay, c + ax + ay, c - ax + ay, "dressing_dish")
-			m.quad(c + ax - ay, c - ax - ay, c - ax + ay, c + ax + ay, "dressing_dish")
-			m.layer = "solid"
+			D.dressing_disc(m, Vector3(0, 1.75, .45), Vector3(.3, 0, -.08), Vector3(0, .26, .14), Color("dcdcd8"))
 			m.box(Vector3(0, 1.72, .62), Vector3(.04, .04, .3), Color("9aa0aa"))   # the LNB arm
 		FLOWERS:                                                         # a window with a geranium box under it
 			_window(m, .55)
@@ -145,22 +121,20 @@ static func _mesh(v: int) -> Kit.Mesher:
 		BAL_LAUNDRY, BAL_PLANTS:
 			_window(m, .3, true)
 			m.box(Vector3(0, .06, .5), Vector3(2.4, .12, 1.0), {"side": Color("dcd6c8"), "top": Color("c9c2b2")})
-			m.layer = "cut"
-			m.board(Vector3(0, .58, 1.0), 2.4, .92, "dressing_rail", true)
-			for x in [-1.2, 1.2]:
-				m.quad(Vector3(x, .12, 1.0), Vector3(x, .12, 0.0), Vector3(x, 1.04, 0.0), Vector3(x, 1.04, 1.0), "dressing_rail")
-				m.quad(Vector3(x, .12, 0.0), Vector3(x, .12, 1.0), Vector3(x, 1.04, 1.0), Vector3(x, 1.04, 0.0), "dressing_rail")
+			var wall := Color("ece6da")                                   # a low parapet with a metal rail on it
+			m.box(Vector3(0, .38, .97), Vector3(2.4, .52, .06), wall)
+			for x in [-1.17, 1.17]: m.box(Vector3(x, .38, .5), Vector3(.06, .52, .94), wall)
+			m.box(Vector3(0, 1.0, .97), Vector3(2.4, .04, .04), alu)
+			for x in [-1.17, 0.0, 1.17]: m.box(Vector3(x, .82, .97), Vector3(.03, .36, .03), alu)
 			if v == BAL_LAUNDRY:
-				m.board(Vector3(.1, 1.62, .7), 2.0, .9, "dressing_clothes", true)
-				m.layer = "solid"
-				m.box(Vector3(.1, 2.06, .7), Vector3(2.3, .02, .02), Color("dedad0"))
-				for x in [-1.05, 1.25]: m.box(Vector3(x, 1.6, .7), Vector3(.04, .9, .04), alu)
+				m.box(Vector3(.1, 2.06, .62), Vector3(2.2, .02, .02), Color("dedad0"))
+				for x in [-1.0, 1.2]: m.box(Vector3(x, 1.6, .62), Vector3(.04, .92, .04), alu)
+				D.dressing_washing(m, -.95, 1.15, 2.05, .62)
 			else:
-				m.layer = "solid"
 				for k in 3:
 					var pp := Vector3(-.85 + k * .42, .12, .78)
-					m.cyl(pp, .12, .26, 6, "dressing_pot", .15)
-					m.cyl(pp + Vector3(0, .26, 0), .2, .32, 6, {"side": "dressing_leaf", "top": "dressing_leaf"}, .06)
+					m.cyl(pp, .12, .3, 5, "dressing_pot", .15)
+					m.cyl(pp + Vector3(0, .3, 0), .2, .42, 5, {"side": "dressing_leaf", "top": "dressing_leaf"}, .06)
 				m.box(Vector3(.7, .34, .55), Vector3(.42, .06, .42), Color("3b6ab0"))   # a plastic chair
 				m.box(Vector3(.7, .6, .36), Vector3(.42, .5, .05), Color("3b6ab0"))
 				for x in [.52, .88]:
@@ -174,8 +148,7 @@ static func _mesh(v: int) -> Kit.Mesher:
 			for x in [-1.1, 1.1]:
 				m.box(Vector3(x, 1.9, .3), Vector3(.04, .04, .6), alu)
 			m.box(Vector3(0, 1.9, .56), Vector3(2.2, .02, .02), Color("dedad0"))
-			m.layer = "cut"
-			m.board(Vector3(0, 1.5, .56), 1.9, .8, "dressing_clothes", true)
+			D.dressing_washing(m, -1.0, 1.0, 1.89, .56)
 		FLAG:                                                            # al bayrak hung flat from a window, gently rippled
 			_window(m, .9)
 			m.box(Vector3(0, 2.0, .1), Vector3(1.9, .04, .04), Color("e0d8c0"))           # the rod it hangs from

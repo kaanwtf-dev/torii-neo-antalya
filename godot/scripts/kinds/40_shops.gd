@@ -60,11 +60,6 @@ static func _tiles() -> void:
 		var a := Color(AWN[i][0]); var b := Color(AWN[i][1])
 		Kit.tile("dressing_awn%d" % i, 32, 8, func(img: Image):
 			for x in 8: Kit.p_rect(img, x * 4, 0, 4, 8, a if x % 2 == 0 else b))
-		Kit.tile("dressing_val%d" % i, 32, 8, func(img: Image):          # the front flap: scalloped bottom (cut layer)
-			for x in 8: Kit.p_rect(img, x * 4, 0, 4, 8, a if x % 2 == 0 else b)
-			for x in 8:
-				img.set_pixel(x * 4, 7, Color(0, 0, 0, 0)); img.set_pixel(x * 4 + 3, 7, Color(0, 0, 0, 0))
-				img.set_pixel(x * 4, 6, Color(0, 0, 0, 0)))
 	Kit.tile("dressing_kepenk", 16, 16, func(img: Image):
 		img.fill(Color("aeb3bc")); Kit.p_stripes(img, Color("939aa6"), 2))
 	Kit.tile("dressing_door", 16, 32, func(img: Image):
@@ -154,7 +149,7 @@ static func _meshes() -> Array:
 		if str(SHOPS[i][5]) != "": out.append(_front(SHOPS[i], true).commit())
 		else: out.append(out[-1])
 	out.append(_closed(true).commit())
-	return out
+	return D.dressing_tris("shop", out)
 
 static func _front(S: Array, goods: bool) -> Kit.Mesher:
 	var m := Kit.mesher()
@@ -171,10 +166,8 @@ static func _front(S: Array, goods: bool) -> Kit.Mesher:
 	m.board(Vector3(.52, 1.36, .07), 2.3, 1.72, "dressing_win_" + str(S[4]))
 	m.board(Vector3(-1.2, 1.12, .07), .92, 1.96, "dressing_door")
 	m.layer = "solid"
-	m.box(Vector3(.52, 2.2, .1), Vector3(2.36, .06, .08), alu)          # window frame
 	m.box(Vector3(.52, .5, .12), Vector3(2.36, .06, .16), alu)          # sill
-	m.box(Vector3(-.65, 1.25, .1), Vector3(.08, 1.92, .08), alu)
-	m.box(Vector3(1.69, 1.36, .1), Vector3(.06, 1.72, .08), alu)
+	m.box(Vector3(-.67, 1.25, .1), Vector3(.08, 1.92, .08), alu)       # between door and window
 	m.box(Vector3(-1.2, 2.13, .1), Vector3(1.0, .06, .08), alu)         # door frame top
 	# the awning (above her head: 2.32 m at its lowest)
 	if int(S[3]) >= 0: _awning(m, int(S[3]))
@@ -190,24 +183,20 @@ static func _front(S: Array, goods: bool) -> Kit.Mesher:
 		tx = .3
 	m.board(Vector3(tx, 2.98, sz + .085), tw, th, tile)
 	m.layer = "solid"
-	m.box(Vector3(0, 2.66, sz), Vector3(sw + .06, .04, .18), alu)      # the board's metal edge
-	m.box(Vector3(0, 3.3, sz), Vector3(sw + .06, .04, .18), alu)
 	if S[5] == "pole": _pole(m, Vector3(-.65, 1.0, .2))
 	if goods: _goods(m, str(S[5]))
 	return m
 
 # a striped awning from the wall (2.62 m) out to .95 m (2.44 m), two-sided, with a scalloped front flap
 static func _awning(m: Kit.Mesher, i: int) -> void:
-	var t := "dressing_awn%d" % i; var v := "dressing_val%d" % i
+	var t := "dressing_awn%d" % i
 	var x0 := -W * .5 + .05; var x1 := W * .5 - .05; var hi := 2.62; var lo := 2.44; var dz := .95
 	for k in 2:
 		var a := lerpf(x0, x1, k * .5); var b := lerpf(x0, x1, k * .5 + .5)
 		m.quad(Vector3(a, lo, dz), Vector3(b, lo, dz), Vector3(b, hi, .02), Vector3(a, hi, .02), t)      # top
 		m.quad(Vector3(b, lo - .01, dz), Vector3(a, lo - .01, dz), Vector3(a, hi - .01, .02), Vector3(b, hi - .01, .02), t)   # underside
-		m.layer = "cut"
-		m.quad(Vector3(a, lo - .16, dz), Vector3(b, lo - .16, dz), Vector3(b, lo, dz), Vector3(a, lo, dz), v)
-		m.quad(Vector3(b, lo - .16, dz), Vector3(a, lo - .16, dz), Vector3(a, lo, dz), Vector3(b, lo, dz), v)
-		m.layer = "solid"
+		m.quad(Vector3(a, lo - .16, dz), Vector3(b, lo - .16, dz), Vector3(b, lo, dz), Vector3(a, lo, dz), t)      # the front flap
+		m.quad(Vector3(b, lo - .16, dz), Vector3(a, lo - .16, dz), Vector3(a, lo, dz), Vector3(b, lo, dz), t)
 	for x in [x0, x1]:                                                  # the side cheeks
 		m.tri(Vector3(x, lo, dz), Vector3(x, hi, .02), Vector3(x, lo, .02), Color(AWN[i][0]))
 		m.tri(Vector3(x, lo, dz), Vector3(x, lo, .02), Vector3(x, hi, .02), Color(AWN[i][0]))
@@ -238,12 +227,11 @@ static func _goods(m: Kit.Mesher, what: String) -> void:
 			for x in [.35, 1.25]:
 				for z in [.3, .7]: m.box(Vector3(x, .4, z), Vector3(.05, .8, .05), Color("8b96a8"))
 			m.box(Vector3(.8, .82, .5), Vector3(1.0, .05, .5), Color("b4b9c2"))
-			for k in 7:
-				var c := Vector3(.42 + (k % 4) * .24 + (.12 if k >= 4 else 0.0), .86 + (.05 if k >= 4 else 0.0), .5)
-				m.cyl(c, .11, .045, 6, {"side": Color("c98a45"), "top": "dressing_simit"})
-			m.layer = "cut"                                              # the glass hood's frame only
-			m.box(Vector3(.8, 1.12, .3), Vector3(1.0, .5, .02), Color("b4b9c2"))
-			m.layer = "solid"
+			for k in 5:
+				var c := Vector3(.44 + (k % 3) * .3 + (.15 if k >= 3 else 0.0), .86 + (.05 if k >= 3 else 0.0), .5)
+				m.cyl(c, .12, .045, 5, {"side": Color("c98a45"), "top": "dressing_simit"})
+			for x in [.32, 1.28]: m.box(Vector3(x, 1.08, .5), Vector3(.03, .5, .03), Color("b4b9c2"))   # the hood's frame
+			m.box(Vector3(.8, 1.34, .5), Vector3(1.04, .03, .54), Color("e05a3a"))
 		"bakkal":                                                       # water packs and plastic crates
 			m.box(Vector3(.4, .17, .4), Vector3(.5, .34, .36), "dressing_water")
 			m.box(Vector3(.42, .48, .4), Vector3(.46, .28, .34), "dressing_water")

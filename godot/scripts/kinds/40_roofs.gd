@@ -12,7 +12,7 @@ enum { SOLAR, SOLAR2, TANK, ANTENNA, DISH, POTS, TREE, SHADE }
 static func register() -> void:
 	Props.register("dressing_roof", {
 		"build": _meshes, "place": _spots,
-		"r": 1.0, "dist": 150.0, "density": [1.0, .8, .6], "regions": D.REGIONS,
+		"r": 1.0, "dist": 90.0, "density": [1.0, .75, .5], "regions": D.REGIONS,
 		"overlap": false, "clear": false,                    # up on a roof: nothing of the game's is there
 		"free_r": .7, "free_h": 1.6})                        # no roof hut, parapet or sign in the way
 
@@ -27,10 +27,10 @@ static func _spots(rect: Rect2, _rng: RandomNumberGenerator, _cell: Vector2i) ->
 		var v := -1
 		if garden and not s["edge"]:
 			v = [POTS, TREE, SHADE, POTS][int(r * 4.0)]
-		elif r < .3: v = SOLAR if CityMap.roll(p.y, p.x, "dressing_sol") < .6 else SOLAR2
-		elif r < .38: v = TANK
-		elif r < .45 and s["edge"]: v = ANTENNA
-		elif r < .5 and s["edge"]: v = DISH
+		elif r < .22: v = SOLAR if CityMap.roll(p.y, p.x, "dressing_sol") < .6 else SOLAR2
+		elif r < .27: v = TANK
+		elif r < .32 and s["edge"]: v = ANTENNA
+		elif r < .36 and s["edge"]: v = DISH
 		if v < 0: continue
 		var y := D.dressing_roof_at(p.x, p.y, float(s["y"]))
 		if y == INF: continue
@@ -59,7 +59,7 @@ static func _meshes() -> Array:
 	_tiles()
 	var out := []
 	for v in SHADE + 1: out.append(_mesh(v).commit())
-	return out
+	return D.dressing_tris("roof", out)
 
 static func _mesh(v: int) -> Kit.Mesher:
 	var m := Kit.mesher()
@@ -95,11 +95,7 @@ static func _mesh(v: int) -> Kit.Mesher:
 		DISH:
 			m.box(Vector3(0, .04, 0), Vector3(.4, .08, .4), Color("8a909c"))
 			m.box(Vector3(0, .45, 0), Vector3(.05, .8, .05), Color("9aa0aa"))
-			m.layer = "cut"
-			var c := Vector3(0, .9, .06); var ax := Vector3(.4, 0, 0); var ay := Vector3(0, .34, -.18)
-			m.quad(c - ax - ay, c + ax - ay, c + ax + ay, c - ax + ay, "dressing_dish")
-			m.quad(c + ax - ay, c - ax - ay, c - ax + ay, c + ax + ay, "dressing_dish")
-			m.layer = "solid"
+			D.dressing_disc(m, Vector3(0, .9, .06), Vector3(.4, 0, 0), Vector3(0, .34, -.18), Color("dcdcd8"))
 			m.box(Vector3(0, .85, .32), Vector3(.04, .04, .45), Color("9aa0aa"))
 		POTS:                                                             # a row of planters with herbs and flowers
 			for k in 3:

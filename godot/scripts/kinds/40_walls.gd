@@ -86,7 +86,7 @@ static func _meshes() -> Array:
 	for P in POSTERS: out.append(_poster(P).commit())
 	for k in SPRAY.size(): out.append(_graffiti(k).commit())
 	for A in ADS: out.append(_ad(A).commit())
-	return out
+	return D.dressing_tris("wallart", out)
 
 # a sheet of paper at eye height, a second one half torn behind it, the word over a picture
 static func _poster(P: Array) -> Kit.Mesher:

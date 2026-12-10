@@ -21,6 +21,31 @@ static func register() -> void:
 			n.process_mode = Node.PROCESS_MODE_ALWAYS
 			Props.me.add_child.call_deferred(n)
 
+# dev: --dresstris prints every variant's triangle count (the budget is per builder, CITY_KIT.md section 6)
+static func dressing_tris(id: String, meshes: Array) -> Array:
+	if "--dresstris" in OS.get_cmdline_user_args():
+		print("DRESSTRIS %s %s" % [id, str(meshes.map(func(m): return (m as ArrayMesh).get_faces().size() / 3))])
+	return meshes
+
+# ---------------------------------------------------------------- shared shapes (solid only: a "cut" surface costs
+# every cell a draw call)
+# a flat round dish (n-gon), both sides: centre c, half axes ax / ay
+static func dressing_disc(m: Kit.Mesher, c: Vector3, ax: Vector3, ay: Vector3, col: Color, n := 8) -> void:
+	for k in n:
+		var a := TAU * k / n; var b := TAU * (k + 1) / n
+		var p := c + ax * cos(a) + ay * sin(a); var q := c + ax * cos(b) + ay * sin(b)
+		m.tri(c, p, q, col); m.tri(c, q, p, col)
+
+# washing on a line: a row of shirts, towels and trousers (flat pieces, both sides), hanging under the line at y
+static func dressing_washing(m: Kit.Mesher, x0: float, x1: float, y: float, z: float) -> void:
+	var cols := [Color("f4f4f0"), Color("4a7ac8"), Color("e8a23a"), Color("d24a5a"), Color("7cc0a0"), Color("f0d4e0")]
+	var x := x0 + .05; var k := 0
+	while x < x1 - .2:
+		var w: float = [.36, .26, .3, .18, .4, .24][k % 6]; var h: float = [.5, .62, .4, .26, .56, .36][k % 6]
+		w = minf(w, x1 - x)
+		m.board(Vector3(x + w * .5, y - h * .5, z), w, h, cols[k % cols.size()], true)
+		x += w + .08; k += 1
+
 # ---------------------------------------------------------------- buildings
 # the floor bases ABOVE the ground floor (y over the street), from the building's real height
 static func dressing_floors(b: Dictionary) -> Array:
