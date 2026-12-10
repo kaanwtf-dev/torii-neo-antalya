@@ -182,12 +182,16 @@ static func _puddle_meshes() -> Array:
 	var x0 := int(round(r.position.x * Kit.ATLAS)); var y0 := int(round(r.position.y * Kit.ATLAS))
 	var glow := Image.create(Kit.ATLAS, Kit.ATLAS, false, Image.FORMAT_RGBA8)
 	glow.fill(Color.BLACK)
-	for st in [[6, 6, 8, Color("ff5fc0")], [10, 10, 8, Color("52e6ff")], [14, 7, 3, Color("ffd060")], [8, 12, 3, Color("ff5fc0")]]:
-		glow.fill_rect(Rect2i(x0 + st[0], y0 + st[1], st[2], 1), st[3])
+	for st in [[5, 5, 10, Color("ff5fc0")], [10, 9, 9, Color("52e6ff")], [15, 6, 3, Color("ffd060")], [6, 11, 4, Color("ff5fc0")]]:
+		glow.fill_rect(Rect2i(x0 + st[0], y0 + st[1], st[2], 2), st[3])
 	for c in [[9, 8], [16, 9]]: glow.set_pixel(x0 + c[0], y0 + c[1], Color("3a4a78"))
 	glow.generate_mipmaps()
 	mat.emission_enabled = true; mat.emission = Color.WHITE; mat.emission_texture = ImageTexture.create_from_image(glow)
-	var on := func(n: bool): mat.emission_energy_multiplier = 1.3 if n else 0.0
+	# unshaded: a puddle shows what it mirrors, not the lamp's light on it (per-vertex light turned them white blobs)
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var on := func(n: bool):
+		mat.emission_energy_multiplier = 1.6 if n else 0.0
+		mat.albedo_color = Color(.3, .33, .46) if n else Color(.86, .88, .92)
 	on.call(Kit.night)
 	Bus.on("night", func(d): on.call(bool(d.get("on", false))))
 	var out := []

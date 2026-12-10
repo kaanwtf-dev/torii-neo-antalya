@@ -43,7 +43,6 @@ const PAINT := ["f4f1ea", "efe3c8", "eed6a4", "edbd98", "dc9a74", "f0c7c0", "cfe
 
 var _src := {}                     # my ShaderMaterial -> the BaseMaterial3D it replaced (SkyCycle still drives that one)
 var _probe: BaseMaterial3D         # any one replaced window material: its emission energy = the night value
-var _t := 0.0
 var _night := -1.0
 var count := 0                     # surfaces restyled (dev print)
 
@@ -101,16 +100,16 @@ func _apply(city: Node3D) -> void:
 				sm.set_shader_parameter("npaints", PAINT.size())
 				sm.set_shader_parameter("fam", int(fam))
 				sm.set_shader_parameter("night", 0.0)
+				sm.set_shader_parameter("rough", b.roughness)            # the same (lack of) shine as the material it replaces
+				sm.set_shader_parameter("spec", b.metallic_specular)
 				mats[b] = sm; _src[sm] = b
 				if b.emission_enabled and _probe == null: _probe = b
 			mi.set_surface_override_material(s, mats[b]); count += 1
 	_follow_night(true)
 
-# the night value SkyCycle gives the old window materials (0 by day .. 1 at night), every half second
-func _process(dt: float) -> void:
-	_t -= dt
-	if _t > 0.0: return
-	_t = .5
+# the night value SkyCycle gives the old window materials (0 by day .. 1 at night): one float read a frame, the
+# uniforms set only when it changed (dusk and dawn)
+func _process(_dt: float) -> void:
 	_follow_night(false)
 
 func _follow_night(force: bool) -> void:
@@ -393,6 +392,8 @@ uniform vec4 paints[12] : source_color;
 uniform int npaints = 1;
 uniform int fam = 0;
 uniform float night = 0.0;
+uniform float rough = 1.0;
+uniform float spec = 0.5;
 
 varying flat int v_layer;
 varying flat vec3 v_paint;
@@ -443,8 +444,8 @@ void fragment() {
 	else if (v_up < 0.65) col *= 0.9;
 	if (v_down < 0.35) col *= 0.86 - v_weather * 0.02;
 	ALBEDO = col;
-	ROUGHNESS = 0.5;
-	SPECULAR = 0.5;
+	ROUGHNESS = rough;
+	SPECULAR = spec;
 	// a different set of lit windows per building at night
 	if (night > 0.001 && glass > 0.01) {
 		ivec2 w = ivec2(floor(UV * 3.0));
