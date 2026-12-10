@@ -54,6 +54,9 @@ const KINDS := [
 	"00_kit_examples",
 	"20_furniture",
 	"20_furniture_small",
+	"30_signs_lights",
+	"30_signs_marks",
+	"30_signs_road",
 	"45_surfaces",
 	"zz_kit_demo",
 ]
