@@ -14,7 +14,7 @@ const SHOPS := [
 	["firin", "f3e3bc", "8a4a1c", 3, "food", "simit"],
 	["eczane", "f7f7f2", "c92f2a", -1, "shelf", ""],
 	["bakkal", "2f6db0", "ffffff", 2, "shelf", "bakkal"],
-	["kasap", "b5302d", "ffffff", 0, "food", ""],
+	["kasap", "b5302d", "ffffff", 0, "meat", ""],
 	["kuafor", "d4639c", "ffffff", -1, "salon", ""],
 	["cicekci", "3b8a4c", "ffffff", 1, "green", "cicek"],
 	["lokanta", "7d2b2b", "f6d98a", 0, "food", "cay"],
@@ -86,6 +86,14 @@ static func _tiles() -> void:
 			Kit.p_circle(img, 5 + k * 7.3, 15, 3.2, Color("cf9450")); Kit.p_circle(img, 5 + k * 7.3, 15, 1.2, Color("f6e6c0"))   # simit / bread
 		Kit.p_rect(img, 3, 6, 8, 5, Color("eaa2b4")); Kit.p_rect(img, 3, 6, 8, 1, Color("ffffff"))        # a cake
 		Kit.p_rect(img, 21, 5, 8, 6, Color("e4b45a")))
+	Kit.tile("dressing_win_meat", 32, 32, func(img: Image):            # the butcher's: a rail of hanging cuts, a cold counter
+		img.fill(Color("f4ece0")); Kit.p_rect(img, 0, 0, 32, 3, Color("fff6e8"))
+		Kit.p_rect(img, 0, 6, 32, 1, Color("a8acb4"))
+		for k in 5:
+			Kit.p_rect(img, 3 + k * 6, 7, 1, 2, Color("a8acb4"))
+			Kit.p_rect(img, 1 + k * 6, 9, 5, 7 + (k % 2) * 2, Color("c8464a")); Kit.p_rect(img, 2 + k * 6, 10, 2, 3, Color("f2c8c0"))
+		Kit.p_rect(img, 0, 21, 32, 11, Color("dfe8ee")); Kit.p_rect(img, 0, 21, 32, 2, Color("ffffff"))
+		for k in 4: Kit.p_rect(img, 2 + k * 8, 24, 6, 3, Color("d0585a")))
 	Kit.tile("dressing_win_green", 32, 32, func(img: Image):
 		img.fill(Color("f1e8c8")); Kit.p_rect(img, 0, 0, 32, 3, Color("fff6dc"))
 		for k in 5:
