@@ -94,11 +94,11 @@ static func label(m: Kit.Mesher, c: Vector3, w: float, h: float, word: String) -
 static func room(p: Vector2, back: Vector2, need: float) -> bool:
 	var side := Vector2(-back.y, back.x)
 	for k in [.5, need * .5, need]:
-		var q := p + back * k
+		var q: Vector2 = p + back * float(k)
 		if CityMap.building_at(q.x, q.y) >= 0: return false
 	var q2 := p + back * need * .5
 	for s in [-1.0, 1.0]:
-		var q3 := q2 + side * s * 1.0
+		var q3: Vector2 = q2 + side * float(s)
 		if CityMap.building_at(q3.x, q3.y) >= 0: return false
 	return true
 
