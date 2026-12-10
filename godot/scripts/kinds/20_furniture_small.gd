@@ -87,13 +87,20 @@ static func word_list() -> Array:
 static func words() -> String:
 	if not _word_uv.is_empty() and Kit.has_tile("furniture_words"): return "furniture_words"
 	var list := word_list()
-	var x := 0; var y := 0; var regs := []
+	var ws := []
 	for e in list:
 		var w: int = Kit.text_image(str(e[0]), {"px": 12, "pad": 0}).get_width() + 2
-		if x + w > TW: x = 0; y += RH
-		regs.append(Vector2i(x, y)); x += w
-		_word_ar[str(e[0])] = w / float(RH)
-	var th := int(ceil((y + RH) / 8.0)) * 8
+		ws.append(w); _word_ar[str(e[0])] = w / float(RH)
+	var order := range(list.size())
+	order.sort_custom(func(a, b): return ws[a] > ws[b])             # longest first, each into the first row it fits
+	var fill := []; var regs := []; regs.resize(list.size())
+	for i in order:
+		var row := -1
+		for r in fill.size():
+			if fill[r] + ws[i] <= TW: row = r; break
+		if row < 0: row = fill.size(); fill.append(0)
+		regs[i] = Vector2i(fill[row], row * RH); fill[row] += ws[i]
+	var th := int(ceil(fill.size() * RH / 8.0)) * 8
 	_word_uv.clear()
 	for i in list.size():
 		var w := float(_word_ar[str(list[i][0])]) * RH
@@ -124,6 +131,12 @@ static func room(p: Vector2, back: Vector2, need: float) -> bool:
 		var q3: Vector2 = q2 + side * float(s)
 		if CityMap.building_at(q3.x, q3.y) >= 0: return false
 	return true
+
+# a wall slot that isn't in front of the door (city.glb's doors sit in the middle of the street-side wall)
+static func by_door(s: Dictionary, spacing: float, corner: float, keep := 2.2) -> bool:
+	if not s["front"]: return false
+	var n := int(floor((float(s["w"]) - corner * 2.0) / spacing)) + 1
+	return absf(int(s["i"]) - (n - 1) * .5) * spacing < keep
 
 # the slot's street is a downtown street (not the beach row, not a park path)
 static func street_out(s: Dictionary, k := 6.0) -> int:
@@ -398,7 +411,7 @@ static func _saksi_meshes() -> Array:
 static func _saksi_spots(rect: Rect2, rng: RandomNumberGenerator, _cell: Vector2i) -> Array:
 	var out := []
 	for s in CityMap.wall_slots(rect, 2.5, .35, .6):
-		if s["front"] and rng.randf() < .07:
+		if s["front"] and not by_door(s, 2.5, .6) and rng.randf() < .07:
 			var p := Props.at(s["pos"], s["yaw"], rng.randi() % 2)
 			if rng.randf() < .3: p["read"] = ["saksi", "", "meet"]
 			out.append(p)
@@ -416,7 +429,7 @@ static func _ebox_mesh() -> Mesh:
 static func _ebox_spots(rect: Rect2, rng: RandomNumberGenerator, _cell: Vector2i) -> Array:
 	var out := []
 	for s in CityMap.wall_slots(rect, 4.0, .3, 1.5):
-		if rng.randf() < (.015 if s["front"] else .07): out.append(s)
+		if not by_door(s, 4.0, 1.5) and rng.randf() < (.015 if s["front"] else .07): out.append(s)
 	for s in CityMap.curb_slots(rect, 8.0, .45, 6.0):
 		if rng.randf() < .025 and room(s["pos"], -s["out"], 2.2): out.append(Props.at(s["pos"], s["yaw"] + PI))   # back to the road
 	return out
@@ -434,9 +447,7 @@ static func _atm_mesh() -> Mesh:
 static func _atm_spots(rect: Rect2, rng: RandomNumberGenerator, _cell: Vector2i) -> Array:
 	var out := []
 	for s in CityMap.wall_slots(rect, 3.0, .12, 1.2):
-		if not s["front"]: continue
-		var n := int(floor((float(s["w"]) - 2.4) / 3.0)) + 1
-		if absf(int(s["i"]) - (n - 1) * .5) * 3.0 < 2.2: continue                 # never the middle of the front: the door
+		if not s["front"] or by_door(s, 3.0, 1.2): continue                         # never the middle of the front: the door
 		if rng.randf() < .07:
 			var p := Props.at(s["pos"], s["yaw"])
 			p["read"] = ["bankamatik", Sehir.sign("bankamatik")]
