@@ -418,8 +418,8 @@ void vertex() {
 	if (px.x >= 0 && px.y >= 0 && px.x < sz.x && px.y < sz.y) b = texelFetch(bmap, px, 0);
 	uint id = uint(b.r * 255.0 + 0.5);
 	float base = 0.0; float roof = 1000.0;
-	if (id == 0u) {                      // not one of CityMap's footprints: a stable pick by place
-		ivec2 cell = ivec2(floor(q / 12.0));
+	if (id == 0u) {                      // not one of CityMap's footprints: one pick per street block (streets every
+		ivec2 cell = ivec2(floor(q / 40.0));       // 40 m), so a wall never changes style halfway along
 		id = uint(cell.x * 73 + cell.y * 151 + 100000);
 	} else {
 		base = b.g * 255.0 / 4.0 - 8.0;

@@ -24,14 +24,17 @@ static func register() -> void:
 	Props.register("surfaces_walk", walk.merged({"build": _walk_meshes, "place": _walk_spots, "lift": .04,
 		"density": [1.0, .8, .6], "regions": ["downtown", "park", "beach", "westbank"]}))
 	Props.register("surfaces_road", {"build": _road_meshes, "place": _road_spots, "decal": true, "lift": .038,
+		"free": true, "free_r": .3, "free_h": .75,
 		"dist": 50.0, "density": [1.0, .8, .6], "regions": ["downtown", "park", "beach"]})
 	Props.register("surfaces_tactile", walk.merged({"build": _tactile_meshes, "place": _tactile_spots, "lift": .036,
 		"free_r": .2, "dist": 50.0, "density": 1.0, "regions": ["downtown", "park", "beach"]}))
 	Props.register("surfaces_puddle", {"build": _puddle_meshes, "place": _puddle_spots, "decal": true, "lift": .042,
+		"free": true, "free_r": .4, "free_h": .75,
 		"dist": 50.0, "density": [1.0, .85, .7], "regions": ["downtown", "park", "beach"]})
 	Props.register("surfaces_leaves", walk.merged({"build": _leaf_meshes, "place": _leaf_spots, "lift": .045,
 		"dist": 50.0, "density": [1.0, .8, .6], "regions": ["park", "downtown"]}))
 	Props.register("surfaces_sand", {"build": _sand_meshes, "place": _sand_spots, "decal": true, "lift": .037,
+		"free": true, "free_r": .5, "free_h": .75,
 		"dist": 90.0, "density": [1.0, .85, .7], "regions": ["beach", "downtown"]})
 
 # ---------------------------------------------------------------- tiles (clean pixels, mid tones)
@@ -133,8 +136,8 @@ static func _tiles() -> void:
 		for x in 32:
 			var top := 3 + int(2.5 * sin(x * .45) + 1.5 * sin(x * 1.3))
 			var bot := 12 + int(2.0 * sin(x * .7 + 1.0))
-			for y in range(clampi(top, 0, 15), clampi(bot, 0, 16)): i.set_pixel(x, y, Color("d4bd8c"))
-		for p in [[4, 7], [11, 6], [19, 9], [26, 8], [15, 11]]: i.set_pixel(p[0], p[1], Color("e2cfa2")))
+			for y in range(clampi(top, 0, 15), clampi(bot, 0, 16)): i.set_pixel(x, y, Color("bca172"))
+		for p in [[4, 7], [11, 6], [19, 9], [26, 8], [15, 11]]: i.set_pixel(p[0], p[1], Color("cbb286")))
 
 # ---------------------------------------------------------------- meshes
 static func _d(tile: String, w: float, d: float, layer := "cut", tint := Color.WHITE) -> Mesh:
@@ -209,6 +212,13 @@ static func _is(p: Vector2, surf: int, r: float) -> bool:
 		if CityMap.surface(p.x + o.x, p.y + o.y) != surf: return false
 	return true
 
+# decals don't join Props' overlap test (they'd steal other builders' spots), so a kind keeps its own apart
+static func _apart(out: Array, p: Vector2, d: float) -> bool:
+	for o in out:
+		var q = o["pos"]
+		if (q as Vector2).distance_squared_to(p) < d * d: return false
+	return true
+
 static func _grid(rng: RandomNumberGenerator) -> float:
 	return float(rng.randi_range(0, 3)) * PI * .5
 
@@ -227,7 +237,7 @@ static func _walk_spots(rect: Rect2, rng: RandomNumberGenerator, _cell: Vector2i
 		elif k < .45: v = 5 + rng.randi_range(0, 1)                                           # litter
 		elif k < .5: v = 7; p = s["pos"] + out_d * .35; yaw = s["yaw"]                         # a grate at the kerb
 		else: v = 4
-		if not _is(p, CityMap.SIDEWALK, .9 if v != 7 else .4): continue
+		if not _is(p, CityMap.SIDEWALK, .9 if v != 7 else .4) or not _apart(out, p, 1.4): continue
 		out.append(Props.at(p, yaw, v, sc))
 	return out
 
@@ -246,7 +256,7 @@ static func _road_spots(rect: Rect2, rng: RandomNumberGenerator, _cell: Vector2i
 		elif k < .37: v = 4; q = p + side * signf(lane) * 1.0                                   # a square cover between the lanes
 		elif k < .43: v = 5                                                                    # a painted round cover
 		else: v = 6; yaw = rng.randf() * TAU                                                    # a crack in the tarmac
-		if not _is(q, CityMap.ROAD, 1.2): continue
+		if not _is(q, CityMap.ROAD, 1.2) or not _apart(out, q, 2.4): continue
 		out.append(Props.at(q, yaw, v))
 	return out
 
