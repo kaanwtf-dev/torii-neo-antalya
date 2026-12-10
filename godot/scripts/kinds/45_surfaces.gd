@@ -84,9 +84,9 @@ static func _tiles() -> void:
 		for x in range(2, 14, 2): Kit.p_rect(i, x, 2, 1, 12, Color("50545e")))
 	# road: patch, oil, covers
 	Kit.tile("surfaces_patch", 16, 16, func(i: Image):
-		i.fill(Color("5f626b"))
-		Kit.p_frame(i, Color("6f727a"))
-		for p in [[4, 5], [10, 3], [12, 11], [6, 12]]: i.set_pixel(p[0], p[1], Color("696c74")))
+		i.fill(Color("4b4e57"))
+		Kit.p_frame(i, Color("575a63"))
+		for p in [[4, 5], [10, 3], [12, 11], [6, 12]]: i.set_pixel(p[0], p[1], Color("555861")))
 	Kit.tile("surfaces_oil", 16, 16, func(i: Image):
 		i.fill(clear)
 		Kit.p_circle(i, 7.5, 8.0, 6.0, Color("4e515c"))
@@ -112,14 +112,11 @@ static func _tiles() -> void:
 		for y in range(1, 16, 4):
 			for x in range(1, 16, 4): Kit.p_rect(i, x, y, 2, 2, Color("f6dc78"))
 		Kit.p_frame(i, Color("d0ad3c")))
-	Kit.tile("surfaces_puddle", 24, 16, func(i: Image):
+	Kit.tile("surfaces_puddle", 24, 16, func(i: Image):          # wet and calm by day: the neon is in its own picture
 		i.fill(clear)
-		Kit.p_circle(i, 9.0, 8.0, 7.0, Color("8ea0bd"))
-		Kit.p_circle(i, 16.0, 9.0, 6.0, Color("8ea0bd"))
-		Kit.p_circle(i, 9.0, 8.0, 6.0, Color("54688c"))
-		Kit.p_circle(i, 16.0, 9.0, 5.0, Color("54688c"))
-		Kit.p_rect(i, 6, 6, 9, 1, Color("e26fb6")); Kit.p_rect(i, 10, 10, 8, 1, Color("62d6e6"))      # neon streaks
-		Kit.p_rect(i, 14, 7, 3, 1, Color("f0d070")))
+		for c in [[9.0, 8.0, 7.0], [16.0, 9.0, 6.0]]: Kit.p_circle(i, c[0], c[1], c[2], Color("98a2b2"))
+		for c in [[9.0, 8.0, 6.0], [16.0, 9.0, 5.0]]: Kit.p_circle(i, c[0], c[1], c[2], Color("6c788e"))
+		Kit.p_rect(i, 7, 5, 4, 1, Color("8692a6")))
 	Kit.tile("surfaces_leaves", 16, 16, func(i: Image):
 		i.fill(clear)
 		var cs := [Color("d38a3a"), Color("c9a640"), Color("6f9a4a"), Color("b8643a")]
@@ -136,8 +133,8 @@ static func _tiles() -> void:
 		for x in 32:
 			var top := 3 + int(2.5 * sin(x * .45) + 1.5 * sin(x * 1.3))
 			var bot := 12 + int(2.0 * sin(x * .7 + 1.0))
-			for y in range(clampi(top, 0, 15), clampi(bot, 0, 16)): i.set_pixel(x, y, Color("e6d3a0"))
-		for p in [[4, 7], [11, 6], [19, 9], [26, 8], [15, 11]]: i.set_pixel(p[0], p[1], Color("f2e4be")))
+			for y in range(clampi(top, 0, 15), clampi(bot, 0, 16)): i.set_pixel(x, y, Color("d4bd8c"))
+		for p in [[4, 7], [11, 6], [19, 9], [26, 8], [15, 11]]: i.set_pixel(p[0], p[1], Color("e2cfa2")))
 
 # ---------------------------------------------------------------- meshes
 static func _d(tile: String, w: float, d: float, layer := "cut", tint := Color.WHITE) -> Mesh:
@@ -175,14 +172,22 @@ static func _sand_meshes() -> Array:
 	_tiles()
 	return [_d("surfaces_sand", 3.2, 1.6), _d("surfaces_sand", 2.2, 1.1)]
 
-# the puddle: the cut-out atlas, plus the atlas as its own light after dark (the streaks are the neon in it)
+# the puddle: the cut-out atlas by day; after dark its own glow picture (the atlas' size, black except the neon
+# streaks over the puddle tile) lights the streaks: the neon signs in the water
 static func _puddle_meshes() -> Array:
 	_tiles()
 	var mat: StandardMaterial3D = Kit.mat("cut").duplicate()
 	mat.resource_name = "surfaces_puddle"
-	mat.emission_enabled = true; mat.emission = Color.WHITE; mat.emission_texture = Kit.atlas()
-	mat.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
-	var on := func(n: bool): mat.emission_energy_multiplier = .9 if n else 0.0
+	var r := Kit.uv("surfaces_puddle")
+	var x0 := int(round(r.position.x * Kit.ATLAS)); var y0 := int(round(r.position.y * Kit.ATLAS))
+	var glow := Image.create(Kit.ATLAS, Kit.ATLAS, false, Image.FORMAT_RGBA8)
+	glow.fill(Color.BLACK)
+	for st in [[6, 6, 8, Color("ff5fc0")], [10, 10, 8, Color("52e6ff")], [14, 7, 3, Color("ffd060")], [8, 12, 3, Color("ff5fc0")]]:
+		glow.fill_rect(Rect2i(x0 + st[0], y0 + st[1], st[2], 1), st[3])
+	for c in [[9, 8], [16, 9]]: glow.set_pixel(x0 + c[0], y0 + c[1], Color("3a4a78"))
+	glow.generate_mipmaps()
+	mat.emission_enabled = true; mat.emission = Color.WHITE; mat.emission_texture = ImageTexture.create_from_image(glow)
+	var on := func(n: bool): mat.emission_energy_multiplier = 1.3 if n else 0.0
 	on.call(Kit.night)
 	Bus.on("night", func(d): on.call(bool(d.get("on", false))))
 	var out := []
