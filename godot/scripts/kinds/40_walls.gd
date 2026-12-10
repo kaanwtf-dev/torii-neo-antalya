@@ -108,7 +108,7 @@ static func _graffiti(k: int) -> Kit.Mesher:
 	m.layer = "cut"
 	var t := "dressing_gr%d" % k
 	var asp := D.dressing_aspect(t)
-	var h := clampf(1.9 / asp, .32, .5); var w := h * asp
+	var h := clampf(2.4 / asp, .4, .62); var w := h * asp
 	m.board(Vector3(0, 1.05, .01), w, h, t)
 	m.layer = "solid"
 	var c := Color(SPRAY[k][0])

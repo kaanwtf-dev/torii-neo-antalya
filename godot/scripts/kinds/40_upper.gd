@@ -17,11 +17,12 @@ static func register() -> void:
 		"build": _meshes, "place": _spots,
 		"r": .45, "dist": 90.0, "density": [1.0, .85, .6], "regions": D.REGIONS,
 		"overlap": false,                                   # Vector3 spots high up: their own plan keeps them apart
-		"free_off": .55, "free_r": .4, "free_h": 1.5})      # the air in front of the wall at that floor must be empty
+		"free": false})                                     # _put's own ray onto the facade does the real-city test
 
 # ---------------------------------------------------------------- where
-static func _spots(rect: Rect2, _rng: RandomNumberGenerator, _cell: Vector2i) -> Array:
+static func _spots(rect: Rect2, rng: RandomNumberGenerator, _cell: Vector2i) -> Array:
 	var out := []
+	var fl := {}                                                              # building -> its floors
 	for s in CityMap.wall_slots(rect, 3.0, .02, 1.3):
 		if s["surf"] == CityMap.GRASS: continue
 		var b: Dictionary = CityMap.buildings[s["b"]]
@@ -31,26 +32,28 @@ static func _spots(rect: Rect2, _rng: RandomNumberGenerator, _cell: Vector2i) ->
 		var h := float(b["h"])
 		var shop := front and D.dressing_shop_near(b, s["face"], p, 2.4)
 		# the ground floor: a wall lamp where there's no shop
-		if not shop and not D.dressing_is_shop_slot(s) and CityMap.roll(p.x, p.y, "dressing_lamp") < .13:
+		if not shop and not D.dressing_is_shop_slot(s) and rng.randf() < .13:
 			_put(out, p, o, s["yaw"], g + 2.45, LAMP, .35)
-		var floors := D.dressing_floors(b)
+		if not fl.has(s["b"]): fl[s["b"]] = D.dressing_floors(b)
+		var floors: Array = fl[s["b"]]
+		var flag := front and CityMap.roll(b["x"], b["z"], "dressing_flag") < .3
 		for fi in floors.size():
 			var f: float = floors[fi]
 			if f + 2.0 > h - .2: continue                                     # no room under the roof line
 			if shop and f < 3.8: continue                                     # the shop's sign band
-			var r := CityMap.roll(p.x + f * 7.31, p.y - f * 3.7, "dressing_up")
+			var r := rng.randf(); var r2 := fmod(r * 37.0, 1.0)     # one number per spot: r picks the thing, r2 its style
 			var v := -1
 			if front:
-				if fi == floors.size() - 1 and CityMap.roll(b["x"], b["z"], "dressing_flag") < .3 and CityMap.roll(p.x, p.y, "dressing_flag") < .35: v = FLAG
-				elif r < .13: v = BAL_LAUNDRY if CityMap.roll(p.x, f, "dressing_bal") < .55 else BAL_PLANTS
-				elif r < .23: v = FLOWERS
-				elif r < .31: v = AC if r < .28 else AC2
-				elif r < .37: v = SHUTTER_G if CityMap.roll(p.y, f, "dressing_sh") < .6 else SHUTTER_B
-				elif r < .39: v = DISH
+				if flag and fi == floors.size() - 1 and r > .8: v = FLAG
+				elif r < .07: v = BAL_LAUNDRY if r2 < .55 else BAL_PLANTS
+				elif r < .12: v = FLOWERS
+				elif r < .16: v = AC if r < .145 else AC2
+				elif r < .19: v = SHUTTER_G if r2 < .6 else SHUTTER_B
+				elif r < .2: v = DISH
 			else:
-				if r < .17: v = AC if r < .12 else AC2
-				elif r < .22: v = DISH
-				elif r < .27: v = LINE
+				if r < .08: v = AC if r < .055 else AC2
+				elif r < .1: v = DISH
+				elif r < .125: v = LINE
 			if v >= 0: _put(out, p, o, s["yaw"], g + f, v, 1.0)
 	return out
 
@@ -174,19 +177,14 @@ static func _mesh(v: int) -> Kit.Mesher:
 			m.box(Vector3(0, 1.9, .56), Vector3(2.2, .02, .02), Color("dedad0"))
 			m.layer = "cut"
 			m.board(Vector3(0, 1.5, .56), 1.9, .8, "dressing_clothes", true)
-		FLAG:                                                            # out of a window on a slanting pole
-			_window(m, .4)
-			var a := Vector3(-.5, 1.0, .05); var b := Vector3(-.5, 2.2, 1.25)
-			var mid := (a + b) * .5
-			m.xf = Transform3D(Basis(Vector3.RIGHT, -PI * .25), mid)
-			m.box(Vector3.ZERO, Vector3(.05, .05, a.distance_to(b)), Color("e0d8c0"))
-			m.xf = Transform3D()
-			# the flag hangs from the pole's upper half: a sheet in the pole's plane (x = -.5), both sides
-			var p0 := a.lerp(b, .45); var p1 := b
-			var dn := Vector3(0, -.8, .1)
+		FLAG:                                                            # al bayrak hung flat from a window, gently rippled
+			_window(m, .9)
+			m.box(Vector3(0, 2.0, .1), Vector3(1.9, .04, .04), Color("e0d8c0"))           # the rod it hangs from
 			m.shade = false
-			m.quad(p0 + dn, p1 + dn, p1, p0, "dressing_flag")
-			m.quad(p1 + dn, p0 + dn, p0, p1, "dressing_flag")
+			var zs := [.05, .11, .06, .12]
+			for k in 3:
+				var x0 := -.85 + k * .5667; var x1 := x0 + .5667
+				m.quad(Vector3(x0, .85, zs[k]), Vector3(x1, .85, zs[k + 1]), Vector3(x1, 1.98, zs[k + 1]), Vector3(x0, 1.98, zs[k]), "dressing_flag", Rect2(k / 3.0, 0, 1 / 3.0, 1))
 			m.shade = true
 		LAMP:                                                            # a wall lantern, lit after dark
 			m.box(Vector3(0, .02, .02), Vector3(.14, .22, .04), Color("5f6676"))
