@@ -72,8 +72,8 @@ static func _shelter(stop: Dictionary) -> Mesh:
 	for x in [-.9, .9]: m.box(Vector3(x, .22, -.42), Vector3(.06, .44, .3), frame)
 	m.box(Vector3(-1.27, 1.15, -.05), Vector3(.1, 1.8, 1.0), frame)                        # the ad case
 	m.layer = "night"; m.shade = false
-	m.board(Vector3(-1.33, 1.15, -.05), .95, 1.4, "furniture_poster")                     # poster on the outside
-	m.move(Vector3(-1.33, 1.15, -.05), -PI * .5); m.board(Vector3.ZERO, .95, 1.4, "furniture_poster"); m.xf = Transform3D()
+	m.move(Vector3(-1.33, 1.15, -.05), -PI * .5); m.board(Vector3.ZERO, .9, 1.4, "furniture_poster")      # poster outside
+	m.move(Vector3(-1.21, 1.15, -.05), PI * .5); m.board(Vector3.ZERO, .9, 1.4, "furniture_poster"); m.xf = Transform3D()   # and inside
 	m.quad(Vector3(-1.1, 2.29, .5), Vector3(1.1, 2.29, .5), Vector3(1.1, 2.29, -.5), Vector3(-1.1, 2.29, -.5), Kit.tile_color(Color("fff1c4")))   # roof light, facing down
 	m.layer = "solid"; m.shade = true
 	# the DURAK post at the kerb end, with the route numbers
@@ -112,7 +112,8 @@ static func _kiosk(name: String, body: Color, sign_bg: Color) -> Mesh:
 	m.box(Vector3(0, .05, 0), Vector3(1.7, .1, 1.5), Color("a8a296"))                     # plinth
 	m.box(Vector3(0, .6, 0), Vector3(1.6, 1.0, 1.4), {"side": body, "top": body.darkened(.1)})
 	m.box(Vector3(0, 1.85, -.25), Vector3(1.6, .5, .9), body)                             # above the window, at the back
-	for x in [-.78, .78]: m.box(Vector3(x, 1.55, .3), Vector3(.06, .9, .8), body)        # window frame
+	for x in [-.78, .78]: m.box(Vector3(x, 1.35, 0), Vector3(.06, .5, 1.4), body)         # the window's side walls
+	m.box(Vector3(0, 1.35, -.68), Vector3(1.6, .5, .04), body)                            # and its back wall
 	m.box(Vector3(0, 1.13, .78), Vector3(1.7, .06, .25), Color("cfc8b6"))                 # counter
 	m.box(Vector3(0, 2.18, .05), Vector3(1.95, .1, 1.75), {"side": Color("dad5c8"), "top": Color("c4bfb2")})  # roof
 	m.box(Vector3(0, 2.4, .5), Vector3(1.8, .34, .08), sign_bg)
@@ -120,8 +121,8 @@ static func _kiosk(name: String, body: Color, sign_bg: Color) -> Mesh:
 	if w > 1.75: push_warning("furniture: kiosk sign '%s' is wider than the roof" % name)
 	m.box(Vector3(0, .72, .71), Vector3(1.2, .5, .02), "furniture_papers")                # papers on the front
 	m.layer = "night"; m.shade = false
-	m.board(Vector3(0, 1.55, -.1), 1.5, .85, Kit.tile_color(Color("ffe6a8")))             # the lit inside
-	m.board(Vector3(0, 1.85, .2), 1.5, .48, Kit.tile_color(Color("f7d98e")))
+	m.board(Vector3(0, 1.35, -.655), 1.5, .48, Kit.tile_color(Color("ffe6a8")))           # the lit inside
+	m.board(Vector3(0, 1.85, .21), 1.5, .44, Kit.tile_color(Color("f7d98e")))            # a lit price board over the window
 	return m.commit()
 
 static func _kiosk_names() -> Array:
