@@ -10,18 +10,17 @@
 extends RefCounted
 
 const SMALL := preload("res://scripts/kinds/20_furniture_small.gd")
-const STOPS := [2, 11, 10, 1, 0, 12]          # Sehir stops used downtown (Cumhuriyet Meydanı, Çarşı, Belediye, ...)
 const IRON := Color("4f7a62")
 const MARBLE := Color("e6e0d0")
 
 static func register() -> void:
 	Props.register("furniture_shelter", {
 		"build": _shelter_meshes, "place": _shelter_spots,
-		"r": 1.5, "free_r": 1.2, "free_h": 2.2, "dist": 150.0, "density": [1.0, 1.0, .8], "regions": ["downtown"],
+		"r": 1.5, "free_r": 1.2, "free_h": 2.2, "dist": 90.0, "density": [1.0, 1.0, .8], "regions": ["downtown"],
 		"collider": {"box": Vector3(2.7, 2.45, 1.5)}})            # a flat roof she can climb onto
 	Props.register("furniture_kiosk", {
 		"build": _kiosk_meshes, "place": _kiosk_spots,
-		"r": 1.3, "free_r": 1.0, "free_h": 2.2, "dist": 150.0, "density": [1.0, .9, .7], "regions": ["downtown", "park"],
+		"r": 1.3, "free_r": 1.0, "free_h": 2.2, "dist": 90.0, "density": [1.0, .9, .7], "regions": ["downtown", "park"],
 		"collider": {"box": Vector3(1.7, 2.35, 1.5)}})
 	Props.register("furniture_phone", {
 		"build": _phone_mesh, "place": _phone_spots,
@@ -29,11 +28,11 @@ static func register() -> void:
 		"collider": {"box": Vector3(.9, 2.25, .9)}})
 	Props.register("furniture_clock", {
 		"build": _clock_mesh, "place": _clock_spots,
-		"r": .4, "free_r": .2, "free_h": 2.6, "dist": 150.0, "regions": ["downtown", "park"],
+		"r": .4, "free_r": .2, "free_h": 2.6, "dist": 90.0, "regions": ["downtown", "park"],
 		"collider": {"cyl": Vector2(.12, 3.3)}})
 	Props.register("furniture_cesme", {
 		"build": _cesme_mesh, "place": _cesme_spots,
-		"r": 1.6, "free_r": 1.1, "free_h": 2.4, "dist": 150.0, "regions": ["downtown", "park"],
+		"r": 1.6, "free_r": 1.1, "free_h": 2.4, "dist": 90.0, "regions": ["downtown", "park"],
 		"collider": {"box": Vector3(2.2, 2.7, 1.5)}})
 
 static func _tiles() -> void:
@@ -56,16 +55,9 @@ static func _tiles() -> void:
 		i.fill(Color("4f7a62")); Kit.p_frame(i, Color("c9a640"))
 		for k in 3: Kit.p_rect(i, 2 + k * 5, 3, 3, 2, Color("e0c870")))
 
-# a text plate from the atlas: a board w high-proportional, centred on c, facing +z; returns its width
-static func _plate(m: Kit.Mesher, c: Vector3, h: float, text: String, fg: Color, bg: Color) -> float:
-	var opts := {"px": 12, "fg": fg, "bg": bg, "pad": 2}
-	var sz := Kit.text_image(text, opts).get_size()
-	var w := h * sz.x / float(sz.y)
-	m.board(c, w, h, Kit.text_tile(text, opts))
-	return w
-
 # ---------------------------------------------------------------- bus stop shelter (+z = the street)
 static func _shelter(stop: Dictionary) -> Mesh:
+	SMALL.words()
 	var frame := Color("8e959f"); var glass := Color("a9cbd8")
 	var m := Kit.mesher()
 	for x in [-1.25, 1.25]:
@@ -75,7 +67,7 @@ static func _shelter(stop: Dictionary) -> Mesh:
 	m.box(Vector3(1.25, 1.2, -.05), Vector3(.03, 1.7, 1.1), glass)                        # one glass side
 	m.box(Vector3(0, 2.36, -.03), Vector3(2.75, .12, 1.5), {"side": Color("dfe3e6"), "top": Color("c9ced3")})   # roof
 	m.box(Vector3(0, 2.26, .7), Vector3(2.75, .3, .06), Color("2f5fa8"))                  # the blue fascia
-	_plate(m, Vector3(0, 2.26, .735), .2, str(stop.get("sign", "")), Color("f2efe6"), Color("2f5fa8"))
+	SMALL.label(m, Vector3(0, 2.26, .735), 0.0, .24, str(stop.get("sign", "")))
 	m.box(Vector3(0, .46, -.42), Vector3(2.2, .05, .34), "furniture_wood")                # bench
 	for x in [-.9, .9]: m.box(Vector3(x, .22, -.42), Vector3(.06, .44, .3), frame)
 	m.box(Vector3(-1.27, 1.15, -.05), Vector3(.1, 1.8, 1.0), frame)                        # the ad case
@@ -88,18 +80,16 @@ static func _shelter(stop: Dictionary) -> Mesh:
 	var px := 1.75
 	m.cyl(Vector3(px, 0, .45), .045, 2.5, 5, Color("8e959f"))
 	m.move(Vector3(px, 2.25, .47), 0.0)
-	SMALL.label(m, Vector3(0, 0, 0), .5, .28, Sehir.sign("otobus_duragi"))
+	SMALL.label(m, Vector3(0, 0, 0), 0.0, .24, Sehir.sign("otobus_duragi"))
 	m.xf = Transform3D()
-	var nos := []
-	for r in stop.get("routes", []): nos.append(str(r).split(" ")[0])
-	if nos.size() > 2: nos.resize(2)
-	if nos.size(): _plate(m, Vector3(px, 1.95, .47), .16, " ".join(nos), Color("27345e"), Color("e8c22e"))
+	m.box(Vector3(px, 1.75, .47), Vector3(.36, .5, .03), Color("e8c22e"))             # the route board: a line per bus
+	for k in 3: m.box(Vector3(px - .04, 1.88 - k * .12, .49), Vector3(.22, .05, .01), [Color("2f5fa8"), Color("c8453a"), Color("4a8a5e")][k])
 	return m.commit()
 
 static func _shelter_meshes() -> Array:
 	SMALL._tiles(); _tiles()
 	var out := []
-	for k in STOPS: out.append(_shelter(Sehir.stop(k)))
+	for k in SMALL.STOP_IDS: out.append(_shelter(Sehir.stop(k)))
 	return out
 
 static func _shelter_spots(rect: Rect2, _rng: RandomNumberGenerator, _cell: Vector2i) -> Array:
@@ -109,15 +99,15 @@ static func _shelter_spots(rect: Rect2, _rng: RandomNumberGenerator, _cell: Vect
 		var q: Vector2 = s["pos"] + s["out"] * 4.0
 		if not CityMap.has_traffic(q.x, q.y) or CityMap.surface(q.x, q.y) != CityMap.ROAD: continue
 		var p: Vector2 = s["pos"]
-		if CityMap.roll(p.x, p.y, "shelter") > .3 or not SMALL.room(p, -s["out"], 3.6): continue
-		var v := int(CityMap.roll(p.x, p.y, "shelter_v") * STOPS.size())
+		if CityMap.roll(p.x, p.y, "shelter") > .22 or not SMALL.room(p, -s["out"], 3.6): continue
+		var v := int(CityMap.roll(p.x, p.y, "shelter_v") * SMALL.STOP_IDS.size())
 		var a := Props.at(p, s["yaw"], v)
-		a["read"] = ["otobus_duragi", Sehir.stop(STOPS[v])["sign"]]
+		a["read"] = ["otobus_duragi", Sehir.stop(SMALL.STOP_IDS[v])["sign"]]
 		out.append(a)
 	return out
 
 # ---------------------------------------------------------------- kiosks: BÜFE / GAZETE / MİLLİ PİYANGO
-static func _kiosk(name: String, body: Color, sign_fg: Color, sign_bg: Color) -> Mesh:
+static func _kiosk(name: String, body: Color, sign_bg: Color) -> Mesh:
 	var m := Kit.mesher()
 	m.box(Vector3(0, .05, 0), Vector3(1.7, .1, 1.5), Color("a8a296"))                     # plinth
 	m.box(Vector3(0, .6, 0), Vector3(1.6, 1.0, 1.4), {"side": body, "top": body.darkened(.1)})
@@ -126,7 +116,7 @@ static func _kiosk(name: String, body: Color, sign_fg: Color, sign_bg: Color) ->
 	m.box(Vector3(0, 1.13, .78), Vector3(1.7, .06, .25), Color("cfc8b6"))                 # counter
 	m.box(Vector3(0, 2.18, .05), Vector3(1.95, .1, 1.75), {"side": Color("dad5c8"), "top": Color("c4bfb2")})  # roof
 	m.box(Vector3(0, 2.4, .5), Vector3(1.8, .34, .08), sign_bg)
-	m.move(Vector3(0, 2.4, .545)); var w := _plate(m, Vector3.ZERO, .24, name, sign_fg, sign_bg); m.xf = Transform3D()
+	var w := SMALL.label(m, Vector3(0, 2.4, .545), 0.0, .24, name)
 	if w > 1.75: push_warning("furniture: kiosk sign '%s' is wider than the roof" % name)
 	m.box(Vector3(0, .72, .71), Vector3(1.2, .5, .02), "furniture_papers")                # papers on the front
 	m.layer = "night"; m.shade = false
@@ -136,7 +126,7 @@ static func _kiosk(name: String, body: Color, sign_fg: Color, sign_bg: Color) ->
 
 static func _kiosk_names() -> Array:
 	var out := []
-	for n in Sehir.shop_names("bufe"): out.append([str(n), Color("2f5fa8")])
+	out.append([Sehir.sign("bufe"), Color("2f5fa8")])
 	out.append([Sehir.sign("gazete"), Color("4a8a5e")])
 	out.append([Sehir.sign("milli_piyango"), Color("c8453a")])
 	return out
@@ -146,7 +136,7 @@ static func _kiosk_meshes() -> Array:
 	var out := []
 	for e in _kiosk_names():
 		var red: bool = e[1] == Color("c8453a")
-		out.append(_kiosk(e[0], Color("e9e4d6") if not red else Color("f0e6c8"), Color("f6d44a") if red else Color("f2efe6"), e[1]))
+		out.append(_kiosk(e[0], Color("e9e4d6") if not red else Color("f0e6c8"), e[1]))
 	return out
 
 static func _kiosk_spots(rect: Rect2, _rng: RandomNumberGenerator, _cell: Vector2i) -> Array:
@@ -159,9 +149,9 @@ static func _kiosk_spots(rect: Rect2, _rng: RandomNumberGenerator, _cell: Vector
 		if s["surf"] == CityMap.SIDEWALK and not SMALL.room(p, -s["out"], 4.0): continue
 		var o: Vector2 = s["out"]
 		var face := Vector2(signf(o.x), 0) if CityMap.roll(p.x, p.y, "kiosk_f") < .5 else Vector2(0, signf(o.y))
-		var v := int(CityMap.roll(p.x, p.y, "kiosk_v") * names.size())
+		var v := int(CityMap.roll(p.x, p.y, "kiosk_v") * names.size()) % names.size()
 		var a := Props.at(p, CityMap.yaw_of(face), v)
-		var id := "bufe" if v < names.size() - 2 else ("gazete" if v == names.size() - 2 else "milli_piyango")
+		var id: String = ["bufe", "gazete", "milli_piyango"][v]
 		a["read"] = [id, names[v][0]]
 		out.append(a)
 	return out
@@ -180,10 +170,9 @@ static func _phone_mesh() -> Mesh:
 	m.box(Vector3(0, 1.3, -.37), Vector3(.24, .34, .08), Color("6f7885"))                 # the phone
 	m.box(Vector3(.06, 1.42, -.31), Vector3(.05, .2, .05), Color("3f4652"))
 	m.box(Vector3(0, 2.18, 0), Vector3(.95, .14, .95), Color("c9a320"))                   # roof
-	m.layer = "night"; m.shade = false
-	m.move(Vector3(0, 2.0, .432))
-	_plate(m, Vector3.ZERO, .14, Sehir.sign("telefon"), Color("27345e"), Color("f6e7b0"))
-	m.xf = Transform3D(); m.layer = "solid"; m.shade = true
+	m.shade = false
+	SMALL.label(m, Vector3(0, 2.0, .432), 0.0, .14, Sehir.sign("telefon"))
+	m.shade = true
 	return m.commit()
 
 static func _phone_spots(rect: Rect2, _rng: RandomNumberGenerator, _cell: Vector2i) -> Array:
@@ -207,7 +196,7 @@ static func _clock_mesh() -> Mesh:
 	m.box(Vector3(0, 3.0, 0), Vector3(.62, .62, .22), IRON)
 	m.cyl(Vector3(0, 3.31, 0), .2, .18, 6, IRON, 0.0)
 	m.cyl(Vector3(0, 3.49, 0), .03, .1, 5, Color("c9a640"))
-	m.layer = "night"; m.shade = false
+	m.shade = false
 	m.board(Vector3(0, 3.0, .115), .54, .54, "furniture_clockface")
 	m.move(Vector3(0, 3.0, -.115), PI); m.board(Vector3.ZERO, .54, .54, "furniture_clockface")
 	return m.commit()

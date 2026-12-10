@@ -34,24 +34,24 @@ static func register() -> void:
 		"collider": {"box": Vector3(1.5, 1.1, .85)}})              # its lid is a step up (she can climb it)
 	Props.register("furniture_bollard", {
 		"build": _bollard_meshes, "place": _bollard_spots,
-		"r": .55, "free_r": .5, "free_h": .9, "dist": 50.0, "density": [1.0, .8, .6], "regions": ["downtown", "park"]})
+		"r": .55, "free_r": .5, "free_h": .9, "dist": 90.0, "density": [1.0, .8, .6], "regions": ["downtown", "park"]})
 	Props.register("furniture_ptt", {
 		"build": _ptt_mesh, "place": _ptt_spots,
 		"r": .3, "dist": 90.0, "density": [1.0, 1.0, .8], "regions": ["downtown"],
 		"collider": {"cyl": Vector2(.2, 1.3)}})
 	Props.register("furniture_meter", {
 		"build": _meter_mesh, "place": _meter_spots,
-		"r": .2, "free_r": .15, "dist": 50.0, "density": [1.0, .75, .5], "regions": ["downtown"]})
+		"r": .2, "free_r": .15, "dist": 90.0, "density": [1.0, .75, .5], "regions": ["downtown"]})
 	Props.register("furniture_rack", {
 		"build": _rack_mesh, "place": _rack_spots,
-		"r": .8, "free_r": .5, "free_h": .8, "dist": 50.0, "density": [1.0, .75, .5], "regions": ["downtown", "park"]})
+		"r": .8, "free_r": .5, "free_h": .8, "dist": 90.0, "density": [1.0, .75, .5], "regions": ["downtown", "park"]})
 	Props.register("furniture_planter", {
 		"build": _planter_meshes, "place": _planter_spots,
 		"r": .62, "dist": 90.0, "density": [1.0, .8, .6], "regions": ["downtown", "park"],
 		"collider": {"box": Vector3(1.1, .44, 1.1)}})
 	Props.register("furniture_saksi", {
 		"build": _saksi_meshes, "place": _saksi_spots,
-		"r": .45, "free_r": .25, "free_off": .3, "free_h": .8, "dist": 50.0, "density": [1.0, .8, .6], "regions": ["downtown"]})
+		"r": .45, "free_r": .25, "free_off": .3, "free_h": .8, "dist": 90.0, "density": [1.0, .8, .6], "regions": ["downtown"]})
 	Props.register("furniture_ebox", {
 		"build": _ebox_mesh, "place": _ebox_spots,
 		"r": .5, "free_r": .25, "free_off": .4, "dist": 90.0, "density": [1.0, .75, .5], "regions": ["downtown", "park"],
@@ -61,34 +61,57 @@ static func register() -> void:
 		"r": .4, "free_r": .2, "free_off": .45, "free_h": 1.5, "dist": 90.0, "density": [1.0, 1.0, .8], "regions": ["downtown"]})
 
 # ---------------------------------------------------------------- shared bits
-# The short words on furniture, all in ONE atlas tile (so labels cost no extra material): each word on its own little
-# plate; _label() shows one of them. Every word comes from Sehir.
+# Every word on the furniture (both 20_ files), packed into ONE atlas tile (labels cost no extra material and little
+# atlas): each word on its own coloured plate; label() shows one of them. Every word comes from Sehir.
+const STOP_IDS := [11, 12, 0]        # the Sehir stops on the shelters: Çarşı, Müze, Kaleiçi (short names: atlas room)
+const TW := 128                      # the words tile's width (px)
+const RH := 17                       # one row of px-12 capitals
+const BLUE := Color("2f5fa8")
+const CREAM := Color("f2efe6")
 static var _word_uv := {}            # sign text -> Rect2 (0..1 inside the tile)
+static var _word_ar := {}            # sign text -> width / height of its plate
+
+static func word_list() -> Array:
+	var out := [[Sehir.sign("cop_kutusu"), Color("3f7d55"), CREAM],                  # ÇÖP
+		[Sehir.sign("posta_kutusu"), Color("e8c22e"), Color("27345e")],             # PTT
+		[Sehir.sign("bankamatik"), BLUE, CREAM],                                    # ATM
+		[Sehir.sign("otobus_duragi"), BLUE, CREAM],                                 # DURAK
+		["P", BLUE, CREAM],                                                         # the parking P (a symbol)
+		[Sehir.sign("bufe"), BLUE, CREAM],                                          # BÜFE
+		[Sehir.sign("gazete"), Color("4a8a5e"), CREAM],                             # GAZETE
+		[Sehir.sign("milli_piyango"), Color("c8453a"), Color("f6d44a")],            # MİLLİ PİYANGO
+		[Sehir.sign("telefon"), Color("f6e7b0"), Color("27345e")]]                  # TELEFON
+	for k in STOP_IDS: out.append([str(Sehir.stop(k).get("sign", "")), BLUE, CREAM])
+	return out
 
 static func words() -> String:
 	if not _word_uv.is_empty() and Kit.has_tile("furniture_words"): return "furniture_words"
-	var list := [[Sehir.sign("cop_kutusu"), Color("3f7d55"), Color("f2efe6")],      # ÇÖP
-		[Sehir.sign("posta_kutusu"), Color("e8c22e"), Color("27345e")],             # PTT
-		[Sehir.sign("bankamatik"), Color("2f5fa8"), Color("f2efe6")],               # ATM
-		[Sehir.sign("otobus_duragi"), Color("2f5fa8"), Color("f2efe6")],            # DURAK
-		["P", Color("2f5fa8"), Color("f2efe6")]]                                    # the parking P (a symbol)
-	var x := 0; var regs := []
+	var list := word_list()
+	var x := 0; var y := 0; var regs := []
 	for e in list:
 		var w: int = Kit.text_image(str(e[0]), {"px": 12, "pad": 0}).get_width() + 2
-		regs.append([x, w]); x += w
-	var tw := int(ceil(x / 8.0)) * 8
+		if x + w > TW: x = 0; y += RH
+		regs.append(Vector2i(x, y)); x += w
+		_word_ar[str(e[0])] = w / float(RH)
+	var th := int(ceil((y + RH) / 8.0)) * 8
 	_word_uv.clear()
-	for i in list.size(): _word_uv[str(list[i][0])] = Rect2(regs[i][0] / float(tw), 0, regs[i][1] / float(tw), 1)
-	return Kit.tile("furniture_words", tw, 16, func(img: Image):
+	for i in list.size():
+		var w := float(_word_ar[str(list[i][0])]) * RH
+		_word_uv[str(list[i][0])] = Rect2(regs[i].x / float(TW), regs[i].y / float(th), w / TW, RH / float(th))
+	return Kit.tile("furniture_words", TW, th, func(img: Image):
 		for i in list.size():
-			Kit.p_rect(img, regs[i][0], 0, regs[i][1], 16, list[i][1])
-			Kit.p_text(img, regs[i][0] + 1, 0, str(list[i][0]), list[i][2], 12))
+			var w := int(round(float(_word_ar[str(list[i][0])]) * RH))
+			Kit.p_rect(img, regs[i].x, regs[i].y, w, RH, list[i][1])
+			Kit.p_text(img, regs[i].x + 1, regs[i].y, str(list[i][0]), list[i][2], 12))
 
-# a word plate facing +z (w x h metres, centred on c)
-static func label(m: Kit.Mesher, c: Vector3, w: float, h: float, word: String) -> void:
+# a word plate facing +z (w x h metres, centred on c); w <= 0: as wide as the word needs for that h
+static func label(m: Kit.Mesher, c: Vector3, w: float, h: float, word: String) -> float:
 	var t := words()
+	if not _word_uv.has(word): push_warning("furniture: '%s' is not in word_list()" % word)
 	var r: Rect2 = _word_uv.get(word, Rect2(0, 0, 1, 1))
+	if w <= 0.0: w = h * float(_word_ar.get(word, 1.0))
 	m.quad(Vector3(c.x - w * .5, c.y - h * .5, c.z), Vector3(c.x + w * .5, c.y - h * .5, c.z), Vector3(c.x + w * .5, c.y + h * .5, c.z), Vector3(c.x - w * .5, c.y + h * .5, c.z), t, r)
+	return w
 
 # no building between the slot and `need` m behind it (towards the block): room to walk round the thing
 static func room(p: Vector2, back: Vector2, need: float) -> bool:
