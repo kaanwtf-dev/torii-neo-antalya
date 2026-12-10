@@ -23,7 +23,7 @@ static func register() -> void:
 # who walk while EW has green); variant 1: the same for an east-west approach
 static func _meshes() -> Array:
 	var out := [_pole(true), _pole(false)]
-	SignsKit.flush()
+	SignsKit.flush.call_deferred()
 	return out
 
 static func _pole(ns: bool) -> Mesh:

@@ -150,7 +150,7 @@ static func _word_meshes() -> Array:
 	var line := SignsKit.mesher(); line.shade = false                               # the bus lane's yellow line
 	line.decal(Vector3.ZERO, .18, 8.0, YELLOW)
 	out.append(line.commit())
-	SignsKit.flush()
+	SignsKit.flush.call_deferred()
 	return out
 
 static func _word(p: Vector2, t: Vector2, v: int, out: Array) -> void:

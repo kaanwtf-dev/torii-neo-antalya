@@ -58,7 +58,7 @@ static func _street_meshes() -> Array:
 		for lz in CityMap.ROAD_Z:
 			var ew: String = Sehir.street_at(lx + 10.0, lz)["sign"]              # the east-west street at z = lz
 			out.append(_street_post(ns, ew))
-	SignsKit.flush()
+	SignsKit.flush.call_deferred()
 	return out
 
 static func _street_post(ns: String, ew: String) -> Mesh:
@@ -207,7 +207,7 @@ static func _road_meshes() -> Array:
 				var w := SignsKit.uv(st).size.x * SignsKit.SHEET * .0105
 				m.box(Vector3(0, 1.82, .055), Vector3(w, .19, .02), {"front": st, "back": Color("b9bec8"), "side": WHITE})
 		out.append(m.commit())
-	SignsKit.flush()
+	SignsKit.flush.call_deferred()
 	return out
 
 static func _sign(p: Vector2, facing: Vector2, v: int, out: Array, yaw := INF) -> void:
@@ -314,7 +314,7 @@ static func _dir_meshes() -> Array:
 			m.box(Vector3(0, y, .05), Vector3(w, .25, .03), {"front": tl, "back": Color("b9bec8"), "side": BLUE})
 			y -= .29
 		out.append(m.commit())
-	SignsKit.flush()
+	SignsKit.flush.call_deferred()
 	return out
 
 static func _dir_spots(rect: Rect2, _rng: RandomNumberGenerator, _cell: Vector2i) -> Array:

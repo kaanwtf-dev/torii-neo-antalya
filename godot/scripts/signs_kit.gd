@@ -69,15 +69,13 @@ static func tile(name: String, w: int, h: int, painter: Callable, glow := 0.0) -
 		push_warning("SignsKit: the sign sheet is full (%s)" % name); return "white"
 	var at := Vector2i(_pen.x + 2, _pen.y + 2)
 	var img: Image = Kit._mats["signs_img"]
-	for j in range(-2, h + 2):
-		for i in range(-2, w + 2):
-			img.set_pixel(at.x + i, at.y + j, src.get_pixel(clampi(i, 0, w - 1), clampi(j, 0, h - 1)))
+	img.blit_rect(src, Rect2i(0, 0, w, h), at)
+	for k in [1, 2]:                                              # pad with the tile's own edge pixels
+		img.blit_rect(src, Rect2i(0, 0, w, 1), at + Vector2i(0, -k)); img.blit_rect(src, Rect2i(0, h - 1, w, 1), at + Vector2i(0, h - 1 + k))
+		img.blit_rect(src, Rect2i(0, 0, 1, h), at + Vector2i(-k, 0)); img.blit_rect(src, Rect2i(w - 1, 0, 1, h), at + Vector2i(w - 1 + k, 0))
 	if glow > 0.0:
-		var gi: Image = Kit._mats["signs_glow"]
-		for j in h:
-			for i in w:
-				var c := src.get_pixel(i, j)
-				if c.a > .5: gi.set_pixel(at.x + i, at.y + j, Color(c.r * glow, c.g * glow, c.b * glow))
+		var g := src.duplicate() as Image; g.adjust_bcs(glow, 1.0, 1.0)
+		(Kit._mats["signs_glow"] as Image).blend_rect(g, Rect2i(0, 0, w, h), at)
 	_rects[name] = Rect2i(at, Vector2i(w, h))
 	_pen.x += pw; _pen.z = maxi(_pen.z, ph)
 	_dirty = true
@@ -101,7 +99,11 @@ static func flush() -> void:
 	_shown = -1                                                   # repaint the lenses over the new glow picture
 
 # text helpers on a tile image
-static func text_w(text: String, px := 12) -> int: return Kit.text_image(text, {"px": px, "pad": 0}).get_width()
+static var _tw := {}                   # text|px -> width (plain ints)
+static func text_w(text: String, px := 12) -> int:
+	var k := "%s|%d" % [text, px]
+	if not _tw.has(k): _tw[k] = Kit.text_image(text, {"px": px, "pad": 0}).get_width()
+	return _tw[k]
 
 static func text_at(img: Image, text: String, cx: int, y: int, col: Color, px := 12) -> void:
 	Kit.p_text(img, cx - text_w(text, px) / 2, y, text, col, px)
