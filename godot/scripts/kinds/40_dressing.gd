@@ -40,6 +40,63 @@ static func dressing_skip(b: Dictionary) -> bool:
 # a placement's local +x on the ground (Props: yaw turns the model's +z towards `out`)
 static func dressing_side(yaw: float) -> Vector2: return Vector2(cos(yaw), -sin(yaw))
 
+# ---------------------------------------------------------------- shops (shared: upper floors and posters keep off them)
+const SHOP_SPACING := 4.2
+const SHOP_OFF := .02
+const SHOP_CORNER := 1.5
+const SHOP_SHARE := .7
+
+# would this wall slot hold a shopfront? (40_shops' own rule; Props may still drop one later, so this is the safe side)
+static func dressing_is_shop_slot(s: Dictionary) -> bool:
+	if not s["front"] or s["surf"] == CityMap.GRASS: return false
+	var b: Dictionary = CityMap.buildings[s["b"]]
+	if dressing_skip(b) or float(b["h"]) < 4.5: return false
+	var p: Vector2 = s["pos"]
+	return CityMap.roll(p.x, p.y, "dressing_shop") <= SHOP_SHARE
+
+# is there a shop candidate on this building's face within `reach` m of p (along the wall)? Same slot maths as
+# CityMap.wall_slots, so it works across cell borders.
+static func dressing_shop_near(b: Dictionary, face: int, p: Vector2, reach: float) -> bool:
+	if dressing_skip(b) or float(b["h"]) < 4.5: return false
+	var c := Vector2(b["x"], b["z"]); var hs := Vector2(b["hw"], b["hd"])
+	var o: Vector2 = [Vector2(0, -1), Vector2(1, 0), Vector2(0, 1), Vector2(-1, 0)][face]
+	var al := Vector2(-o.y, o.x)
+	var w: float = (hs.x if face % 2 == 0 else hs.y) * 2.0
+	var mid := c + o * (hs + Vector2(SHOP_OFF, SHOP_OFF))
+	var half := w * .5 - SHOP_CORNER
+	if half < 0.0: return false
+	var n := int(floor(half * 2.0 / SHOP_SPACING)) + 1
+	for i in n:
+		var q := mid + al * ((i - (n - 1) * .5) * SHOP_SPACING)
+		if absf((q - p).dot(al)) < reach and CityMap.roll(q.x, q.y, "dressing_shop") <= SHOP_SHARE: return true
+	return false
+
+# ---------------------------------------------------------------- the real facade (city.glb), one ray each
+# Footprints are boxes; real facades have ledges, recesses and setbacks. Where is the wall behind a wall slot at
+# height y? Returns the point on the wall (x, z) or Vector2.INF (no wall there: a setback, an arcade, a passage).
+static func dressing_wall_at(p: Vector2, out: Vector2, y: float, tol := .45) -> Vector2:
+	if Props.me == null or not is_instance_valid(Props.me.world): return p
+	var space := Props.me.world.get_world_3d().direct_space_state
+	if space == null: return p
+	var a := Vector3(p.x + out.x * 1.2, y, p.y + out.y * 1.2)
+	var q := PhysicsRayQueryParameters3D.create(a, a - Vector3(out.x, 0, out.y) * (1.2 + tol + .05)); q.collision_mask = Props.NOT_PROPS
+	var h := space.intersect_ray(q)
+	if h.is_empty() or not CityMap._is_city(h["collider"]): return Vector2.INF
+	var w := Vector2(h["position"].x, h["position"].z)
+	if (w - p).dot(out) > tol: return Vector2.INF            # something sticks out far in front of the footprint
+	return w
+
+# the real roof under (x, z) near the baked roof height h: its y, or INF (no flat roof there: a step, a dome, a hole)
+static func dressing_roof_at(x: float, z: float, h: float) -> float:
+	if Props.me == null or not is_instance_valid(Props.me.world): return h
+	var space := Props.me.world.get_world_3d().direct_space_state
+	if space == null: return h
+	var q := PhysicsRayQueryParameters3D.create(Vector3(x, h + 1.5, z), Vector3(x, h - 1.0, z)); q.collision_mask = Props.NOT_PROPS
+	var r := space.intersect_ray(q)
+	if r.is_empty() or not CityMap._is_city(r["collider"]) or (r["normal"] as Vector3).y < .9: return INF
+	if absf(r["position"].y - h) > .4: return INF
+	return r["position"].y
+
 # ---------------------------------------------------------------- text into the atlas
 static var _tw := {}         # tile name -> [ink width px, tile width px] (plain ints, survives a reload harmlessly)
 
@@ -121,8 +178,12 @@ class DevShots extends Node:
 		if hs.size() and main and main.has_method("_dev_clear"): await main._dev_clear(hs[0])
 		var cam := Camera3D.new(); cam.fov = 60.0; cam.far = 400.0
 		Props.me.world.add_child(cam)
+		var jobs := []
 		for i in range(1, parts.size()):
 			var v := parts[i].split(",")
+			if v[0].begins_with("@"): jobs.append_array(await _auto(v))
+			else: jobs.append(v)
+		for v in jobs:
 			if v.size() < 8: continue
 			var t := Vector3(float(v[5]), float(v[6]), float(v[7]))
 			var torii: Node3D = Props.me.torii
@@ -142,3 +203,33 @@ class DevShots extends Node:
 			get_tree().root.get_texture().get_image().save_png(path)
 			print("DRESSSHOT ", path, " ", Props.me.info().substr(0, 220))
 		get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
+	# @kind,hour,n,x,z,camdist,camh,lookh[,side]: shots of the n placements of a kind nearest (x, z), each with a
+	# different variant first, the camera camdist m out in front of it (and `side` m along the wall), camh m up
+	func _auto(v: PackedStringArray) -> Array:
+		var id := v[0].substr(1); var n := int(v[2]); var c := Vector2(float(v[3]), float(v[4]))
+		var torii: Node3D = Props.me.torii
+		var tw := 0.0
+		while tw < 8.0:
+			torii.global_position = Vector3(c.x, CityMap.terrain_y(c.x, c.y) + .2, c.y)
+			await get_tree().process_frame
+			tw += get_process_delta_time()
+			if tw > 1.5 and Props.me._todo.is_empty(): break
+		var k := Props.order.find(id)
+		var all := []
+		for key in Props.me._cells:
+			var C: Dictionary = Props.me._cells[key]
+			if k >= 0 and k < (C["plans"] as Array).size(): all.append_array(C["plans"][k])
+		all.sort_custom(func(a, b): return Vector2(a["at"].x, a["at"].z).distance_to(c) < Vector2(b["at"].x, b["at"].z).distance_to(c))
+		var pick := []; var seen := {}
+		for p in all:
+			if pick.size() < n and not seen.has(p.get("v", 0)): seen[p.get("v", 0)] = true; pick.append(p)
+		for p in all:
+			if pick.size() < n and not pick.has(p): pick.append(p)
+		var out := []
+		var sd := float(v[8]) if v.size() > 8 else 0.0
+		for p in pick:
+			var at: Vector3 = p["at"]; var yaw := float(p["yaw"])
+			var f := Vector3(sin(yaw), 0, cos(yaw)); var s := Vector3(cos(yaw), 0, -sin(yaw))
+			var cam := at + f * float(v[5]) + s * sd + Vector3(0, float(v[6]), 0); var t := at + Vector3(0, float(v[7]), 0)
+			out.append(PackedStringArray(["%s_%s_%d_v%d" % [id, v[1], out.size(), int(p.get("v", 0))], v[1], str(cam.x), str(cam.y), str(cam.z), str(t.x), str(t.y), str(t.z)]))
+		return out
