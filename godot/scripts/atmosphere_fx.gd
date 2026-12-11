@@ -53,10 +53,10 @@ void vertex() {
 	vec3 cp = INV_VIEW_MATRIX[3].xyz;
 	vec3 d = normalize(v);
 	vec3 side = normalize(cross(d, p - cp));
-	vec3 w = p + d * VERTEX.y * 0.95 + side * VERTEX.x * 0.07;
 	float dist = length(p - cp);
-	vis *= smoothstep(1.0, 2.6, dist) * (1.0 - smoothstep(10.0, 15.0, dist));
-	vcol = vec4(0.8, 0.86, 0.96, 0.5);
+	vec3 w = p + d * VERTEX.y * 0.7 + side * VERTEX.x * (0.02 + 0.005 * dist);
+	vis *= smoothstep(2.5, 4.5, dist) * (1.0 - smoothstep(11.0, 15.0, dist));
+	vcol = vec4(0.8, 0.86, 0.96, 0.4);
 	VERTEX = (VIEW_MATRIX * vec4(w, 1.0)).xyz;
 	NORMAL = vec3(0.0, 0.0, 1.0);
 }
@@ -266,7 +266,7 @@ func _process(dt: float) -> void:
 	var t: Node3D = A.torii
 	if t == null or not is_instance_valid(t): return
 	dt = minf(dt, .1)
-	var cam := get_viewport().get_camera_3d()
+	var cam := _cam()
 	if cam == null: return
 	var cp := cam.global_position
 	var tp := t.global_position
@@ -321,6 +321,12 @@ func _process(dt: float) -> void:
 		var sky := Color(.66, .72, .8).lerp(Color(.2, .24, .4), neon)
 		if S and S.env: sky = S.env.fog_light_color.lightened(.25)
 		_pmat.set_shader_parameter("sky", sky)
+
+# her camera (the 3D is drawn in main's SubViewport; Props is not inside it)
+func _cam() -> Camera3D:
+	var c = A.torii.get("cam") if A.torii else null
+	if c is Camera3D and is_instance_valid(c): return c
+	return A.torii.get_viewport().get_camera_3d() if A.torii and A.torii.is_inside_tree() else null
 
 # twice a second: the quality share, the ground under her, the emitters near her
 func _slow(tp: Vector3, cp: Vector3) -> void:
@@ -426,4 +432,4 @@ func info() -> String:
 	for id in fields:
 		if (fields[id]["mi"] as MultiMeshInstance3D).visible: on.append("%s:%d" % [id, (fields[id]["mi"] as MultiMeshInstance3D).multimesh.visible_instance_count])
 	if puddle.visible: on.append("puddle:%d" % _puddle_n)
-	return "FX " + (",".join(on) if not on.is_empty() else "-") + " steam_src %d moth_lamps %d" % [_steam_n, _moth_n]
+	return "FX " + (",".join(on) if not on.is_empty() else "-") + " steam_src %d moth_lamps %d cam %s" % [_steam_n, _moth_n, _cam() != null]

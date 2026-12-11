@@ -7,6 +7,7 @@
 extends RefCounted
 
 static func register() -> void:
+	if "--atmos=off" in OS.get_cmdline_user_args(): return          # dev: the city without the atmosphere (fps baseline)
 	Props.register("atmosphere_grate", {
 		"build": _grate_mesh, "place": grate_spots,
 		"decal": true, "dist": 70.0, "density": 1.0, "regions": ["downtown"]})

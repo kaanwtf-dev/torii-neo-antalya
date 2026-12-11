@@ -57,6 +57,7 @@ var _shelter_t := 0.0
 var _neon_extra: Array = []    # materials other builders asked to flicker
 var _flick := {}               # the one thing flickering now: {kind, ref, t, dur, base}
 var _flick_wait := 8.0
+var _rng := RandomNumberGenerator.new()   # its own dice: the game's global ones stay as they were
 
 static func raining() -> bool: return me != null and is_instance_valid(me) and me.rain > .35
 static func foggy() -> bool: return me != null and is_instance_valid(me) and me.fog > .4
@@ -67,13 +68,14 @@ static func neon(m: Material) -> void:
 
 func _ready() -> void:
 	me = self; name = "Atmosphere"
+	_rng.randomize()
 	process_priority = 50                        # after Ambient: the club-sign flicker dims what Ambient just set
 	torii = Props.me.torii if Props.me else null
 	world = Props.me.world if Props.me else null
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--weather="): _pin = a.substr(10)
 		elif a == "--atmosinfo": _info = true
-	_left = randf_range(240.0, 420.0)            # a calm start: the normal city first
+	_left = _rng.randf_range(240.0, 420.0)            # a calm start: the normal city first
 	if _pin != "": _set_wx(_pin, true)
 	fx = FX.new(); fx.name = "AtmosphereFx"; add_child(fx)
 	snd = SND.new(); snd.name = "AtmosphereSound"; add_child(snd)
@@ -91,9 +93,9 @@ func _set_wx(s: String, snap := false) -> void:
 	else: state = s if s in ["clear", "rain", "fog"] else "clear"
 	since = 0.0; _said.clear()
 	match state:
-		"rain": _left = randf_range(150.0, 330.0)
-		"fog": _left = randf_range(180.0, 360.0)
-		_: _left = randf_range(420.0, 900.0)
+		"rain": _left = _rng.randf_range(150.0, 330.0)
+		"fog": _left = _rng.randf_range(180.0, 360.0)
+		_: _left = _rng.randf_range(420.0, 900.0)
 	if snap:
 		rain = 1.0 if state == "rain" else 0.0; cloud = 1.0 if state == "rain" else (.35 if state == "fog" else 0.0)
 		fog = 1.0 if state == "fog" else (.15 if state == "rain" else 0.0); wet = 1.0 if state == "rain" else 0.0
@@ -104,12 +106,12 @@ func _next() -> void:
 	if state != "clear": _set_wx("clear"); _roll_stars(); return
 	var h := SkyCycle.me.hour if SkyCycle.me else 12.0
 	var nightish := h < 7.5 or h > 20.0
-	var r := randf()
+	var r := _rng.randf()
 	if r < .34: _set_wx("rain")
 	elif r < .34 + (.4 if nightish else .26): _set_wx("fog")
 	else: _set_wx("clear"); _roll_stars()
 
-func _roll_stars() -> void: stars = randf() < .3
+func _roll_stars() -> void: stars = _rng.randf() < .3
 
 # the intro, the title, the dawn mission: always clear, at once
 func _held() -> bool:
@@ -129,7 +131,7 @@ func _process(dt: float) -> void:
 	if held:
 		if not _held_was: _set_wx("clear", true); stars = false
 		rain = 0.0; fog = 0.0; cloud = 0.0; wet = 0.0; star_k = 0.0
-		_left = maxf(_left, randf_range(240.0, 420.0))
+		_left = maxf(_left, _rng.randf_range(240.0, 420.0))
 	elif not (Overlay.any() or Cutscene.busy()):
 		since += dt
 		if _pin == "":
@@ -196,7 +198,7 @@ func _flicker(dt: float, night: bool) -> void:
 	if not night: return
 	_flick_wait -= dt
 	if _flick_wait > 0.0: return
-	_flick_wait = randf_range(5.0, 13.0)
+	_flick_wait = _rng.randf_range(5.0, 13.0)
 	var pool := []
 	if Ambient.me and is_instance_valid(Ambient.me):
 		for i in Ambient.me._signs.size():
@@ -207,12 +209,12 @@ func _flicker(dt: float, night: bool) -> void:
 		if m is BaseMaterial3D and (m as BaseMaterial3D).has_meta("night"): pool.append(["kit", m])
 	for m in _neon_extra:
 		if is_instance_valid(m): pool.append(["extra", m])
-	if SkyCycle.me and not SkyCycle.me._win_mats.is_empty() and randf() < .25: pool.append(["win", SkyCycle.me._win_mats.pick_random()])
+	if SkyCycle.me and not SkyCycle.me._win_mats.is_empty() and _rng.randf() < .25: pool.append(["win", SkyCycle.me._win_mats[_rng.randi() % SkyCycle.me._win_mats.size()]])
 	if pool.is_empty(): return
-	var p: Array = pool.pick_random()
+	var p: Array = pool[_rng.randi() % pool.size()]
 	var m: BaseMaterial3D = p[1]
 	var base := m.emission_energy_multiplier if m.emission_enabled else m.albedo_color.a
-	_flick = {"kind": p[0], "ref": m, "t": 0.0, "dur": randf_range(.5, 1.4), "base": base, "seed": randf() * 100.0}
+	_flick = {"kind": p[0], "ref": m, "t": 0.0, "dur": _rng.randf_range(.5, 1.4), "base": base, "seed": _rng.randf() * 100.0}
 
 func _apply_flick(f: float) -> void:
 	var m = _flick.get("ref")

@@ -4,7 +4,7 @@
 # and each plays on its own looping player on the SFX bus (so her SFX volume slider covers them). Twice a second the
 # mix follows where she is: waves + gulls at the beach, birds in the parks (by day), a soft traffic hum downtown,
 # café chatter near the çay gardens / cafés / lokantas (40_shops' shopfronts), the bazaar and Old Soul's terrace,
-# rain when it rains, a breeze by the sea and in the gusts. Silent on the intro / title / in cutscenes.
+# rain when it rains, a breeze by the sea and in the gusts. Silent on the intro / title / (and low in menus / cutscenes).
 extends Node
 
 const SR := 22050
@@ -68,7 +68,7 @@ func _process(dt: float) -> void:
 func _aim() -> void:
 	var t: Node3D = A.torii
 	for k in _w: _w[k] = 0.0
-	if t == null or not is_instance_valid(t) or Audio.me == null or Audio.me.mode != "world" or A._held() or Cutscene.busy(): return
+	if t == null or not is_instance_valid(t) or Audio.me == null or Audio.me.mode != "world" or A._held(): return
 	var x := t.global_position.x; var z := t.global_position.z
 	var neon := SkyCycle.me.neon if SkyCycle.me else 0.0
 	var rain: float = A.rain
@@ -89,7 +89,7 @@ func _aim() -> void:
 	_w["chatter"] = cafe * (1.0 - .5 * rain) * (1.0 - .55 * maxf(0.0, neon - .5) * 2.0)
 	_w["rain"] = rain
 	_w["wind"] = clampf(float(A.gust) * (beach * .8 + float(A.fog) * .4 + rain * .3), 0.0, 1.0)
-	if Overlay.any():
+	if Overlay.any() or Cutscene.busy():
 		for k in _w: _w[k] *= .35
 
 func _cafes_near(x: float, z: float) -> Array:
@@ -110,7 +110,7 @@ func _cafes_near(x: float, z: float) -> Array:
 
 func info() -> String:
 	var s := []
-	for k in _v: if _v[k] > .02: s.append("%s %.2f" % [k, _v[k]])
+	for k in _v: if _v[k] > .02 or _w[k] > .02: s.append("%s %.2f>%.2f" % [k, _v[k], _w[k]])
 	return "SND " + (", ".join(s) if not s.is_empty() else "-") + (" (rendering)" if _task >= 0 else "")
 
 # ------------------------------------------------------------------ the synth (worker thread)
