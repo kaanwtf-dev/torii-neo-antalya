@@ -8,8 +8,8 @@ extends Node3D
 
 const HUB := preload("res://scripts/life/life_hub.gd")
 const LOOK := preload("res://scripts/life/life_look.gd")
-const BUILD_R := 50.0
-const FREE_R := 70.0
+const BUILD_R := 40.0
+const FREE_R := 58.0
 
 var role := "cayci"
 var seed := 1
@@ -42,7 +42,7 @@ func _process(dt: float) -> void:
 			_state = 1; HUB.later(_build)
 		elif _state == 2 and d > FREE_R:
 			_unbuild()
-	if _state != 2 or d > 45.0: return
+	if _state != 2 or d > 40.0: return
 	_animate(dt, d, h)
 	_talk_cd -= dt
 	if _talk_cd <= 0.0 and d < 6.5:
@@ -149,11 +149,11 @@ func _animate(dt: float, d: float, h) -> void:
 				if fmod(_t + seed, 9.0) < 1.2: P.arm(1, -1.9, 0, -.3); P.elbow(1, -.3)   # waving the customers over
 			"tray":
 				n._idle()
-				P.arm(-1, -.12, 0, .12); P.elbow(-1, -.25)
+				P.arm(-1, -.1, 0, .32); P.elbow(-1, -.2)
 				if fmod(_t + seed, 11.0) < 1.0: P.arm(1, -.5, 0, 0); P.elbow(1, -1.4)
 			"balloons":
 				n._idle()
-				P.arm(1, -1.15, 0, -.15); P.elbow(1, -.9)
+				P.arm(1, -1.5, 0, -.25); P.elbow(1, -.5)
 			"saz":
 				n._sit()
 				P.arm(1, -.85, 0, -.55); P.elbow(1, -1.35)                     # fretting hand up the neck

@@ -132,7 +132,7 @@ static func _scatter(rect: Rect2, n: int, salt: String, surfs: Array) -> Array:
 static func _pigeon_spots(rect: Rect2, _rng, _cell) -> Array:
 	var out := []
 	for s in CityMap.corner_slots(rect, 3.2):
-		if _roll(s["pos"], "life_pg") < .16: out.append(Props.at(s["pos"], 0.0, 0))
+		if _roll(s["pos"], "life_pg") < .11: out.append(Props.at(s["pos"], 0.0, 0))
 	for p in _scatter(rect, 3, "life_pp", [CityMap.PARK, CityMap.PLAZA]):
 		if _roll(p, "life_pq") < .45: out.append(Props.at(p, 0.0, 0))
 	for p in _scatter(rect, 2, "life_pb", [CityMap.APRON]):

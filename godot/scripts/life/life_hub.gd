@@ -37,7 +37,6 @@ static func get_hub() -> Node:
 	return h
 
 func _ready() -> void:
-	if OS.get_environment("LIFEDBG") != "": get_tree().create_timer(4.0).timeout.connect(_dbg_dump)
 	torii = Props.me.torii if Props.me else null
 	for i in 4:
 		var p := AudioStreamPlayer3D.new(); p.bus = "SFX"
@@ -186,9 +185,4 @@ static func paired(kind: String, cell: Vector2i) -> Array:
 		out.append(a)
 	return out
 
-func _dbg_dump() -> void:
-	print("LIFEPOS dump ", get_tree().root.find_children("*", "", true, false).size())
-	for n in get_tree().root.find_children("*", "", true, false):
-		if n.has_meta("kit_prop") and str(n.get_meta("kit_prop")).begins_with("life_"):
-			var p: Vector3 = n.global_position
-			print("LIFEPOS %s %s %.1f %.1f" % [n.get_meta("kit_prop"), n.get("role") if n.get("role") != null else "", p.x, p.z])
+
