@@ -73,6 +73,7 @@ const KINDS := [
 	"52_midtown_trees",
 	"60_life_animals",
 	"60_life_people",
+	"62_bustle",
 	"70_atmosphere",
 	"zz_kit_demo",
 ]

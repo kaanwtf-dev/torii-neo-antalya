@@ -443,7 +443,11 @@
   "kus": [["Cik cik!", "Tweet tweet!", 1]],
   "kopek": [["Hav hav!", "Woof woof!", 1]],
   "cicekci": [["Çiçek! Taze çiçek!", "Flowers! Fresh flowers!", 1], ["Güller çok güzel!", "The roses are very pretty!", 1], ["Bir gül al, abla!", "Take a rose, sister!", 3]],
-  "balonci": [["Balon! Balon var!", "Balloons! I've got balloons!", 1], ["Kırmızı balon, mavi balon!", "Red balloon, blue balloon!", 1]]
+  "balonci": [["Balon! Balon var!", "Balloons! I've got balloons!", 1], ["Kırmızı balon, mavi balon!", "Red balloon, blue balloon!", 1]],
+  "kafe": [["Bir çay daha, lütfen!", "One more tea, please!", 1], ["Kahve çok güzel.", "The coffee is very good.", 1], ["Hesap, lütfen!", "The bill, please!", 2], ["Afiyet olsun!", "Enjoy your meal!", 1], ["Bu akşam ne yapıyorsun?", "What are you doing tonight?", 4]],
+  "bisikletci": [["Dikkat! Bisiklet!", "Watch out! Bike!", 1], ["Pardon!", "Sorry!", 1], ["Kolay gelsin!", "Take it easy! (have an easy day)", 1]],
+  "yuruyen": [["Merhaba!", "Hello!", 1], ["İyi günler!", "Have a nice day!", 1], ["Ne güzel bir gün!", "What a lovely day!", 1]],
+  "kopekci": [["Köpeğim çok tatlı, değil mi?", "My dog is very sweet, isn't it?", 2], ["Gel oğlum, gel!", "Come on, boy, come!", 3], ["Hadi, eve gidelim!", "Come on, let's go home!", 6]]
  },
  "graffiti": ["ozgurluk", "umut", "hayat", "gulumse", "buradayim", "gece_bizim"],
  "book_fixes": {"kapı": "door (in tavla: a made point)", "kırık": "broken (in tavla: a hit checker)"}
