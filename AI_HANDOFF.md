@@ -125,6 +125,11 @@ Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on to
 - Never put Torii's real photo (`assets/screenshots/torii face.jpg`) in git — it's ignored on purpose.
 
 ## Log
+- 2026-12-10 Claude: **ALPHA 8.3 · CANLI ŞEHİR shipped.** build/8.3 fast-forwarded onto main (0da632d) and pushed; update pack
+  published as GitHub release v8.3 (torii-8.3.pck, 27 MB, through the in-game updater, no new app needed). Kaan played it:
+  "looks not bad"; next he wants SOUL: better animations (her bike riding pose), character models and textures, more atmosphere
+  and art like his reference screenshots in assets/screenshots/. Open from the 8.3 tour: sea-spray / dust-mote squares, yellow
+  wedge 15 m ahead facing north (older), floating UNIT 15/16 marker near Old Soul, one bike hitch when a dolmuş hits her.
 - 2026-12-10 Claude (8.3 city tour, `build/8.3`): walked HOME, downtown, Safeway lot, Old Soul / ÇAY BAHÇESİ row, park,
   beach, Tower Bridge, hill, Yeşiltepe, airfield, Trader Joe's, day + night, rain + fog. Fixes: a phone box stood 5 m in
   front of her parked bike (the bike faces south): `CityMap` keep_rect "bike" lane (-21.5..-18.5, -11..-4) to the road;
