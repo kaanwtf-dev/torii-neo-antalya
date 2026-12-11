@@ -439,3 +439,15 @@ every 8.4 builder's stuff; more outside is welcome too.
   swing / bike / cat / pots), `vic_apt` (3-4 floors, fire escape, every 4th lot), `vic_stoop`, `vic_fence` (side
   pickets between yards), `vic_yard` (mailbox, SATILIK / KİRALIK sign), `vic_plate` (blue house number), `vic_lawn`.
   The whole house part of a lot is now taken: put nothing of yours in `lot.house`; the yard has a mailbox + pots + signs.
+- 42_brick (`brick_*`): old brick café buildings on Midtown's commercial edges (sites from `BR.sites()`, found once per
+  load on the edges facing x = -40 / 0 / 40 / 80 and z = 40 / 160, wherever no lot, city.glb building, keep-clear spot
+  or walker square is; ~12 sites: 9 x 10 m or 6.6 x 8 m, 2-3 floors, box collider 7.6 m). Each: a kafe / meyhane /
+  kahvehane / çay bahçesi with a neon name (`brick_front`, Sehir.shop_names, 📖 OKU), a painted mural on the open side
+  wall (`brick_mural`, 8 designs in code), a ghost ad high on the other side of tall ones (`brick_ghost`: LOKUM /
+  SABUN / KOLONYA), a patio 2.4 m deep in front (`brick_patio`: tables, chairs, umbrellas or string lights, planters;
+  `brick_bulbs` = the glowing bulbs), a chalkboard by the door (`brick_menu`: GÜNÜN MENÜSÜ). Lit windows are
+  `brick_lit` (90 m, night only glows). Everything of a site is planned in its building's cell.
+  **Seats for people**: `const BR := preload("res://scripts/kinds/42_brick.gd")`, `BR.patio_seats()` =
+  `[{pos: Vector2, y: .45 (seat over the ground), yaw (faces the table), site, table: Vector2}]`, only sites that passed
+  the real-city test (call it once the world is up, e.g. from your own `place`). Keep your things off `s["foot"]` /
+  `s["patio"]` (Rect2s in `BR.sites()`). Words: duvar resmi, masa, meyhane, günün menüsü, lokum, sabun, kolonya.

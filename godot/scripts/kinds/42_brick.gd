@@ -18,14 +18,17 @@ extends RefCounted
 
 const D := preload("res://scripts/kinds/40_dressing.gd")
 
-const BW := 9.0             # front width
-const BD := 10.0            # depth
+# two sizes: 0 = 9 m front x 10 m deep (3 patio tables), 1 = 6.6 x 8 (2 tables) to fit round mission spots
+const SW := [9.0, 6.6]      # front width
+const SDP := [10.0, 8.0]    # depth
+const SDOOR := [3.2, 2.0]   # the door's local x
+const STABLES := [[-3.3, -1.15, 1.0], [-2.2, 0.0]]
+const SSHOP := [[[-2.85, 2.7], [.15, 2.7]], [[-1.15, 3.5]]]     # shop windows [x, width]
+const SUP := [[-2.8, 0.0, 2.8], [-2.1, 0.0, 2.1]]               # upper windows
 const SET := 4.5            # front wall this far in from the kerb (the patio is the 2.4 m in front of it)
 const PD := 2.4             # patio depth
 const GF := 4.0             # the ground floor's top
 const FH := 3.0             # an upper floor
-const DOOR := 3.2           # the door's local x
-const TABLES := [-3.3, -1.15, 1.0]
 const CHAIR := .62
 const TZ := 1.0             # tables this far out from the wall
 # brick tint, cornice / trim, shopfront frame
@@ -45,8 +48,18 @@ static var _names: Array = []
 static func register() -> void:
 	_sites = []; _done = false; _ok = {}; _names = []
 	var R := ["downtown"]
-	Props.register("brick_bldg", {"build": _bldg_meshes, "place": _bldg_spots, "r": 5.0, "free": false, "overlap": false,
-		"clear": false, "dist": 150.0, "density": [1.0, 1.0, 1.0], "regions": R, "collider": {"box": Vector3(BW, 7.6, BD)}})
+	Props.register("brick_bldg", {"build": func(): return _bldg_meshes(0), "place": func(r, g, c): return _bldg_spots(r, g, c, 0),
+		"r": 5.0, "free": false, "overlap": false, "clear": false, "dist": 150.0, "density": [1.0, 1.0, 1.0], "regions": R,
+		"collider": {"box": Vector3(SW[0], 7.6, SDP[0])}})
+	Props.register("brick_bldg_s", {"build": func(): return _bldg_meshes(1), "place": func(r, g, c): return _bldg_spots(r, g, c, 1),
+		"r": 4.0, "free": false, "overlap": false, "clear": false, "dist": 150.0, "density": [1.0, 1.0, 1.0], "regions": R,
+		"collider": {"box": Vector3(SW[1], 7.6, SDP[1])}})
+	# what glows at night (shop windows, lit windows, bulbs) is split off into kinds drawn within 90 m: it then joins the
+	# night surface the shops of 40_ already have in those cells instead of adding a draw call per cell at 150 m
+	Props.register("brick_lit", {"build": _lit_meshes, "place": _lit_spots, "r": .3, "free": false, "overlap": false,
+		"clear": false, "dist": 90.0, "density": [1.0, 1.0, 1.0], "regions": R})
+	Props.register("brick_bulbs", {"build": _bulb_meshes, "place": _bulb_spots, "r": .3, "free": false, "overlap": false,
+		"clear": false, "dist": 90.0, "density": [1.0, 1.0, 1.0], "regions": R})
 	Props.register("brick_patio", {"build": _patio_meshes, "place": _patio_spots, "r": 3.0, "free": false, "clear": false,
 		"free_h": 2.6, "dist": 150.0, "density": [1.0, 1.0, 1.0], "regions": R})
 	Props.register("brick_mural", {"build": _mural_meshes, "place": _mural_spots, "r": .3, "free": false, "overlap": false,
@@ -54,7 +67,7 @@ static func register() -> void:
 	Props.register("brick_ghost", {"build": _ghost_meshes, "place": _ghost_spots, "r": .3, "free": false, "overlap": false,
 		"clear": false, "dist": 150.0, "density": [1.0, 1.0, 1.0], "regions": R})
 	Props.register("brick_front", {"build": _front_meshes, "place": _front_spots, "r": .3, "free": false, "overlap": false,
-		"clear": false, "dist": 150.0, "density": [1.0, 1.0, 1.0], "regions": R})
+		"clear": false, "dist": 90.0, "density": [1.0, 1.0, 1.0], "regions": R})
 	Props.register("brick_menu", {"build": _menu_mesh, "place": _menu_spots, "r": .3, "free": false, "overlap": false,
 		"clear": false, "dist": 50.0, "density": [1.0, 1.0, 1.0], "regions": R})
 
@@ -82,17 +95,18 @@ static func sites() -> Array:
 			if not CityMap.is_road(st.x, st.y): continue
 			var al_dir := Vector2(-o.y, o.x)
 			var got := 0
-			for al: float in [-7.0, 7.0, 0.0]:
+			for cand: Vector2 in [Vector2(-7, 0), Vector2(7, 0), Vector2(0, 0), Vector2(-8, 1), Vector2(8, 1), Vector2(-3, 1), Vector2(3, 1)]:
+				var al := cand.x; var sz := int(cand.y)
 				if al == 0.0 and got > 0: continue
 				var front := kerb - o * SET + al_dir * al
-				var ctr := front - o * BD * .5
-				var foot := _foot(ctr, o, BW, BD)
-				var patio := _foot(front + o * PD * .5, o, BW, PD)
+				var ctr: Vector2 = front - o * float(SDP[sz]) * .5
+				var foot := _foot(ctr, o, float(SW[sz]), float(SDP[sz]))
+				var patio := _foot(front + o * PD * .5, o, float(SW[sz]), PD)
 				if not _fits(r, foot, patio, taken): continue
 				taken.append(foot.merge(patio)); got += 1
 				var yaw := CityMap.yaw_of(o)
 				var k := CityMap.roll(ctr.x, ctr.y, "brick_kind")
-				_sites.append({"id": _sites.size(), "c": ctr, "front": front, "out": o, "yaw": yaw, "right": _right(yaw),
+				_sites.append({"id": _sites.size(), "sz": sz, "c": ctr, "front": front, "out": o, "yaw": yaw, "right": _right(yaw),
 					"foot": foot, "patio": patio, "shop": int(k * SHOPS.size()) % SHOPS.size(),
 					"name": int(CityMap.roll(ctr.x, ctr.y, "brick_name") * 2.0) % 2,
 					"col": int(CityMap.roll(ctr.y, ctr.x, "brick_col") * COLS.size()) % COLS.size(),
@@ -103,14 +117,14 @@ static func sites() -> Array:
 		for sg in [-1.0, 1.0]:
 			var n := 0
 			for d in [1.5, 3.5, 5.5]:
-				var p: Vector2 = (s["c"] as Vector2) + (s["right"] as Vector2) * sg * (BW * .5 + d)
+				var p: Vector2 = (s["c"] as Vector2) + (s["right"] as Vector2) * sg * (SW[s["sz"]] * .5 + d)
 				if _open(p, taken): n += 1
 			sc.append(n)
 		var ms := 1.0 if sc[1] >= sc[0] else -1.0
 		s["mural"] = ms if maxi(sc[0], sc[1]) >= 2 else 0.0
 		s["ghost"] = -ms if s["tall"] and mini(sc[0], sc[1]) >= 2 else 0.0
 		s["seats"] = []
-		for tx: float in TABLES:
+		for tx: float in STABLES[s["sz"]]:
 			for sg in [-1.0, 1.0]:
 				(s["seats"] as Array).append({"pos": _w(s, tx + sg * CHAIR, TZ), "y": .45, "site": s["id"],
 					"yaw": CityMap.yaw_of((s["right"] as Vector2) * -sg), "table": _w(s, tx, TZ)})
@@ -146,13 +160,15 @@ static func site_ok(s: Dictionary) -> bool:
 	var id: int = s["id"]
 	if not _ok.has(id):
 		var c: Vector2 = s["c"]
-		var ok := CityMap.is_free(c.x, c.y, BW * .5 - .4, 4.0)
-		for lx in [-3.0, 0.0, 3.0]:
+		var hw: float = SW[s["sz"]] * .5
+		var ok := CityMap.is_free(c.x, c.y, hw - .4, 4.0)
+		for lx in [-hw + 1.5, 0.0, hw - 1.5]:
 			var p := _w(s, lx, PD * .5)
 			ok = ok and CityMap.is_free(p.x, p.y, 1.1, 2.2)
 		_ok[id] = ok
 	return _ok[id]
 
+# every piece of a site is planned in its building's cell: one cell (one baked mesh) per site, fewer draw calls
 static func _in(rect: Rect2, p: Vector2) -> bool: return rect.has_point(p)
 
 static func patio_seats() -> Array:
@@ -162,10 +178,10 @@ static func patio_seats() -> Array:
 	return out
 
 # ================================================================ spots
-static func _bldg_spots(rect: Rect2, _rng: RandomNumberGenerator, _cell: Vector2i) -> Array:
+static func _bldg_spots(rect: Rect2, _rng: RandomNumberGenerator, _cell: Vector2i, sz: int) -> Array:
 	var out := []
 	for s in sites():
-		if _in(rect, s["c"]) and site_ok(s):
+		if s["sz"] == sz and _in(rect, s["c"]) and site_ok(s):
 			out.append(Props.at(s["c"], s["yaw"], int(s["col"]) * 2 + (1 if s["tall"] else 0)))
 	return out
 
@@ -173,10 +189,25 @@ static func _patio_spots(rect: Rect2, _rng: RandomNumberGenerator, _cell: Vector
 	var out := []
 	for s in sites():
 		var p := _w(s, 0.0, PD * .5)
-		if _in(rect, p) and site_ok(s):
-			var a := Props.at(p, s["yaw"], s["shop"])
+		if _in(rect, s["c"]) and site_ok(s):
+			var a := Props.at(p, s["yaw"], int(s["shop"]) * 2 + int(s["sz"]))
 			a["read"] = ["masa", "", "meet"]
 			out.append(a)
+	return out
+
+static func _lit_spots(rect: Rect2, _rng: RandomNumberGenerator, _cell: Vector2i) -> Array:
+	var out := []
+	for s in sites():
+		if _in(rect, s["c"]) and site_ok(s):
+			out.append(Props.at(s["c"], s["yaw"], int(s["sz"]) * 6 + int(s["col"]) * 2 + (1 if s["tall"] else 0)))
+	return out
+
+static func _bulb_spots(rect: Rect2, _rng: RandomNumberGenerator, _cell: Vector2i) -> Array:
+	var out := []
+	for s in sites():
+		var k: int = s["shop"]
+		if (k == 1 or k == 2) and _in(rect, s["c"]) and site_ok(s):
+			out.append(Props.at(_w(s, 0.0, PD * .5), s["yaw"], (k - 1) * 2 + int(s["sz"])))
 	return out
 
 static func _mural_spots(rect: Rect2, _rng: RandomNumberGenerator, _cell: Vector2i) -> Array:
@@ -184,8 +215,8 @@ static func _mural_spots(rect: Rect2, _rng: RandomNumberGenerator, _cell: Vector
 	for s in sites():
 		var sg: float = s["mural"]
 		if sg == 0.0: continue
-		var p: Vector2 = (s["c"] as Vector2) + (s["right"] as Vector2) * sg * (BW * .5 + .03)
-		if _in(rect, p) and site_ok(s):
+		var p: Vector2 = (s["c"] as Vector2) + (s["right"] as Vector2) * sg * (SW[s["sz"]] * .5 + .03)
+		if _in(rect, s["c"]) and site_ok(s):
 			var v: int = int(s["id"]) % 8
 			var a := Props.at(p, CityMap.yaw_of((s["right"] as Vector2) * sg), v * 2 + (1 if s["tall"] else 0))
 			a["read"] = [MURAL_WORD[v], "", "meet"]
@@ -197,10 +228,10 @@ static func _ghost_spots(rect: Rect2, _rng: RandomNumberGenerator, _cell: Vector
 	for s in sites():
 		var sg: float = s["ghost"]
 		if sg == 0.0: continue
-		var p: Vector2 = (s["c"] as Vector2) + (s["right"] as Vector2) * sg * (BW * .5 + .03)
-		if _in(rect, p) and site_ok(s):
+		var p: Vector2 = (s["c"] as Vector2) + (s["right"] as Vector2) * sg * (SW[s["sz"]] * .5 + .03)
+		if _in(rect, s["c"]) and site_ok(s):
 			var g: int = int(s["id"]) % GHOSTS.size()
-			var a := Props.at(p, CityMap.yaw_of((s["right"] as Vector2) * sg), g)
+			var a := Props.at(p, CityMap.yaw_of((s["right"] as Vector2) * sg), g * 2 + int(s["sz"]))
 			a["read"] = [GHOSTS[g][0], Sehir.sign(GHOSTS[g][0])]
 			out.append(a)
 	return out
@@ -210,9 +241,9 @@ static func _front_spots(rect: Rect2, _rng: RandomNumberGenerator, _cell: Vector
 	var names := _shop_names()
 	for s in sites():
 		var p := _w(s, 0.0, .04)
-		if _in(rect, p) and site_ok(s):
+		if _in(rect, s["c"]) and site_ok(s):
 			var v: int = int(s["shop"]) * 2 + int(s["name"])
-			var a := Props.at(p, s["yaw"], v)
+			var a := Props.at(p, s["yaw"], v * 2 + int(s["sz"]))
 			a["read"] = [SHOPS[s["shop"]], names[v]]
 			out.append(a)
 	return out
@@ -220,8 +251,8 @@ static func _front_spots(rect: Rect2, _rng: RandomNumberGenerator, _cell: Vector
 static func _menu_spots(rect: Rect2, _rng: RandomNumberGenerator, _cell: Vector2i) -> Array:
 	var out := []
 	for s in sites():
-		var p := _w(s, DOOR + 1.05, .45)
-		if _in(rect, p) and site_ok(s):
+		var p := _w(s, SDOOR[s["sz"]] + 1.05, .45)
+		if _in(rect, s["c"]) and site_ok(s):
 			var a := Props.at(p, float(s["yaw"]) - .25, s["shop"])
 			a["read"] = ["gunun_menusu", Sehir.sign("gunun_menusu")]
 			out.append(a)
@@ -400,14 +431,40 @@ static func _win(m: Kit.Mesher, c: Vector3, w: float, h: float, lit: bool, trim:
 	m.box(Vector3(c.x, c.y + h * .5 + .1, c.z + .03), Vector3(w + .24, .2, .1), trim)      # stone lintel
 	m.box(Vector3(c.x, c.y - h * .5 - .05, c.z + .05), Vector3(w + .16, .1, .14), trim)    # sill
 
-static func _bldg_meshes() -> Array:
+static func _bldg_meshes(sz: int) -> Array:
 	_tiles()
 	var out := []
 	for ci in COLS.size():
-		for tall in [false, true]: out.append(_bldg(ci, tall))
+		for tall in [false, true]: out.append(_split(_bldg(ci, tall, sz), false))
 	return out
 
-static func _bldg(ci: int, tall: bool) -> ArrayMesh:
+static func _lit_meshes() -> Array:
+	_tiles()
+	var out := []
+	for sz in 2:
+		for ci in COLS.size():
+			for tall in [false, true]: out.append(_split(_bldg(ci, tall, sz), true))
+	return out
+
+static func _bulb_meshes() -> Array:
+	_tiles()
+	var out := []
+	for k in [1, 2]:
+		for sz in 2: out.append(_split(_patio(k, sz), true))
+	return out
+
+# the solid part of a mesh, or its night (glowing) part
+static func _split(mesh: ArrayMesh, night: bool) -> ArrayMesh:
+	var nm := Kit.mat("night"); var out := ArrayMesh.new()
+	for i in mesh.get_surface_count():
+		var mt := mesh.surface_get_material(i)
+		if (mt == nm) != night: continue
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, mesh.surface_get_arrays(i))
+		out.surface_set_material(out.get_surface_count() - 1, mt)
+	return out
+
+static func _bldg(ci: int, tall: bool, sz: int) -> ArrayMesh:
+	var BW: float = SW[sz]; var BD: float = SDP[sz]; var DOOR: float = SDOOR[sz]
 	var C: Array = COLS[ci]
 	var tint := Color(C[0]); var trim := Color(C[1]); var frame := Color(C[2])
 	var m := Kit.mesher()
@@ -421,14 +478,14 @@ static func _bldg(ci: int, tall: bool) -> ArrayMesh:
 	m.box(Vector3(0, top - .05, 0), Vector3(BW - .02, .1, BD - .02), {"top": Color("a8a296"), "side": null})
 	m.box(Vector3(0, top + .25, 0), Vector3(BW + .3, .5, BD + .3), {"side": trim, "top": Color("bdb6a8")})    # cornice
 	m.box(Vector3(0, GF - .1, hz + .08), Vector3(BW + .1, .2, .16), trim)                                     # floor band
-	m.box(Vector3(-1.8, top + .9, -1.5), Vector3(1.4, .8, 1.2), Color("c8ccd0"))                             # rooftop box
-	m.box(Vector3(2.2, top + .5, 2.0), Vector3(.5, .5, .5), Color("b8bcc0"))
+	m.box(Vector3(-1.5, top + .9, -1.5), Vector3(1.4, .8, 1.2), Color("c8ccd0"))                             # rooftop box
+	m.box(Vector3(1.8, top + .5, 2.0), Vector3(.5, .5, .5), Color("b8bcc0"))
 	# the shopfront: frame, two big windows, a glass door, the band the neon sign sits on
 	var fz := hz + .02
 	m.board(Vector3(0, 1.45, fz), BW - .4, 2.9, frame)
 	var was := m.layer
 	m.layer = "night"
-	for x in [-2.85, .15]: m.board(Vector3(x, 1.6, fz + .01), 2.7, 2.1, "brick_shop")
+	for W: Array in SSHOP[sz]: m.board(Vector3(W[0], 1.6, fz + .01), W[1], 2.1, "brick_shop")
 	m.board(Vector3(DOOR, 1.15, fz + .01), .95, 2.3, "brick_winl")
 	m.layer = was
 	m.box(Vector3(0, .2, fz + .05), Vector3(BW - .4, .4, .08), frame.darkened(.15))                          # kick plate
@@ -437,10 +494,10 @@ static func _bldg(ci: int, tall: bool) -> ArrayMesh:
 	for f in floors:
 		var y := GF + f * FH + 1.5
 		for k in 3:
-			var x: float = [-2.8, 0.0, 2.8][k]
-			_win(m, Vector3(x, y, hz + .02), 1.0, 1.6, (f + k + ci) % 3 == 1, trim)
+			var x: float = SUP[sz][k]; var ww := 1.0 if sz == 0 else .9
+			_win(m, Vector3(x, y, hz + .02), ww, 1.6, (f + k + ci) % 3 == 1, trim)
 			m.move(Vector3.ZERO, PI)
-			_win(m, Vector3(x, y, hz + .02), 1.0, 1.6, (f + k + ci) % 4 == 2, trim)
+			_win(m, Vector3(x, y, hz + .02), ww, 1.6, (f + k + ci) % 4 == 2, trim)
 			m.reset()
 	return m.commit()
 
@@ -451,13 +508,15 @@ static func _front_meshes() -> Array:
 	for v in names.size():
 		var k: int = v / 2
 		var tn := D.dressing_text("brick_neon%d" % v, names[v], Color(NEON[k][0]), Color(NEON[k][1]), 16, Color(0, 0, 0, 0), Color(NEON[k][1]))
-		var h := .66
-		var w := minf(D.dressing_aspect(tn) * h, BW - .6)
-		var m := Kit.mesher()
-		m.box(Vector3(0, 3.35, -.01), Vector3(w + .16, h + .16, .06), Color("4a4e58"))
-		m.layer = "night"
-		m.board(Vector3(0, 3.35, .03), w, h, tn)
-		out.append(m.commit())
+		for sz in 2:
+			var h := .66
+			var w := D.dressing_aspect(tn) * h
+			if w > SW[sz] - .6: h *= (SW[sz] - .6) / w; w = SW[sz] - .6
+			var m := Kit.mesher()
+			m.box(Vector3(0, 3.35, -.01), Vector3(w + .16, h + .16, .06), Color("4a4e58"))
+			m.layer = "night"
+			m.board(Vector3(0, 3.35, .03), w, h, tn)
+			out.append(m.commit())
 	return out
 
 static func _mural_meshes() -> Array:
@@ -477,11 +536,13 @@ static func _ghost_meshes() -> Array:
 	for G in GHOSTS:
 		var bg := Color(G[1]); var fg := Color(G[2]).lerp(bg, .3)
 		var tn := D.dressing_text("brick_ghost_" + str(G[0]), Sehir.sign(str(G[0])), bg, fg, 16, Color(0, 0, 0, 0), fg.lerp(bg, .4))
-		var h := 1.6
-		var w := minf(D.dressing_aspect(tn) * h, BD - 2.0)
-		var m := Kit.mesher(); m.shade = false
-		m.board(Vector3(0, GF + FH + 1.75, 0), w, h, tn)       # high on a tall (3 floor) wall, over any neighbour
-		out.append(m.commit())
+		for sz in 2:
+			var h := 1.6
+			var w := D.dressing_aspect(tn) * h
+			if w > SDP[sz] - 1.6: h *= (SDP[sz] - 1.6) / w; w = SDP[sz] - 1.6
+			var m := Kit.mesher(); m.shade = false
+			m.board(Vector3(0, GF + FH + 1.75, 0), w, h, tn)       # high on a tall (3 floor) wall, over any neighbour
+			out.append(m.commit())
 	return out
 
 static func _menu_mesh() -> Array:
@@ -508,10 +569,12 @@ static func _chair(m: Kit.Mesher, x: float, z: float, face: float, col: Color, s
 static func _patio_meshes() -> Array:
 	_tiles()
 	var out := []
-	for k in SHOPS.size(): out.append(_patio(k))
+	for k in SHOPS.size():
+		for sz in 2: out.append(_split(_patio(k, sz), false))
 	return out
 
-static func _patio(k: int) -> ArrayMesh:
+static func _patio(k: int, sz: int) -> ArrayMesh:
+	var BW: float = SW[sz]; var DOOR: float = SDOOR[sz]; var TABLES: Array = STABLES[sz]
 	var m := Kit.mesher()
 	var z0 := -PD * .5                         # the wall
 	var lights := k == 1 or k == 2             # meyhane / kahvehane: string lights; kafe / çay bahçesi: umbrellas
@@ -521,7 +584,7 @@ static func _patio(k: int) -> ArrayMesh:
 	m.layer = "solid"; m.shade = false
 	m.quad(Vector3(-BW * .5 + .2, .03, z0 + PD - .05), Vector3(DOOR - .7, .03, z0 + PD - .05), Vector3(DOOR - .7, .03, z0), Vector3(-BW * .5 + .2, .03, z0), "brick_floor")
 	m.shade = true
-	for px in [-3.35, -1.15, 1.05]:
+	for px: float in TABLES:
 		m.box(Vector3(px, .22, z0 + 2.05), Vector3(2.0, .44, .42), {"side": Color("9a7650"), "top": Color("6a5236")})
 		m.box(Vector3(px, .58, z0 + 2.05), Vector3(1.9, .3, .36), "brick_shrub")
 	for tx: float in TABLES:
@@ -536,14 +599,19 @@ static func _patio(k: int) -> ArrayMesh:
 		if not lights:
 			m.box(Vector3(tx, 1.45, tz), Vector3(.05, 1.45, .05), Color("e8e2d2"))
 			m.cyl(Vector3(tx, 2.1, tz), 1.0, .42, 6, {"side": "brick_umb%d" % ((k * 2 + int(tx + 4.0)) % 4), "top": null}, .06)
+			for j in 6:                                        # its underside (seen when she walks under it)
+				var d0 := Vector3(sin(TAU * j / 6.0), 0, cos(TAU * j / 6.0)); var d1 := Vector3(sin(TAU * (j + 1) / 6.0), 0, cos(TAU * (j + 1) / 6.0))
+				var bs := Vector3(tx, 2.1, tz); var tp := Vector3(tx, 2.52, tz)
+				m.quad(bs + d1, bs + d0, tp + d0 * .06, tp + d1 * .06, Color("e8e2d2"))
 	if lights:
-		var poles := [Vector3(-BW * .5 + .3, 0, z0 + 2.05), Vector3(2.15, 0, z0 + 2.05)]
+		var pe: float = TABLES[TABLES.size() - 1] + 1.15
+		var poles := [Vector3(-BW * .5 + .3, 0, z0 + 2.05), Vector3(pe, 0, z0 + 2.05)]
 		for p: Vector3 in poles: m.box(p + Vector3(0, 1.35, 0), Vector3(.07, 2.7, .07), Color("5a5e66"))
-		var strands := [[Vector3(-BW * .5 + .3, 2.65, z0 + 2.05), Vector3(2.15, 2.65, z0 + 2.05)],
+		var strands := [[Vector3(-BW * .5 + .3, 2.65, z0 + 2.05), Vector3(pe, 2.65, z0 + 2.05)],
 			[Vector3(-1.2, 3.0, z0 + .05), Vector3(-BW * .5 + .3, 2.65, z0 + 2.05)],
-			[Vector3(-1.2, 3.0, z0 + .05), Vector3(2.15, 2.65, z0 + 2.05)],
+			[Vector3(-1.2, 3.0, z0 + .05), Vector3(pe, 2.65, z0 + 2.05)],
 			[Vector3(-BW * .5 + .4, 3.0, z0 + .05), Vector3(-BW * .5 + .3, 2.65, z0 + 2.05)],
-			[Vector3(2.1, 3.0, z0 + .05), Vector3(2.15, 2.65, z0 + 2.05)]]
+			[Vector3(pe - .05, 3.0, z0 + .05), Vector3(pe, 2.65, z0 + 2.05)]]
 		var bulb := Kit.tile_color(Color("ffd88a"))
 		for S in strands:
 			var a: Vector3 = S[0]; var b: Vector3 = S[1]
