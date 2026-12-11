@@ -22,6 +22,7 @@ const KC := "kenney_car/"
 const PAL := "res://assets/props/kenney_car/Textures/colormap.png"
 const SP := 6.5                  # kerb-lane slot spacing (CityMap.parking_slots default) ...
 const OFF := 3.1                 # ... and the slots' distance from the centre line (the kerb is at 4.5)
+const GRID := .11                 # the PS1 crunch of the Kenney bodies (_ken): corners closer than this become one
 
 # the Kenney paint swatch of each model: its palette column (Kenney's colormap = 8 columns of 64 px, the car paints in
 # rows 4-7), so a variant can repaint it
@@ -297,16 +298,31 @@ static func _ken(m: Kit.Mesher, src: Dictionary, paint: Color) -> AABB:
 	m.layer = "solid"
 	var B: Array = m._buf()
 	var white := Kit.uv("white").get_center()
-	var i0: int = (B[0] as PackedVector3Array).size()
 	var pal: Image = img
+	# PS1 crunch by vertex clustering: every corner snaps to the first corner seen in its GRID cell, corners of the same
+	# colour in a cell become one, and triangles that collapse are dropped. Kenney's bevels and little chamfers go,
+	# the silhouette and the colour areas stay (~900 -> ~300 triangles a car), and no cracks (a cell has one position).
+	var rep := {}; var seen := {}; var remap := PackedInt32Array(); remap.resize(V.size())
 	for j in V.size():
 		var p := Vector3(V[j].x * k.x, V[j].y * k.y, (V[j].z - cz) * k.z)
+		var q := Vector3i((p / GRID).round())
+		if rep.has(q): p = rep[q]
+		else: rep[q] = p
 		var n := Vector3(N[j].x / k.x, N[j].y / k.y, N[j].z / k.z).normalized()
 		var c := _pal(pal, U[j], col, paint)
 		var l := m._lit((m.xf.basis * n).normalized())
-		B[0].append(m.xf * p); B[1].append((m.xf.basis * n).normalized()); B[2].append(white)
-		B[3].append(Color(c.r * l, c.g * l, c.b * l))
-	for ix in (src["i"] as PackedInt32Array): B[4].append(i0 + ix)
+		var lc := Color(c.r * l, c.g * l, c.b * l)
+		var key := [q, lc.to_rgba32()]
+		if seen.has(key): remap[j] = seen[key]; continue
+		var at: int = (B[0] as PackedVector3Array).size()
+		seen[key] = at; remap[j] = at
+		B[0].append(m.xf * p); B[1].append((m.xf.basis * n).normalized()); B[2].append(white); B[3].append(lc)
+	var I: PackedInt32Array = src["i"]
+	for t in range(0, I.size() - 2, 3):
+		var a := remap[I[t]]; var b := remap[I[t + 1]]; var c := remap[I[t + 2]]
+		var pa: Vector3 = B[0][a]; var pb: Vector3 = B[0][b]; var pc: Vector3 = B[0][c]
+		if pa.is_equal_approx(pb) or pb.is_equal_approx(pc) or pa.is_equal_approx(pc): continue
+		B[4].append(a); B[4].append(b); B[4].append(c)
 	for wb: AABB in src["wheels"]:
 		var c := wb.get_center()
 		_wheel(m, Vector3(c.x * k.x, c.y * k.y, (c.z - cz) * k.z), wb.size.y * .5 * k.y, wb.size.x * k.x * .9)
@@ -613,6 +629,8 @@ const TRAFFIC := [["taxi", 11.0, 14.0], ["dolmus", 10.0, 13.0], ["bus", 8.5, 10.
 static func _traffic(cache: Dictionary) -> void:
 	var L := WorldLife.me
 	if L == null or not is_instance_valid(L) or L.world == null or L.has_meta("vehicles_traffic"): return
+	for a in OS.get_cmdline_user_args():          # --props=id,id without "vehicles_traffic": leave them out (perf baselines)
+		if a.begins_with("--props=") and a != "--props=off" and not a.substr(8).split(",").has("vehicles_traffic"): return
 	L.set_meta("vehicles_traffic", true)
 	for i in TRAFFIC.size():
 		var t: Array = TRAFFIC[i]
