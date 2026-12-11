@@ -169,3 +169,18 @@ func _saz() -> AudioStreamWAV:
 	for b in 8:                                   # the drone: low A on every half bar, softly
 		s.pluck(b * bar * .5, A * .5, "sawtooth", .07, bar * .5, 900.0, 300.0)
 	return s.to_wav(1.0, 0, s.n)
+
+# The placements another kind KEPT in this cell (after keep-clear, the real-city test and overlaps). A batched look-alike
+# kind (the cat you see) returns exactly these, so it lands under its interactive twin (the spot you press E on):
+# the twin is registered first with the same reach, so its plan is always made before the look-alike's.
+static func paired(kind: String, cell: Vector2i) -> Array:
+	if Props.me == null: return []
+	var C = Props.me._cells.get(cell)
+	var i := Props.order.find(kind)
+	if C == null or i < 0 or i >= (C["plans"] as Array).size(): return []
+	var out := []
+	for q in C["plans"][i]:
+		var a: Dictionary = (q as Dictionary).duplicate()
+		a.erase("read"); a["pos"] = a["at"]
+		out.append(a)
+	return out
