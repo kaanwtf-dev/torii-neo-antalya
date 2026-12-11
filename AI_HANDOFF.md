@@ -4,7 +4,26 @@ Kaan switches between Claude (Claude Code) and ChatGPT when one runs out of cred
 **Whoever works on this project: read this first, and update it before you stop.**
 Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on top.
 
-## Current state (2026-11-11)
+## Current state (2026-12-10)
+
+- **ALPHA 8.3 · CANLI ŞEHİR (the living city) is integrated on `build/8.3`** (not on main, not pushed). Everything from
+  rounds 1 + 2 is merged: surfaces, furniture, signs, dressing, nature, vehicles, life, atmosphere.
+- **City kit rules (read `godot/CITY_KIT.md` before touching props):** one file per builder in `scripts/kinds/NN_name.gd`
+  plus ONE line in `Props.KINDS` (props.gd); the list order = who gets a spot first (far kinds are planned first anyway).
+  Placement only through `CityMap` (slots, keep-clear of every gameplay spot, `CityMap.roll` = same city every launch,
+  never randf). Meshes through `Kit` (one shared atlas, tile names prefixed per builder, PS1 mesh builder, text signs),
+  pack models copied to `godot/assets/props/<pack>/` (never add `assets/models/packs/` to git). Static kinds are batched
+  per cell/band; budget per builder at the spawn: +4 draw calls, +8 k triangles, plan <= 0.5 ms per cell. Read lamp
+  posts through CityMap / CityFix.lamp_posts, never raw city_data.json. Dev: `--props=off|id,id`, `--propsinfo`,
+  `--aerial`, `--citymap`, `--kitcam`, `--near`, and (8.3 integration) `--shot=P --clear --perftour=x,z,yaw;... --tourhours=13,22`
+  (one windowed run: fps / draws / prims + a picture per spot and hour).
+- **Turkish layer rules (read `godot/TURKCE.md`):** every Turkish string the city shows comes from `Sehir`
+  (assets/lessons/sehir.json: shop_name, sign, street_at, stop, line, graffiti); `Sehir.upper()`, never to_upper on
+  Turkish; readable signs register `Sehir.spot(...)` (E · OKU), things she meets use `Sehir.spot(..., "meet")` /
+  `Sehir.teach`. New words follow TURKCE.md and `--sehircheck` must print bad=0.
+- **Shared hooks added in 8.3:** `Atmosphere.raining() / foggy() / wetness() / neon(mat)`, Bus "weather"; sky.gd `wx_*`
+  (all 0 without Atmosphere); `LifeHub.paired()` reads Props._cells plans (rename-sensitive); 10_vehicles takes 4 of
+  WorldLife's 6 cars; facade windows follow `SkyCycle.neon`.
 
 - **ONE version = the Godot 4 project in `godot/`** (Godot 4.7.2, GL Compatibility; run: `godot --path godot`).
   The HTML game is FROZEN at ALPHA 7.2 (`torii-neo-antalya-ALPHA-7.2.html`, still Torii's live link at
@@ -106,6 +125,13 @@ Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on to
 - Never put Torii's real photo (`assets/screenshots/torii face.jpg`) in git — it's ignored on purpose.
 
 ## Log
+- 2026-12-10 Claude (8.3 integration FINAL, `build/8.3`): merged wf83c/nature, vehicles, life, atmosphere (conflicts only
+  in sehir.json words and the Props.KINDS lines: kept both). Cross-builder: no duplicate words, no atlas tile clashes; the
+  neon flicker could land on the facade "probe" window material and blink every facade at once -> surfaces_facades reads
+  `SkyCycle.neon`, Atmosphere skips replaced window mats. New dev `--perftour`. Perf (tour, on vs --props=off, day / night):
+  spawn 112/112 vs 120/120, downtown 132/148 vs 143/144, beach 178/298 vs 190/194, park 286/296 vs 346/349, suburbs
+  122/126 vs 121/126; standard `--fps` at the spawn 200.8 vs 213.3 (draws 1012 vs 969, prims 188 k vs 117 k). Version
+  ALPHA 8.3 · CANLI ŞEHİR, patch notes + CC0 credits (Kenney, Quaternius).
 - 2026-12-09 Claude (8.3 integration round 1, `build/8.3`): merged wf83c/surfaces (per-building facade styles + Antalya
   paint, `scripts/surfaces_facades.gd`; ground decals `kinds/45_surfaces.gd`, dev `--surfaces=off`), wf83c/furniture
   (`kinds/20_furniture*.gd`), wf83c/signs (`kinds/30_signs_*.gd`, `SignsKit` in signs_kit.gd, cars stop at red in

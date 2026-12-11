@@ -9,6 +9,16 @@ Audited 2026-11-04 against **ALPHA 7.2 · POLYGON GIRL** (`torii-neo-antalya-ALP
 
 ## 0. Progress
 
+**Batch 8.3 "CANLI ŞEHİR" (the living city) — on `build/8.3` 2026-12-10 (ALPHA 8.3 · CANLI ŞEHİR), not on main yet.**
+- **City kit** (city_map.gd, kit.gd, props.gd, kinds/*.gd, CITY_KIT.md): 20 builder files stream ~80 prop kinds in 40 m
+  cells (furniture, signs + traffic lights + markings, shopfronts, roofs, wall art, facade styles, nature + beach + river +
+  playground, parked Kenney cars + bus / dolmuş / taxi traffic, cats + dogs + birds + street vendors, weather + FX + ambient).
+- **Turkish layer** (sehir.json + sehir.gd, TURKCE.md): all city text from Sehir; E · OKU reads signs; "meet" words; city
+  words join the quizzes. E · SEV pets cats / dogs.
+- **City fixes:** road lamps, stray planes gone, Tower Bridge gatehouses, the airfield south of downtown.
+- **Still open:** a yellow flat wedge ~15 m ahead of the camera in every north-facing shot (there with --props=off too, so not
+  from the kinds; source not found); Quaternius models only used by the dev kit demo; perf spawn -6% FPS, park -15/-17%.
+
 **Batch 8.2 "GENİŞ" — 5 branches merged on `build/8.2` 2026-11-11 (ALPHA 8.2 · GENİŞ), not on main yet.**
 - **Widescreen** (screen.gd + hud, menus, story, side groups): any window width; corners at the real corners, centred
   things centred, full-width bars/dims; 4:3 unchanged. Rules: AI_HANDOFF "Widescreen rules".
