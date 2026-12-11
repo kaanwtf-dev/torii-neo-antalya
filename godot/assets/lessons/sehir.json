@@ -374,7 +374,10 @@
   {"id": "gunun_menusu", "tr": "günün menüsü", "en": "today's menu", "e": "📋", "u": "extra", "a": "shop", "say": "gew-NEWN me-new-SEW", "sign": "GÜNÜN MENÜSÜ", "where": "sign", "ex": ["Günün menüsü ne?", "What's today's menu?"]},
   {"id": "lokum", "tr": "lokum", "en": "Turkish delight", "e": "🍬", "u": "extra", "a": "building", "say": "lo-KOOM", "sign": "LOKUM", "where": "sign", "ex": ["Bu lokum çok güzel.", "This Turkish delight is very good."]},
   {"id": "sabun", "tr": "sabun", "en": "soap", "e": "🧼", "u": 1, "a": "building", "say": "sa-BOON", "sign": "SABUN", "where": "sign", "ex": ["Sabun nerede?", "Where's the soap?"]},
-  {"id": "kolonya", "tr": "kolonya", "en": "lemon cologne (offered to guests)", "e": "🍋", "u": "extra", "a": "building", "say": "ko-LON-ya", "sign": "KOLONYA", "where": "sign", "ex": ["Kolonya var mı?", "Is there any cologne?"]}
+  {"id": "kolonya", "tr": "kolonya", "en": "lemon cologne (offered to guests)", "e": "🍋", "u": "extra", "a": "building", "say": "ko-LON-ya", "sign": "KOLONYA", "where": "sign", "ex": ["Kolonya var mı?", "Is there any cologne?"]},
+  {"id": "dugun", "tr": "düğün", "en": "wedding", "e": "💍", "u": "extra", "a": "people", "say": "dew-EWN (ğ is silent)", "where": "card", "ex": ["Bugün bir düğün var.", "There's a wedding today."]},
+  {"id": "nerede", "tr": "nerede?", "en": "where?", "e": "🗺", "u": 2, "a": "people", "say": "NE-re-de", "where": "talk", "ex": ["Plaj nerede?", "Where is the beach?"]},
+  {"id": "uzayli", "tr": "uzaylı", "en": "alien (from space)", "e": "👽", "u": "extra", "a": "secret", "say": "oo-zai-LUH", "where": "card", "ex": ["Denizin üstünde bir uzaylı var!", "There's an alien over the sea!"]}
  ],
  "shops": {
   "firin": {"names": ["DENİZ FIRINI", "ÖZ ANTALYA FIRINI", "KARDEŞLER FIRINI", "TAŞ FIRIN"], "extra": ["TAZE EKMEK", "SICAK SİMİT", "PİDE · SİMİT · POĞAÇA"], "id": "firin", "sign": "FIRIN"},

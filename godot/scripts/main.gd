@@ -116,6 +116,7 @@ func _ready() -> void:
 	# CanvasLayers draw at full window size
 	var shops := Shops.new(); shops.name = "Shops"; add_child(shops); shops.setup(world, p, hud)
 	var quests := Quests.new(); quests.name = "Quests"; add_child(quests); quests.setup(world, p, hud)
+	var enc := Encounters.new(); enc.name = "Encounters"; add_child(enc); enc.setup(world, p, hud)    # 8.5: street life events
 	var tutors := Tutors.new(); tutors.name = "Tutors"; add_child(tutors); tutors.setup(world, p, hud)
 	var tavla := Tavla.new(); tavla.name = "Tavla"; add_child(tavla); tavla.setup(world, p, hud)
 	var hot := Hotspots.new(); hot.name = "Hotspots"; add_child(hot); hot.setup(world, p, hud)
@@ -244,13 +245,13 @@ func _dev_quittest(mode: String) -> void:
 # dev runs (autoplay, lesson test, screenshots) never stop at the BRING YOUR SAVE screen
 func _dev() -> bool:
 	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--autoplay=") or a == "--lessontest" or a.begins_with("--shot=") or a == "--fps" or a == "--savecheck" or a == "--godkey" or a == "--fxtest" or a.begins_with("--probe=") or a.begins_with("--brawl=") or a.begins_with("--iconshot=") or a.begins_with("--aerial=") or a.begins_with("--cf") or a.begins_with("--sehir"): return true
+		if a.begins_with("--autoplay=") or a == "--lessontest" or a.begins_with("--shot=") or a == "--fps" or a == "--savecheck" or a == "--godkey" or a == "--fxtest" or a.begins_with("--probe=") or a.begins_with("--brawl=") or a.begins_with("--iconshot=") or a.begins_with("--aerial=") or a.begins_with("--cf") or a.begins_with("--sehir") or a.begins_with("--encshot=") or a == "--enctest": return true
 	return false
 
 # dev checks that need a calm city: no roaming monsters walking into the shot / test
 func _quiet_dev() -> bool:
 	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--shot=") or a in ["--lessontest", "--fxtest", "--godkey", "--savecheck", "--fps"] or a.begins_with("--probe=") or a.begins_with("--iconshot=") or a.begins_with("--aerial=") or a.begins_with("--cf") or a.begins_with("--sehir"): return true
+		if a.begins_with("--shot=") or a in ["--lessontest", "--fxtest", "--godkey", "--savecheck", "--fps"] or a.begins_with("--probe=") or a.begins_with("--iconshot=") or a.begins_with("--aerial=") or a.begins_with("--cf") or a.begins_with("--sehir") or a.begins_with("--encshot=") or a == "--enctest": return true
 	return false
 
 # 7.2's interact(): ONE E, first taker wins, in 7.2's order. The bike (player.gd) comes first, and the
@@ -269,6 +270,7 @@ func _interact(p: Node3D) -> bool:
 	if Hotspots.me and Hotspots.me.try_kaan(p): return true             # Kaan's contracts, up on the balcony
 	if Items.me and Items.me.try_interact(p): return true               # locked chests
 	if Quests.me and Quests.me.try_interact(p): return true             # quest givers
+	if Encounters.me and Encounters.me.try_interact(p): return true     # 8.5: a passer-by's mini quest, the tourist, the musician's hat
 	if Shops.me and Shops.me.try_interact(p): return true               # Five Sips / Kuyumcu Zeynep
 	if Tutors.me and Tutors.me.try_soul(p): return true                 # Old Soul
 	if Tavla.me and Tavla.me.try_interact(p): return true               # the tavla tables
