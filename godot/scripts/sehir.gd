@@ -249,6 +249,8 @@ func setup(p: Node3D, h: Hud) -> void:
 		if a == "--sehircheck": _dev_check.call_deferred()
 		elif a.begins_with("--sehirtest"):
 			dev = true; _dev_test.call_deferred(a.substr(12) if a.length() > 12 else "")
+		elif a.begins_with("--sehirreal="):
+			dev = true; _dev_real.call_deferred(a.substr(12))
 
 func _exit_tree() -> void:
 	if me == self: me = null
@@ -409,6 +411,58 @@ func _dev_clear() -> void:
 		if LevelUp.me: LevelUp.me.close_tip()
 		await get_tree().process_frame
 		if not Overlay.any(): return
+
+# dev only: --sehirreal=DIR,x,z : she walks up to the nearest REAL shop sign the kit made near x,z (a "read" spot whose
+# word is a shop kind), DIR/sehirreal_prompt.png with the 📖 E · OKU prompt, then E through main._interact, then
+# DIR/sehirreal_read.png. Prints SEHIRREAL lines, then quits.
+func _dev_real(arg: String) -> void:
+	var v := arg.split(","); var dir := v[0]
+	var at := Vector2(float(v[1]), float(v[2])) if v.size() > 2 else Vector2(0, -20)
+	var tree := get_tree()
+	var p := torii
+	p.global_position = Vector3(at.x, 1, at.y)
+	if p.has_method("snap_camera"): p.snap_camera()
+	await tree.create_timer(1.0).timeout
+	await _dev_clear()
+	p.global_position = Vector3(at.x, 1, at.y); p.set("velocity", Vector3.ZERO)
+	if p.has_method("snap_camera"): p.snap_camera()
+	await tree.create_timer(2.5).timeout
+	var shops: Dictionary = D.get("shops", {})
+	var best := {}; var bd := INF
+	for c in _spots:
+		for s in _spots[c]:
+			if s["how"] != "read" or not shops.has(str(s["id"])) or _words().has(str(w(str(s["id"])).get("tr", ""))): continue
+			var q = _spot_pos(s)
+			if q == null: continue
+			var d := Vector2(q.x - at.x, q.z - at.y).length()
+			if d < bd: bd = d; best = s
+	if best.is_empty(): print("SEHIRREAL no shop sign near ", at); tree.root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST); return
+	var sp: Vector3 = _spot_pos(best)
+	var ss := p.get_world_3d().direct_space_state
+	var stand := Vector3.INF
+	for k in 8:                                      # the street side: open ground 2 m from the sign
+		var o := Vector3(cos(k * PI / 4.0), 0, sin(k * PI / 4.0)) * 2.0
+		var q := PhysicsRayQueryParameters3D.create(Vector3(sp.x + o.x, 30, sp.z + o.z), Vector3(sp.x + o.x, -5, sp.z + o.z)); q.collision_mask = 1
+		var h := ss.intersect_ray(q)
+		if h and h["position"].y < .6: stand = h["position"]; break
+	if stand == Vector3.INF: print("SEHIRREAL no ground beside ", best["id"], " at ", sp); tree.root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST); return
+	p.global_position = stand + Vector3(0, .05, 0); p.set("velocity", Vector3.ZERO)
+	p.set("yaw", atan2(-(sp.x - stand.x), -(sp.z - stand.z)) + PI)
+	if p.has_method("snap_camera"): p.snap_camera()
+	for f in 6: await tree.physics_frame
+	await tree.create_timer(.6).timeout
+	print("SEHIRREAL sign %s \"%s\" at %s, she at %s, prompt=%s over=%s" % [best["id"], best["text"], sp, p.global_position, _prompt != null and _prompt.visible, _cur.get("id", "")])
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(dir + "/sehirreal_prompt.png")
+	for pressed in [true, false]:
+		var ev := InputEventKey.new(); ev.keycode = KEY_E; ev.physical_keycode = KEY_E; ev.pressed = pressed
+		Input.parse_input_event(ev)
+		await tree.process_frame
+	await tree.create_timer(.7).timeout
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(dir + "/sehirreal_read.png")
+	print("SEHIRREAL after E: knows %s=%s, on bike=%s" % [best["id"], knows(str(best["id"])), p.get("on_bike")])
+	tree.root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
 
 # --sehircheck: every entry loads and has what it needs; the helpers answer. Prints SEHIRCHECK lines, then quits.
 func _dev_check() -> void:
