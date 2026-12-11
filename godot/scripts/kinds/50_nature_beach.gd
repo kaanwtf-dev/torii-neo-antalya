@@ -98,7 +98,7 @@ static func _umb_meshes() -> Array:
 			var a0 := TAU * k / n; var a1 := TAU * (k + 1) / n
 			var p0 := Vector3(sin(a0) * r, y, cos(a0) * r); var p1 := Vector3(sin(a1) * r, y, cos(a1) * r)
 			var c := col if k % 2 == 0 else Color("f6f4ee")
-			m.tri(p1, p0, top, c)
+			m.tri(p0, p1, top, c)                                       # normal up: lit like the sky sees it
 			m.quad(p1, p0, p0 + Vector3(0, -.14, 0), p1 + Vector3(0, -.14, 0), c)    # the little skirt
 		m.layer = "solid"
 		m.box(Vector3(0, 2.5, 0), Vector3(.08, .1, .08), col)

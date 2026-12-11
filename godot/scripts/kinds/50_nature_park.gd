@@ -67,8 +67,8 @@ static func _slide_mesh() -> ArrayMesh:
 	for x in [-.3, .3]: T.nature_tube(m, [Vector3(x, 0, -1.35), Vector3(x, 1.5, -.45)], [.035, .035], 4, frame)   # the ladder
 	for k in 4: m.box(Vector3(0, .3 + k * .32, -1.25 + k * .24), Vector3(.6, .04, .05), Color("d9d3c4"))
 	m.layer = "cut"                                                          # the chute, down to +z
-	m.quad(Vector3(-.3, 1.52, .45), Vector3(.3, 1.52, .45), Vector3(.3, .18, 2.6), Vector3(-.3, .18, 2.6), chute)
-	m.quad(Vector3(-.3, .18, 2.6), Vector3(.3, .18, 2.6), Vector3(.3, .12, 3.0), Vector3(-.3, .12, 3.0), chute)
+	m.quad(Vector3(.3, 1.52, .45), Vector3(-.3, 1.52, .45), Vector3(-.3, .18, 2.6), Vector3(.3, .18, 2.6), chute)
+	m.quad(Vector3(.3, .18, 2.6), Vector3(-.3, .18, 2.6), Vector3(-.3, .12, 3.0), Vector3(.3, .12, 3.0), chute)
 	for x in [-.32, .32]: m.quad(Vector3(x, 1.52, .45), Vector3(x, .18, 2.6), Vector3(x, .38, 2.6), Vector3(x, 1.72, .45), chute)
 	m.layer = "solid"
 	m.box(Vector3(0, .06, 3.0), Vector3(.5, .12, .08), frame)
@@ -81,8 +81,8 @@ static func _seesaw_mesh() -> ArrayMesh:
 	m.box(Vector3(0, .25, 0), Vector3(.14, .5, .14), Color("3a8fd0"))
 	# the plank, tilted: one end down on the ground, the other up
 	var a := Vector3(0, .12, -1.5); var b := Vector3(0, .82, 1.5)
-	m.quad(a + Vector3(-.15, 0, 0), a + Vector3(.15, 0, 0), b + Vector3(.15, 0, 0), b + Vector3(-.15, 0, 0), Color("3aa36a"))
-	m.quad(b + Vector3(-.15, -.06, 0), b + Vector3(.15, -.06, 0), a + Vector3(.15, -.06, 0), a + Vector3(-.15, -.06, 0), Color("2f8a58"))
+	m.quad(a + Vector3(.15, 0, 0), a + Vector3(-.15, 0, 0), b + Vector3(-.15, 0, 0), b + Vector3(.15, 0, 0), Color("3aa36a"))   # facing up
+	m.quad(b + Vector3(.15, -.06, 0), b + Vector3(-.15, -.06, 0), a + Vector3(-.15, -.06, 0), a + Vector3(.15, -.06, 0), Color("2f8a58"))   # underneath
 	for p in [a.lerp(b, .1), a.lerp(b, .9)]:                                 # the handles
 		m.box(p + Vector3(0, .2, 0), Vector3(.36, .05, .05), Color("f2b632"))
 		m.box(p + Vector3(0, .1, 0), Vector3(.05, .2, .05), Color("f2b632"))
