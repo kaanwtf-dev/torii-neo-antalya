@@ -25,6 +25,13 @@ var _ground_cd := 0.0
 var greet_cd := 0.0
 # 7.2's GREET, with the English underneath (TRK-17)
 const GREET := ["Merhaba! 👋 (hello)", "Günaydın! 🌅 (good morning)", "Nasılsın? 🙂 (how are you?)", "İyi geceler! 🌙 (good night)", "N'aber? 😎 (what's up?)"]
+# 8.3: good morning only in the morning, good night only after dark (the tour heard "Günaydın!" at 21:00)
+static func _greet() -> String:
+	var h: float = SkyCycle.me.hour if SkyCycle.me else 12.0
+	var g := [GREET[0], GREET[2], GREET[4]]
+	if h >= 5.0 and h < 11.0: g.append(GREET[1])
+	if h >= 20.0 or h < 4.0: g.append(GREET[3])
+	return g.pick_random()
 static var all: Array = []          # every person, for Npc.find_near()
 static var _ident := {}
 var npc_name := ""
@@ -91,7 +98,7 @@ func _walk(dt: float) -> void:
 	if torii and greet_cd <= 0 and Lessons.me and position.distance_squared_to(torii.global_position) < 20.0:
 		greet_cd = 16.0
 		# a speech bubble over the walker, like 7.2 (it used to be a toast at the bottom)
-		if Fx.me: Fx.me.label(global_position + Vector3(0, 2.3, 0), GREET.pick_random(), Color("ffe9fb"), 2.6, true)
+		if Fx.me: Fx.me.label(global_position + Vector3(0, 2.3, 0), _greet(), Color("ffe9fb"), 2.6, true)
 		Lessons.me.teach("merhaba")
 
 # walkPerson(): opposed legs, counter-swinging arms, knees fold on the back-swing, elbows carried bent

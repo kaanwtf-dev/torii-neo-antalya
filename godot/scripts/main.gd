@@ -572,11 +572,17 @@ func _dev_shot(p: Node3D) -> void:
 	for a in OS.get_cmdline_user_args():                    # --bikelook=... shots: close the story's opening call first
 		if a.begins_with("--bikelook="): await get_tree().create_timer(.5).timeout; await _dev_clear(_hud)
 	if "--bike" in OS.get_cmdline_user_args():
-		p.global_position = Vector3(-20, .05, -10); p._get_on()
+		var at_given := false
+		for a in OS.get_cmdline_user_args(): at_given = at_given or a.begins_with("--at=")
+		if not at_given: p.global_position = Vector3(-20, .05, -10)
+		p._get_on()
+		if at_given: p.heading = p.yaw
 		Input.action_press("move_forward")
 		if "--turn" in OS.get_cmdline_user_args(): Input.action_press("move_left")
 		if "--side" in OS.get_cmdline_user_args(): p.cam_off = PI / 2
 		p.snap_camera()
+		for a in OS.get_cmdline_user_args():
+			if a.begins_with("--bikeride="): await _dev_bikeride(p, float(a.substr(11)), path)   # dev: ride + hitch log
 	elif walk:
 		if "--close" in OS.get_cmdline_user_args():      # --close: close-ups instead (<path>_<view>_<stand|run>.png)
 			await _dev_closeups(p, path.get_basename()); get_tree().quit(); return
@@ -629,6 +635,21 @@ func _dev_tour(p: Node3D, arg: String, path: String) -> void:
 			await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_png("%s_%s_%s_%d.png" % [path.get_basename(), v[0], v[1], int(h)])
 	get_tree().quit()
+
+# dev only (--shot=PATH --clear --at=x,z,yaw --bike --bikeride=SECS): she rides straight on for SECS; prints RIDE lines
+# (where she is, her speed, the slowest frame, frames over 33 ms) every second and saves <PATH>_ride.png half way
+func _dev_bikeride(p: Node3D, secs: float, path: String) -> void:
+	var t0 := Time.get_ticks_msec(); var last := t0; var worst := 0; var slow := 0; var frames := 0; var mark := 1; var mid := false
+	while Time.get_ticks_msec() - t0 < secs * 1000.0:
+		await get_tree().process_frame
+		var now := Time.get_ticks_msec(); var d := now - last; last = now; frames += 1
+		if frames > 3: worst = maxi(worst, d); slow += 1 if d > 33 else 0
+		if now - t0 >= mark * 1000:
+			mark += 1
+			print("RIDE t=%.0fs at (%.1f,%.1f) speed %.1f worst %d ms slow %d frames %d" % [(now - t0) / 1000.0, p.global_position.x, p.global_position.z, float(p.get("bspeed")), worst, slow, frames])
+		if not mid and now - t0 >= secs * 500.0:
+			mid = true; await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png(path.get_basename() + "_ride.png"); last = Time.get_ticks_msec()
 
 # dev only (--shot=PATH --walk --close [--clear]): her from the front, side and back, standing then running
 func _dev_closeups(p: Node3D, base: String) -> void:
