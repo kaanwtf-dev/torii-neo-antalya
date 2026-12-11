@@ -6,6 +6,13 @@ Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on to
 
 ## Current state (2026-12-10)
 
+- **8.5 encounters (build/8.5):** `godot/scripts/encounters.gd` (class Encounters, child of main, E via main._interact,
+  prompt via Menus.PROMPTERS). A director picks ONE event near her every so often (hours, area: Midtown/downtown more,
+  per-event cooldowns, a gap after each; not in fights/dialogs/cutscenes or boss/zone/deliver/choice mission steps; no
+  street/quest events while a side quest runs). 14 events: pickpocket, oranges, wedding, musician, tourist, mini quests
+  cat/simit/bags (gold !, nothing saved), portal ambush, night prowler (Spawner minis), ufo (3 am), dancer, ghostbus
+  (midnight), catparl. New sehir words: dugun, nerede, uzayli. Dev: `--encounter=id[,id..]` (+`--hour`, `--at`),
+  `--encshot=PATH --encwait=S [--encask]`, `--enctest` (headless, every event). Shots: tools/shots/85_enc_*.png.
 - **ALPHA 8.4 · MAHALLE stage 1 (Midtown) is on `build/8.4`** (not merged, not pushed, no release). Midtown =
   `godot/scripts/midtown.gd` (x -44.5..84.5, z 35.5..155.5; tunnels z=80 / z=120 / x=40; house lots) + CITY_KIT.md
   section 11. New kinds: 41_victorian, 42_brick, 52_midtown_trees, 62_bustle (life/bustle.gd). Version bumped (godot.json

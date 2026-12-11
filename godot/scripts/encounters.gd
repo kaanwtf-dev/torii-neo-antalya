@@ -53,6 +53,7 @@ var _look := 0.0
 var _now := 0.0
 var auto := true                      # dev runs keep the city quiet (unless --encounter)
 var _mats := {}
+var dev_dir := 0.0                    # dev shots: the convoy / ghost bus always comes the same way
 
 func setup(w: Node3D, p: Node3D, h: Hud) -> void:
 	me = self; world = w; torii = p; hud = h
@@ -111,6 +112,7 @@ func _pick() -> String:
 	var h := _hour(); var L := SaveBridge.get_i("lvl", 1)
 	var questing: bool = Quests.me != null and not Quests.me.qa.is_empty()
 	var busy := _fighting()
+	if Missions.me and Missions.me.step >= 0 and str(Missions.me._st().get("t", "")) in ["boss", "zone", "deliver", "choice"]: busy = true
 	var pool := []; var tot := 0.0
 	for id in EV:
 		var E: Dictionary = EV[id]
@@ -174,6 +176,7 @@ func _spot(dmin: float, dmax: float, ahead := true, from := Vector3.INF) -> Vect
 		var a := randf_range(-.9, .9) if ahead and i < 10 else randf() * TAU
 		var d := Vector3(f.x * cos(a) - f.z * sin(a), 0, f.x * sin(a) + f.z * cos(a)) if (ahead and i < 10) else Vector3(sin(a), 0, cos(a))
 		var at := p + d * randf_range(dmin, dmax)
+		if i < 14 and (CityMap.is_road(at.x, at.z) or CityMap.is_road(at.x + 1.2, at.z) or CityMap.is_road(at.x - 1.2, at.z) or CityMap.is_road(at.x, at.z + 1.2) or CityMap.is_road(at.x, at.z - 1.2)): continue
 		var h := _ray(Vector3(at.x, p.y + 30.0, at.z), Vector3(at.x, p.y - 8.0, at.z))
 		if h.is_empty(): continue
 		var y: float = h["position"].y
@@ -254,7 +257,7 @@ func _street(half: float) -> Array:
 	var X := clampf(roundf(p.x / 40.0) * 40.0, -160.0, 80.0); var Z := clampf(roundf(p.z / 40.0) * 40.0, -160.0, 120.0)
 	var dx := absf(p.x - X); var dz := absf(p.z - Z)
 	if minf(dx, dz) > 14.0: return []
-	var s := 1.0 if randf() < .5 else -1.0
+	var s := dev_dir if dev_dir != 0.0 else (1.0 if randf() < .5 else -1.0)
 	if dx < dz:              # runs north-south along x = X
 		var z0 := clampf(p.z - half * s, -175.0, 135.0); var z1 := clampf(p.z + half * s, -175.0, 135.0)
 		var lane := -2.2 * signf(z1 - z0)
@@ -518,6 +521,7 @@ func _ask_tourist() -> void:
 	hud.say("TURİST", ["Affedersiniz! 🙏 [i](Excuse me!)[/i]", "[b]%s nerede?[/b] [i](Where is the %s?)[/i]" % [P[1], P[2]]], func(): _tourist_choice())
 
 func _tourist_choice() -> void:
+	if ev.get("id") != "tourist" or bool(ev.get("ok", true)): return
 	var P: Array = ev["P"]
 	var opts := []; var others := PLACES.filter(func(x): return x[0] != P[0]); others.shuffle()
 	opts.append([P, true]); opts.append([others[0], false]); opts.append([others[1], false]); opts.shuffle()
@@ -567,7 +571,7 @@ func _ask_quest() -> void:
 	var Q: Array = ev["Q"]
 	(ev["g"] as Npc).face(_p())
 	hud.say(Q[0], Q[2], func():
-		hud.choose(Q[0], "[b]%s[/b] · a small favour · XP + lira" % Q[3], ["Yardım ederim! (I'll help!)", "Sonra (later)"], _quest_yes))
+		if str(ev.get("st", "")) == "wait": hud.choose(Q[0], "[b]%s[/b] · a small favour · XP + lira" % Q[3], ["Yardım ederim! (I'll help!)", "Sonra (later)"], _quest_yes))
 
 func _quest_yes(i: int) -> void:
 	if ev.is_empty() or str(ev.get("st", "")) != "wait": return
@@ -738,7 +742,7 @@ func _t_portal(dt: float) -> void:
 			(ev["mobs"] as Array).append(e)
 			if Fx.me: Fx.me.puff(at + Vector3(0, 1.6, 0), [Color("c45cff"), Color("2a0a46")], 14, 1.2, 1.5, .7)
 			Shops.sfx("woosh2", at)
-			if int(ev["left"]) == 0: ev["shut"] = t + 2.5
+			if int(ev["left"]) == 0: ev["shut"] = t + 7.0
 	elif t > float(ev.get("shut", 1e9)) + .8 and is_instance_valid(g): g.queue_free()
 	var alive := 0
 	for e in ev["mobs"]: if is_instance_valid(e) and e.is_alive(): alive += 1
@@ -866,13 +870,14 @@ func _t_ghostbus(dt: float) -> void:
 
 func _s_catparl() -> bool:
 	var p := _p(); var roof := Vector3.INF
-	for i in 24:
-		var a := randf() * TAU; var d := randf_range(10.0, 26.0)
+	var fa := atan2(_fwd().x, _fwd().z)
+	for i in 30:
+		var a := fa + randf_range(-.8, .8) if i < 18 else randf() * TAU; var d := randf_range(10.0, 26.0)
 		var x := p.x + sin(a) * d; var z := p.z + cos(a) * d
-		var h := _ray(Vector3(x, p.y + 45.0, z), Vector3(x, p.y - 2.0, z))
+		var h := _ray(Vector3(x, p.y + 70.0, z), Vector3(x, p.y - 2.0, z))
 		if h.is_empty() or (h["normal"] as Vector3).y < .95: continue
 		var y: float = h["position"].y
-		if y < p.y + 4.0 or y > p.y + 26.0: continue
+		if y < p.y + 3.0 or y > p.y + 40.0: continue
 		var flat := true
 		for k in 6:
 			var b := TAU * k / 6.0
@@ -927,15 +932,30 @@ func _dev_force(id: String) -> void:
 			if v.size() > 3: torii.set("pitch", float(v[3]))
 			if torii.has_method("snap_camera"): torii.snap_camera()
 			for k in 20: await get_tree().physics_frame
-	for e in get_tree().get_nodes_in_group("enemies"): (e as Node).queue_free()
-	var ok := start(id)
-	print("ENC force %s ok=%s at=%s area=%s hour=%.1f" % [id, ok, _p(), area(), _hour()])
-	if shot == "": return
-	await get_tree().create_timer(wait).timeout
-	if "--encask" in OS.get_cmdline_user_args() and ok and prompt(torii) != "": try_interact(torii); await get_tree().create_timer(.6).timeout
-	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png(shot)
-	print("ENC shot ", shot)
+	var ids := id.split(",")
+	var home := _p(); var yaw0 = torii.get("yaw")
+	for one in ids:                                # --encounter=a,b,c: one after another (a picture each with --encshot)
+		for e in get_tree().get_nodes_in_group("enemies"): (e as Node).queue_free()
+		torii.global_position = home; torii.set("yaw", yaw0)
+		if torii.has_method("snap_camera"): torii.snap_camera()
+		for k in 5: await get_tree().physics_frame
+		dev_dir = 1.0
+		var ok := start(one)
+		print("ENC force %s ok=%s at=%s area=%s hour=%.1f" % [one, ok, _p(), area(), _hour()])
+		if shot == "": return
+		await get_tree().create_timer(wait).timeout
+		if "--encask" in OS.get_cmdline_user_args() and ok and one in ["tourist", "cat", "simit", "bags"]:
+			var who: Node3D = ev.get("tour", ev.get("g"))
+			torii.global_position = who.global_position + (_p() - who.global_position).normalized() * 2.2
+			await get_tree().create_timer(.3).timeout
+			if prompt(torii) != "": try_interact(torii)
+			await get_tree().create_timer(.6).timeout
+		await RenderingServer.frame_post_draw
+		var f := shot if ids.size() == 1 else "%s_%s.png" % [shot.get_basename(), one]
+		get_viewport().get_texture().get_image().save_png(f)
+		print("ENC shot ", f, " her=", _p(), " nodes=", nodes.filter(func(n): return is_instance_valid(n)).map(func(n): return Vector3i((n as Node3D).global_position)))
+		hud.skip_say(); hud._pick_choice(-1)
+		_end()
 	get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
 
 func _dev_test() -> void:
