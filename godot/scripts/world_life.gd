@@ -278,7 +278,13 @@ func _cars(dt: float) -> void:
 	var p := player
 	var abroad := p != null and p.global_position.x > 400
 	for c in cars:
-		c["u"] = float(c["u"]) + float(c["sp"]) * float(c["dir"]) * dt
+		# 8.3: brake for a red light ahead (SignsKit: the stop lines of the lit crossings), pull away on green
+		var want := float(c["sp"])
+		var gap := SignsKit.gap_to_red(c["ax"] == "z", float(c["u"]), float(c["dir"]))
+		if gap < INF: want = minf(want, sqrt(12.0 * gap))
+		var v := minf(move_toward(float(c.get("v", want)), want, 8.0 * dt), want)
+		c["v"] = v
+		c["u"] = float(c["u"]) + v * float(c["dir"]) * dt
 		var hi := 92.0 if c["ax"] == "x" else 150.0
 		if c["u"] > hi: c["u"] = hi; c["dir"] = -1.0
 		if c["u"] < -195.0: c["u"] = -195.0; c["dir"] = 1.0
@@ -302,10 +308,10 @@ func _cars(dt: float) -> void:
 		# NEW: a honk when she's standing in its path
 		var fwd := Vector3(sin(g.rotation.y), 0, cos(g.rotation.y))
 		var to_p := Vector3(-dx, 0, -dz)
-		if c["honk"] <= 0.0 and to_p.length() < 14.0 and to_p.normalized().dot(fwd) > .85:
+		if c["honk"] <= 0.0 and v > 1.5 and to_p.length() < 14.0 and to_p.normalized().dot(fwd) > .85:
 			c["honk"] = 3.5
 			Bus.emit_ev("sfx", {"name": "honk", "pos": g.position})
-		if dx * dx + dz * dz < 5.5 and _hurt_cd <= 0.0 and not bool(p.get("rolling")):
+		if dx * dx + dz * dz < 5.5 and _hurt_cd <= 0.0 and not bool(p.get("rolling")) and v > 1.5:   # 8.3: a car waiting at red doesn't hit
 			_hurt_cd = 1.2
 			_hit_her(p, Vector3(dx, 0, dz))
 
