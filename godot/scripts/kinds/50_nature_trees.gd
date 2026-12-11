@@ -390,6 +390,7 @@ static func _orange_spots(rect: Rect2, rng: RandomNumberGenerator, _cell: Vector
 	for k in 12:
 		var a := TAU * k / 12.0 + .26
 		var p := PARK + Vector2(sin(a), cos(a)) * 10.6
+		if p.x > 21.0 and p.y > -58.0: continue      # the playground's corner (50_nature_park)
 		if rect.has_point(p): out.append(nature_meet(Props.at(p, rng.randf() * TAU, 1 if k % 3 == 0 else 0), "portakal_agaci", .3))
 	# the capitol garden: a row north and a row south of the building
 	for zz in [-9.6, 11.2]:
