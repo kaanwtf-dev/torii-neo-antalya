@@ -451,3 +451,14 @@ every 8.4 builder's stuff; more outside is welcome too.
   `[{pos: Vector2, y: .45 (seat over the ground), yaw (faces the table), site, table: Vector2}]`, only sites that passed
   the real-city test (call it once the world is up, e.g. from your own `place`). Keep your things off `s["foot"]` /
   `s["patio"]` (Rect2s in `BR.sites()`). Words: duvar resmi, masa, meyhane, günün menüsü, lokum, sabun, kolonya.
+- 62_bustle (`bustle_*`, nodes in `scripts/life/bustle.gd`, all NPC bases, no colliders, built through the LifeHub a
+  group per frame): `bustle_walk` (one per block: groups go round it on the sidewalk 1.9 m in from the kerb, the way
+  measured once with physics boxes against city.glb + prop colliders, stepping aside round benches / bins / stops,
+  else back and forth on the longest clear stretch; two lanes by direction, slower ones followed, joggers pass;
+  solo / couple holding hands / dog on a leash / jogger / scooter kid; Midtown 4 groups per block, elsewhere 40% of
+  blocks x 1; x0.6 and no kids / joggers after 21:30), `bustle_patio` (sitters on `BR.patio_seats()`, sipping /
+  talking, lines.kafe), `bustle_bike` (4 cyclists on z = 80 / 120 between x -33..33 and 7..73, right-hand side, U-turns
+  inside the block, wait for `WorldLife.me.cars` at the x = 0 / 40 crossings, brake for her), `bustle_wait` (a
+  person at ~30% of Midtown corners, 7% elsewhere). Counts follow VIEW / governor / `Props.detail` (`dens()`); people
+  past 22 m are posed every 3rd frame, past 42 m hidden. Words: lines.yuruyen / kopekci / kafe / bisikletci.
+  Dev: `--bustleinfo`, `--bustleshots=DIR` (with `--perftour`: a close-up of each group kind near her).
