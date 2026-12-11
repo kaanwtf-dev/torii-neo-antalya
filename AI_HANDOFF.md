@@ -125,6 +125,15 @@ Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on to
 - Never put Torii's real photo (`assets/screenshots/torii face.jpg`) in git — it's ignored on purpose.
 
 ## Log
+- 2026-12-10 Claude (8.3 city tour, `build/8.3`): walked HOME, downtown, Safeway lot, Old Soul / ÇAY BAHÇESİ row, park,
+  beach, Tower Bridge, hill, Yeşiltepe, airfield, Trader Joe's, day + night, rain + fog. Fixes: a phone box stood 5 m in
+  front of her parked bike (the bike faces south): `CityMap` keep_rect "bike" lane (-21.5..-18.5, -11..-4) to the road;
+  walkers' greeting (npc.gd `_greet`) says Günaydın only 5-11 h and İyi geceler only after 20 h. New dev flags:
+  `--sehirreal=DIR,x,z` (walks up to the nearest real kit shop sign, E · OKU via main._interact, 2 shots),
+  `--bikeride=SECS` (with `--bike [--at=x,z,yaw]`: rides straight, RIDE lines with worst frame / hitches),
+  `--perftour` now stands her on the ground (hills, bridge deck) and holds the vocab quiz off the shots.
+  The "yellow wedge" builders reported is the mission NavArrow (missions.gd, 3.4 m over her head), not a bug.
+  Shots: tools/shots/83_*.png.
 - 2026-12-10 Claude (8.3 integration FINAL, `build/8.3`): merged wf83c/nature, vehicles, life, atmosphere (conflicts only
   in sehir.json words and the Props.KINDS lines: kept both). Cross-builder: no duplicate words, no atlas tile clashes; the
   neon flicker could land on the facade "probe" window material and blink every facade at once -> surfaces_facades reads
