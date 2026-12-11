@@ -291,7 +291,7 @@ func _process(dt: float) -> void:
 		"spray": clampf((tp.x - (CityMap.SEA_X - 40.0)) / 20.0, 0.0, 1.0) * (.45 + .55 * float(A.gust)),
 		"moths": (1.0 if night and _moth_n > 0 else 0.0) * (1.0 - rain),
 		"motes": (1.0 - neon) * (1.0 - cloud) * (1.0 - fog) * (0.0 if CityMap.region_of(tp.x, tp.z) == "sea" else 1.0),
-		"litter": clampf(.35 + .4 * float(A.gust) + .3 * rain, 0.0, 1.0) * (1.0 - fog * .5),
+		"litter": clampf(.35 + .4 * float(A.gust), 0.0, 1.0) * (1.0 - fog * .5) * (1.0 - rain),
 	}
 	if held: for k in amt: amt[k] = 0.0
 	var day_tint := Color(1, 1, 1).lerp(Color(.5, .55, .7), neon)
@@ -402,16 +402,15 @@ func _spots_of(c: Vector2i) -> Dictionary:
 	if _cells.has(c): return _cells[c]
 	var rect := Props.cell_rect(c)
 	var steam := []
-	if true:
-		for g in preload("res://scripts/kinds/70_atmosphere.gd").grate_spots(rect):
+	for g in preload("res://scripts/kinds/70_atmosphere.gd").grate_spots(rect):
+		var p: Vector2 = Vector2(g["pos"].x, g["pos"].z) if g["pos"] is Vector3 else g["pos"]
+		steam.append(Vector4(p.x, CityMap.ground_y(p.x, p.y) + .05, p.y, .7 + .3 * CityMap.roll(p.x, p.y, "atmosphere_steam_k")))
+	if Props.kinds.has("manhole"):
+		for g in (Props.kinds["manhole"]["place"] as Callable).call(rect, null, c):
+			if int(g.get("v", 0)) != 0: continue
 			var p: Vector2 = Vector2(g["pos"].x, g["pos"].z) if g["pos"] is Vector3 else g["pos"]
-			steam.append(Vector4(p.x, CityMap.ground_y(p.x, p.y) + .05, p.y, .7 + .3 * CityMap.roll(p.x, p.y, "atmosphere_steam_k")))
-		if Props.kinds.has("manhole"):
-			for g in (Props.kinds["manhole"]["place"] as Callable).call(rect, null, c):
-				if int(g.get("v", 0)) != 0: continue
-				var p: Vector2 = Vector2(g["pos"].x, g["pos"].z) if g["pos"] is Vector3 else g["pos"]
-				if CityMap.roll(p.x, p.y, "atmosphere_manhole_steam") < .35:
-					steam.append(Vector4(p.x, CityMap.ground_y(p.x, p.y) + .03, p.y, .5 + .3 * CityMap.roll(p.x, p.y, "atmosphere_steam_k")))
+			if CityMap.roll(p.x, p.y, "atmosphere_manhole_steam") < .5 and CityMap.region_of(p.x, p.y) in ["downtown", "park"]:
+				steam.append(Vector4(p.x, CityMap.ground_y(p.x, p.y) + .03, p.y, .5 + .3 * CityMap.roll(p.x, p.y, "atmosphere_steam_k")))
 	var pud := []
 	var x := rect.position.x + 1.5
 	while x < rect.end.x:

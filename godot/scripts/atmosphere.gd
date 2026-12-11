@@ -174,7 +174,7 @@ func _push_sky(dt: float) -> void:
 	var S := SkyCycle.me
 	if S == null: return
 	var k := S.neon
-	var f := fog * lerpf(.042, .03, k) + cloud * .006 + rain * .006 - star_k * .008
+	var f := fog * lerpf(.034, .028, k) + cloud * .006 + rain * .006 - star_k * .008
 	var v := [f, maxf(fog * .9, cloud * .7), cloud * .5 + fog * .2, star_k]
 	_sky_t -= dt
 	var moved := false
