@@ -106,6 +106,14 @@ Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on to
 - Never put Torii's real photo (`assets/screenshots/torii face.jpg`) in git — it's ignored on purpose.
 
 ## Log
+- 2026-12-09 Claude (8.3 integration round 1, `build/8.3`): merged wf83c/surfaces (per-building facade styles + Antalya
+  paint, `scripts/surfaces_facades.gd`; ground decals `kinds/45_surfaces.gd`, dev `--surfaces=off`), wf83c/furniture
+  (`kinds/20_furniture*.gd`), wf83c/signs (`kinds/30_signs_*.gd`, `SignsKit` in signs_kit.gd, cars stop at red in
+  world_life `_cars`) and wf83c/dressing (`kinds/40_*.gd`, Kit ATLAS 512). Only conflicts: the `Props.KINDS` lines. KINDS
+  order is now first-pick order on purpose: 30_signs_lights, 30_signs_road, 40_shops, then 00_kit_examples and the rest
+  (lights 93, street plates 137, shopfronts 140 instead of 85 / 84 / 74). Perf (windowed, all on vs --props=off, day/night):
+  spawn 213/212 vs 231/227 FPS, downtown 218/222 vs 245/248, beach 265/263 vs 292/289, park 243/243 vs 240/243, suburbs
+  222/221 vs 216/219; draws +84 downtown (1024 vs 940), prims +38k. Nature / vehicles / life / atmosphere come in round 2.
 - 2026-11-17 Claude (8.3 city kit review fixes, `build/8.3`): kinds now load from the `Props.KINDS` list in props.gd
   (one line per builder: update packs never delete old files); walkers' squares come from people.json (`CityMap.ped_loops`)
   + new `CityMap.parking_slots`; prop colliders: off while a "night" kind is hidden, the camera / respawn / cars / walkers /
