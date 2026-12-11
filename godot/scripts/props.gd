@@ -55,6 +55,7 @@ const KINDS := [
 	"30_signs_road",                      # signs and shopfronts claim their spots before bins, bags and furniture
 	"40_shops",
 	"00_kit_examples",
+	"10_vehicles",
 	"20_furniture",
 	"20_furniture_small",
 	"30_signs_marks",

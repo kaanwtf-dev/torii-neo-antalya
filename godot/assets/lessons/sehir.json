@@ -198,6 +198,8 @@
   {"id": "ayak_izi", "tr": "ayak izi", "en": "footprint", "e": "👣", "u": "extra", "a": "nature", "say": "a-YAK ee-ZEE", "where": "card", "ex": ["Kumda ayak izi var.", "There are footprints in the sand."]},
   {"id": "piknik", "tr": "piknik", "en": "picnic", "e": "🧺", "u": 1, "a": "nature", "say": "peek-NEEK", "where": "card", "ex": ["Bugün parkta piknik var.", "There's a picnic in the park today."]},
   {"id": "tahterevalli", "tr": "tahterevalli", "en": "seesaw", "e": "🛝", "u": "extra", "a": "nature", "say": "tah-teh-reh-val-LEE", "where": "card", "ex": ["Parkta tahterevalli var.", "There's a seesaw in the park."]},
+  {"id": "araba", "tr": "araba", "en": "car", "e": "🚗", "u": 1, "a": "vehicle", "say": "a-ra-BA", "where": "card", "ex": ["Araba çok güzel.", "The car is very nice."]},
+  {"id": "bisiklet", "tr": "bisiklet", "en": "bicycle", "e": "🚲", "u": 1, "a": "vehicle", "say": "bee-seek-LET", "where": "card", "ex": ["Bisiklet nerede?", "Where's the bicycle?"]},
   {"id": "otobus", "tr": "otobüs", "en": "bus", "e": "🚌", "u": 1, "a": "vehicle", "say": "o-to-BEWS", "where": "card", "ex": ["Otobüs nerede?", "Where's the bus?"]},
   {"id": "taksi", "tr": "taksi", "en": "taxi", "e": "🚕", "u": 1, "a": "vehicle", "sign": "TAKSİ", "where": "sign", "ex": ["Taksi! Havalimanına lütfen.", "Taxi! To the airport, please."]},
   {"id": "dolmus", "tr": "dolmuş", "en": "shared minibus", "e": "🚐", "u": "extra", "a": "vehicle", "say": "dol-MOOSH", "sign": "DOLMUŞ", "where": "sign", "ex": ["Dolmuş Lara'ya gidiyor.", "The dolmuş goes to Lara."]},

@@ -311,6 +311,9 @@ func _cars(dt: float) -> void:
 		if c["honk"] <= 0.0 and v > 1.5 and to_p.length() < 14.0 and to_p.normalized().dot(fwd) > .85:
 			c["honk"] = 3.5
 			Bus.emit_ev("sfx", {"name": "honk", "pos": g.position})
+		var reach := float(c.get("reach", 0.0))           # 8.3: a long body (the bus, the dolmuş) hits along its length
+		if reach > 0.0:
+			var along := clampf(to_p.dot(fwd), -reach, reach); dx += fwd.x * along; dz += fwd.z * along
 		if dx * dx + dz * dz < 5.5 and _hurt_cd <= 0.0 and not bool(p.get("rolling")) and v > 1.5:   # 8.3: a car waiting at red doesn't hit
 			_hurt_cd = 1.2
 			_hit_her(p, Vector3(dx, 0, dz))
