@@ -103,6 +103,7 @@ func _apply(city: Node3D) -> void:
 				sm.set_shader_parameter("rough", b.roughness)            # the same (lack of) shine as the material it replaces
 				sm.set_shader_parameter("spec", b.metallic_specular)
 				mats[b] = sm; _src[sm] = b
+				b.set_meta("facade_replaced", true)                  # no longer drawn: Atmosphere's flicker skips it
 				if b.emission_enabled and _probe == null: _probe = b
 			mi.set_surface_override_material(s, mats[b]); count += 1
 	_follow_night(true)
@@ -113,8 +114,11 @@ func _process(_dt: float) -> void:
 	_follow_night(false)
 
 func _follow_night(force: bool) -> void:
+	# SkyCycle.neon is the value it gives the old window materials; read it, not the probe, so a neon flicker that
+	# lands on the probe material (Atmosphere) can't make every facade in the city blink at once
 	var k := 0.0
-	if _probe: k = _probe.emission_energy_multiplier
+	if SkyCycle.me and SkyCycle.me.can_process(): k = SkyCycle.me.neon
+	elif _probe: k = _probe.emission_energy_multiplier
 	elif SkyCycle.me and SkyCycle.me.night: k = 1.0
 	if not force and is_equal_approx(k, _night): return
 	_night = k

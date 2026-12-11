@@ -561,6 +561,8 @@ func _dev_shot(p: Node3D) -> void:
 			p.global_position = Vector3(float(v[0]), 1.0, float(v[1])); p.yaw = float(v[2])
 			if v.size() > 3: p.pitch = float(v[3])           # 7.2's pitch: higher = looking down from above
 			p.snap_camera()
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--perftour="): await _dev_tour(p, a.substr(11), path); return
 	if "--npcinfo" in OS.get_cmdline_user_args():
 		var all := get_tree().root.find_children("*", "Npc", true, false)
 		var modes := {}
@@ -598,6 +600,32 @@ func _dev_shot(p: Node3D) -> void:
 			await get_tree().create_timer(.4).timeout
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(path)
+	get_tree().quit()
+
+# dev only: --shot=PATH --clear --perftour=x,z,yaw;x,z,yaw;... [--tourhours=13,22]: one windowed run visits every spot at
+# every hour, saves <PATH>_<x>_<z>_<h>.png and prints TOUR lines (fps over 3 s, average draw calls / primitives)
+func _dev_tour(p: Node3D, arg: String, path: String) -> void:
+	var hours := [13.0, 22.0]
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--tourhours="): hours = Array(a.substr(12).split(",")).map(func(h): return float(h))
+	for h in hours:
+		if SkyCycle.me: SkyCycle.me._pin_h = h; SkyCycle.me._tick(true)
+		for spot in arg.split(";"):
+			var v := spot.split(",")
+			p.global_position = Vector3(float(v[0]), 1.0, float(v[1])); p.yaw = float(v[2]); p.velocity = Vector3.ZERO
+			p.snap_camera()
+			var t0 := Time.get_ticks_msec()
+			await get_tree().create_timer(1.0).timeout
+			while Props.me and not Props.me._todo.is_empty() and Time.get_ticks_msec() - t0 < 8000: await get_tree().process_frame
+			await get_tree().create_timer(1.5).timeout
+			var f := 0; var dc := 0.0; var pr := 0.0; var t1 := Time.get_ticks_msec()
+			while Time.get_ticks_msec() - t1 < 3000:
+				await get_tree().process_frame; f += 1
+				dc += Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
+				pr += Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)
+			print("TOUR at %s,%s hour %d fps %.1f draws %.0f prims %.1fk cells %d" % [v[0], v[1], int(h), f / 3.0, dc / maxf(1, f), pr / maxf(1, f) / 1000.0, Props.me._cells.size() if Props.me else 0])
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png("%s_%s_%s_%d.png" % [path.get_basename(), v[0], v[1], int(h)])
 	get_tree().quit()
 
 # dev only (--shot=PATH --walk --close [--clear]): her from the front, side and back, standing then running

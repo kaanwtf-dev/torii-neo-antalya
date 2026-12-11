@@ -209,7 +209,9 @@ func _flicker(dt: float, night: bool) -> void:
 		if m is BaseMaterial3D and (m as BaseMaterial3D).has_meta("night"): pool.append(["kit", m])
 	for m in _neon_extra:
 		if is_instance_valid(m): pool.append(["extra", m])
-	if SkyCycle.me and not SkyCycle.me._win_mats.is_empty() and _rng.randf() < .25: pool.append(["win", SkyCycle.me._win_mats[_rng.randi() % SkyCycle.me._win_mats.size()]])
+	if SkyCycle.me and not SkyCycle.me._win_mats.is_empty() and _rng.randf() < .25:
+		var wm = SkyCycle.me._win_mats[_rng.randi() % SkyCycle.me._win_mats.size()]
+		if not (wm as Object).has_meta("facade_replaced"): pool.append(["win", wm])   # Surfaces swapped it out: not drawn
 	if pool.is_empty(): return
 	var p: Array = pool[_rng.randi() % pool.size()]
 	var m: BaseMaterial3D = p[1]
