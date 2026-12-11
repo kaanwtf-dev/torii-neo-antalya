@@ -608,11 +608,13 @@ func _dev_tour(p: Node3D, arg: String, path: String) -> void:
 	var hours := [13.0, 22.0]
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--tourhours="): hours = Array(a.substr(12).split(",")).map(func(h): return float(h))
+	if Lessons.me: Lessons.me.new_words = -999; Lessons.me.quiz_pend = false      # no vocab quiz over the tour shots
 	for h in hours:
 		if SkyCycle.me: SkyCycle.me._pin_h = h; SkyCycle.me._tick(true)
 		for spot in arg.split(";"):
 			var v := spot.split(",")
-			p.global_position = Vector3(float(v[0]), 1.0, float(v[1])); p.yaw = float(v[2]); p.velocity = Vector3.ZERO
+			var gy: float = p._ground_y(float(v[0]), float(v[1])) if p.has_method("_ground_y") else 0.0   # hills, the bridge deck
+			p.global_position = Vector3(float(v[0]), gy + 1.0, float(v[1])); p.yaw = float(v[2]); p.velocity = Vector3.ZERO
 			p.snap_camera()
 			var t0 := Time.get_ticks_msec()
 			await get_tree().create_timer(1.0).timeout
