@@ -242,6 +242,9 @@
   {"id": "kelebek", "tr": "kelebek", "en": "butterfly", "e": "🦋", "u": "extra", "a": "animal", "where": "card", "ex": ["Bahçede kelebekler var.", "There are butterflies in the garden."]},
   {"id": "kirpi", "tr": "kirpi", "en": "hedgehog", "e": "🦔", "u": "extra", "a": "animal", "where": "card", "ex": ["Parkta bir kirpi var!", "There's a hedgehog in the park!"]},
   {"id": "tavuk", "tr": "tavuk", "en": "chicken", "e": "🐔", "u": "extra", "a": "animal", "where": "card", "ex": ["Bahçede tavuklar var.", "There are chickens in the garden."]},
+  {"id": "sev", "tr": "sev", "en": "pet it / love it", "e": "💕", "u": 3, "a": "animal", "where": "card", "sign": "SEV", "ex": ["Bu kedi çok güzel. Sev!", "This cat is very pretty. Pet it!"]},
+  {"id": "balon", "tr": "balon", "en": "balloon", "e": "🎈", "u": 1, "a": "people", "where": "shout", "ex": ["Kırmızı balon var mı?", "Is there a red balloon?"]},
+  {"id": "misir", "tr": "mısır", "en": "corn", "e": "🌽", "u": 1, "a": "people", "where": "sign", "sign": "MISIR", "say": "muh-SUR", "ex": ["Mısır çok güzel.", "The corn is very good."]},
   {"id": "amca", "tr": "amca", "en": "uncle (any older man)", "e": "👴", "u": 1, "a": "people", "say": "am-JA", "where": "talk", "ex": ["Amca, saat kaç?", "Excuse me (uncle), what time is it?"]},
   {"id": "teyze", "tr": "teyze", "en": "auntie (any older woman)", "e": "👵", "u": 1, "a": "people", "say": "tay-ZEH", "where": "talk", "ex": ["Teyze çok tatlı.", "The auntie is very sweet."]},
   {"id": "abla", "tr": "abla", "en": "big sister (any young woman)", "e": "👩", "u": 1, "a": "people", "where": "talk", "ex": ["Abla, simit var mı?", "Sister, is there any simit?"]},
@@ -414,7 +417,9 @@
   "hava": [["Bugün hava çok güzel!", "The weather's lovely today!", 1], ["Yağmur yağacak galiba.", "I think it's going to rain.", 6], ["Of, çok sıcak!", "Ugh, it's so hot!", 1], ["Sis var, dikkatli sür.", "It's foggy, drive carefully.", 3]],
   "kedi": [["Miyav!", "Meow!", 1], ["Mır mır…", "Purr purr…", "extra"]],
   "kus": [["Cik cik!", "Tweet tweet!", 1]],
-  "kopek": [["Hav hav!", "Woof woof!", 1]]
+  "kopek": [["Hav hav!", "Woof woof!", 1]],
+  "cicekci": [["Çiçek! Taze çiçek!", "Flowers! Fresh flowers!", 1], ["Güller çok güzel!", "The roses are very pretty!", 1], ["Bir gül al, abla!", "Take a rose, sister!", 3]],
+  "balonci": [["Balon! Balon var!", "Balloons! I've got balloons!", 1], ["Kırmızı balon, mavi balon!", "Red balloon, blue balloon!", 1]]
  },
  "graffiti": ["ozgurluk", "umut", "hayat", "gulumse", "buradayim", "gece_bizim"],
  "book_fixes": {"kapı": "door (in tavla: a made point)", "kırık": "broken (in tavla: a hit checker)"}
