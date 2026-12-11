@@ -114,7 +114,7 @@ static func _reed_spots(rect: Rect2, rng: RandomNumberGenerator, _cell: Vector2i
 			if not rect.has_point(p) or absf(z) < BRIDGE_GAP or CityMap.roll(x, z, "nature_rr") > .55: continue
 			if _near_spot(z, east, 3.4): continue
 			var at = Vector3(p.x, wy - .2, p.y) if wet else p
-			out.append(T.nature_meet(Props.at(at, rng.randf() * TAU, rng.randi() % 3, rng.randf_range(.85, 1.15)), "kamis", .12))
+			out.append(T.nature_meet(Props.at(at, rng.randf() * TAU, rng.randi() % 3, rng.randf_range(.85, 1.15)), "kamis" if CityMap.roll(p.x, p.y, "nature_nh") < .6 else "nehir", .12))
 		z += 2.6
 	return out
 

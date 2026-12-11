@@ -32,12 +32,12 @@ static var _lamps := {}                 # Vector2i (10 m) -> Array of lamp posts
 static func register() -> void:
 	Props.register("nature_palm", {
 		"build": _palm_meshes, "place": _palm_spots,
-		"r": .6, "free_r": .3, "free_h": 3.0, "dist": 150.0, "density": [1.0, .85, .65],
+		"r": .6, "free_r": .3, "free_h": 3.0, "dist": 90.0, "density": [1.0, .85, .65],
 		"regions": ["downtown", "beach", "park", "riverside"],
 		"collider": {"cyl": Vector2(.28, 3.0)}})
 	Props.register("nature_plane", {
 		"build": _plane_meshes, "place": _plane_spots,
-		"r": 1.3, "free_r": .5, "free_h": 3.0, "dist": 150.0, "density": 1.0,
+		"r": 1.3, "free_r": .5, "free_h": 3.0, "dist": 90.0, "density": 1.0,
 		"regions": ["downtown", "park", "westbank"],
 		"collider": {"cyl": Vector2(.42, 3.0)}})
 	Props.register("nature_orange", {

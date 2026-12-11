@@ -24,7 +24,7 @@ static func register() -> void:
 		"collider": {"cyl": Vector2(.1, 2.3)}})
 	Props.register("nature_lifeguard", {
 		"build": _tower_mesh, "place": _tower_spots,
-		"r": 1.6, "free_r": 1.0, "free_h": 3.2, "dist": 150.0, "density": 1.0, "regions": ["beach"],
+		"r": 1.6, "free_r": 1.0, "free_h": 3.2, "dist": 90.0, "density": 1.0, "regions": ["beach"],
 		"collider": {"box": Vector3(1.8, 3.4, 1.8)}})
 	Props.register("nature_bufe", {
 		"build": _bufe_meshes, "place": _bufe_spots,
@@ -66,8 +66,10 @@ static func _tiles() -> void:
 		Kit.p_ring(i, 3.5, 3.5, 3.6, 1.6, Color("e8452f"))
 		for p in [Vector2i(0, 3), Vector2i(7, 3), Vector2i(3, 0), Vector2i(3, 7)]: Kit.p_rect(i, p.x, p.y, 1, 2, Color("ffffff")))
 
-# a sign quad facing +z (back = true: facing -z, still readable from that side)
+# a sign quad facing +z (back = true: facing -z, still readable from that side); h <= 0: from the text's own shape
 static func _sign_quad(m: Kit.Mesher, c: Vector3, w: float, h: float, tile: String, back := false) -> void:
+	if h <= 0.0:
+		var u := Kit.uv(tile); h = w * u.size.y / maxf(u.size.x, .0001)
 	var x0 := c.x - w * .5; var x1 := c.x + w * .5; var y0 := c.y - h * .5; var y1 := c.y + h * .5
 	if back: m.quad(Vector3(x1, y0, c.z), Vector3(x0, y0, c.z), Vector3(x0, y1, c.z), Vector3(x1, y1, c.z), tile)
 	else: m.quad(Vector3(x0, y0, c.z), Vector3(x1, y0, c.z), Vector3(x1, y1, c.z), Vector3(x0, y1, c.z), tile)
@@ -147,7 +149,7 @@ static func _tower_mesh() -> ArrayMesh:
 		for z in [-.86, .86]: m.box(Vector3(x, 2.75, z), Vector3(.06, 1.3, .06), wh)
 	m.box(Vector3(0, 3.42, 0), Vector3(2.1, .1, 2.1), {"top": red, "side": red})                          # the roof
 	m.box(Vector3(0, 2.62, -.86), Vector3(1.8, .55, .06), wh)                                               # back board
-	_sign_quad(m, Vector3(0, 2.62, -.9), 1.62, .38, word, true)                                              # read from the land
+	_sign_quad(m, Vector3(0, 2.62, -.9), 1.66, 0.0, word, true)                                              # read from the land
 	m.box(Vector3(0, 2.38, .3), Vector3(.5, .06, .4), Color("2f7fd0"))                                       # the chair
 	m.box(Vector3(0, 2.62, .1), Vector3(.5, .45, .06), Color("2f7fd0"))
 	for x in [-.32, .32]: m.box(Vector3(x, 1.0, -1.45), Vector3(.07, 2.25, .07), wh)                       # the ladder (land side)
@@ -194,12 +196,14 @@ static func _bufe_meshes() -> Array:
 		m.layer = "cut"                                                                         # a striped awning
 		m.quad(Vector3(-1.3, 2.05, .62), Vector3(1.3, 2.05, .62), Vector3(1.3, 1.78, 1.25), Vector3(-1.3, 1.78, 1.25), ["nature_cloth", Color("8fc0f0")])
 		m.layer = "solid"
-		_sign_quad(m, Vector3(0, 2.75, .6), 2.2, .42, word)
-		_sign_quad(m, Vector3(0, 2.75, .58), 2.2, .42, word, true)
+		_sign_quad(m, Vector3(0, 2.75, .615), 2.2, .42, word)
+		_sign_quad(m, Vector3(0, 2.75, .565), 2.2, .42, word, true)
 		m.box(Vector3(0, 2.75, .59), Vector3(2.3, .5, .02), blue)
-		if menu != "": m.quad(Vector3(1.205, .25, .55), Vector3(1.205, .25, -.55), Vector3(1.205, .7, -.55), Vector3(1.205, .7, .55), menu)
-		m.box(Vector3(1.75, .4, .2), Vector3(.8, .8, .6), {"top": Color("dfe8f0"), "side": Color("f2f2f2")})   # the ice-cream chest
-		m.box(Vector3(1.75, .55, .51), Vector3(.6, .3, .02), Color("e0483c"))
+		if menu != "":                                                                       # the menu on its side wall
+			var u := Kit.uv(menu); var mh := 1.5 * u.size.y / maxf(u.size.x, .0001)
+			m.quad(Vector3(1.205, .5 - mh * .5, .75), Vector3(1.205, .5 - mh * .5, -.75), Vector3(1.205, .5 + mh * .5, -.75), Vector3(1.205, .5 + mh * .5, .75), menu)
+		m.box(Vector3(-1.75, .4, .2), Vector3(.8, .8, .6), {"top": Color("dfe8f0"), "side": Color("f2f2f2")})   # the ice-cream chest
+		m.box(Vector3(-1.75, .55, .51), Vector3(.6, .3, .02), Color("e0483c"))
 		for x in [-.7, .7]: m.cyl(Vector3(x, 0, 1.3), .2, .55, 6, Color("e0483c"), .2)          # two stools
 		out.append(m.commit())
 	return out
@@ -316,7 +320,7 @@ static func _mark_spots(rect: Rect2, rng: RandomNumberGenerator, _cell: Vector2i
 	for p in CityMap.scatter(rect, rng, 16, [CityMap.SAND]):
 		var k := rng.randf()
 		if p.x > 123.0:
-			out.append(T.nature_meet(Props.at(p, rng.randf() * TAU, 1), "deniz_kabugu", .15))
+			out.append(T.nature_meet(Props.at(p, rng.randf() * TAU, 1), "deniz_kabugu" if CityMap.roll(p.x, p.y, "nature_dk") < .6 else "deniz", .15))
 		elif k < .45:
 			out.append(T.nature_meet(Props.at(p, east + rng.randf_range(-.7, .7), 0), "ayak_izi", .1))
 		elif k < .7:

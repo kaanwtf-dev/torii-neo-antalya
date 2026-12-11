@@ -22,7 +22,7 @@ static func register() -> void:
 		"r": 1.4, "free_r": .5, "free_h": 1.8, "dist": 90.0, "density": 1.0, "regions": ["park"],
 		"collider": {"cyl": Vector2(.55, 1.6)}})
 	Props.register("nature_seesaw", {
-		"build": _seesaw_mesh, "place": func(rect, _rng, _cell): return _one(rect, PLAY + Vector2(-2.2, -2.6), PI * .5, "tahterevalli"),
+		"build": _seesaw_mesh, "place": func(rect, _rng, _cell): return _one(rect, PLAY + Vector2(-1.4, -2.5), PI * .5, "tahterevalli"),
 		"r": 1.5, "free_r": .4, "free_h": .8, "dist": 90.0, "density": 1.0, "regions": ["park"]})
 	Props.register("nature_playmat", {
 		"build": _mat_mesh, "place": func(rect, _rng, _cell): return _one(rect, PLAY, 0.0, "oyun_parki"),
