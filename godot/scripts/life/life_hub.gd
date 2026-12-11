@@ -22,6 +22,7 @@ var _rendered := {}              # filled by the worker thread
 var _p3: Array = []              # one-shot players
 var _r3 := 0
 var t := 0.0
+var cache := {}                  # meshes built at run time (bird poses, held things): they go with the hub
 
 const BUILD_US := 1200           # build budget per frame
 
@@ -47,7 +48,7 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	if _task >= 0: WorkerThreadPool.wait_for_task_completion(_task); _task = -1
 	if me == self: me = null
-	_jobs.clear(); _snd.clear(); _rendered.clear()
+	_jobs.clear(); _snd.clear(); _rendered.clear(); cache.clear()
 
 func _physics_process(dt: float) -> void:
 	t += dt
