@@ -64,6 +64,7 @@ const KINDS := [
 	"40_upper",
 	"40_walls",
 	"41_victorian",
+	"42_brick",
 	"45_surfaces",
 	"50_nature_beach",
 	"50_nature_park",

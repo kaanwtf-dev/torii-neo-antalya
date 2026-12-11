@@ -364,7 +364,14 @@
   {"id": "buz", "tr": "buz", "en": "ice", "e": "🧊", "u": 1, "a": "fight", "where": "card", "ex": ["Buz çok soğuk!", "The ice is very cold!"]},
   {"id": "zehir", "tr": "zehir", "en": "poison", "e": "☠️", "u": "extra", "a": "fight", "where": "card", "ex": ["Dikkat, zehir!", "Careful, poison!"]},
   {"id": "yetenek", "tr": "yetenek", "en": "skill / talent", "e": "🌟", "u": "extra", "a": "fight", "where": "card", "ex": ["Yeni bir yetenek!", "A new skill!"]},
-  {"id": "yaratik", "tr": "yaratık", "en": "creature", "e": "👾", "u": "extra", "a": "fight", "say": "ya-ra-TUK", "where": "card", "ex": ["Bu yaratık ne?", "What's this creature?"]}
+  {"id": "yaratik", "tr": "yaratık", "en": "creature", "e": "👾", "u": "extra", "a": "fight", "say": "ya-ra-TUK", "where": "card", "ex": ["Bu yaratık ne?", "What's this creature?"]},
+  {"id": "duvar_resmi", "tr": "duvar resmi", "en": "mural (a painting on a wall)", "e": "🎨", "u": "extra", "a": "building", "say": "doo-VAR res-MEE", "where": "card", "ex": ["Bu duvar resmi çok güzel.", "This mural is very beautiful."]},
+  {"id": "masa", "tr": "masa", "en": "table", "e": "🍽", "u": 1, "a": "shop", "where": "card", "ex": ["Kafede bir masa var.", "There's a table at the café."]},
+  {"id": "meyhane", "tr": "meyhane", "en": "tavern (meze, music, long evenings)", "e": "🍢", "u": "extra", "a": "shop", "say": "mey-ha-NEH", "sign": "MEYHANE", "where": "sign", "ex": ["Meyhane akşam açık.", "The tavern is open in the evening."]},
+  {"id": "gunun_menusu", "tr": "günün menüsü", "en": "today's menu", "e": "📋", "u": "extra", "a": "shop", "say": "gew-NEWN me-new-SEW", "sign": "GÜNÜN MENÜSÜ", "where": "sign", "ex": ["Günün menüsü ne?", "What's today's menu?"]},
+  {"id": "lokum", "tr": "lokum", "en": "Turkish delight", "e": "🍬", "u": "extra", "a": "building", "say": "lo-KOOM", "sign": "LOKUM", "where": "sign", "ex": ["Bu lokum çok güzel.", "This Turkish delight is very good."]},
+  {"id": "sabun", "tr": "sabun", "en": "soap", "e": "🧼", "u": 1, "a": "building", "say": "sa-BOON", "sign": "SABUN", "where": "sign", "ex": ["Sabun nerede?", "Where's the soap?"]},
+  {"id": "kolonya", "tr": "kolonya", "en": "lemon cologne (offered to guests)", "e": "🍋", "u": "extra", "a": "building", "say": "ko-LON-ya", "sign": "KOLONYA", "where": "sign", "ex": ["Kolonya var mı?", "Is there any cologne?"]}
  ],
  "shops": {
   "firin": {"names": ["DENİZ FIRINI", "ÖZ ANTALYA FIRINI", "KARDEŞLER FIRINI", "TAŞ FIRIN"], "extra": ["TAZE EKMEK", "SICAK SİMİT", "PİDE · SİMİT · POĞAÇA"], "id": "firin", "sign": "FIRIN"},
@@ -396,7 +403,8 @@
   "market": {"names": ["MİNİ MARKET", "MERKEZ MARKET", "GÜNEŞ MARKET"], "extra": ["24 SAAT AÇIK"], "id": "", "sign": "MARKET"},
   "tamirci": {"names": ["OTO TAMİR", "USTA OTO SERVİS"], "extra": ["LASTİK · YAĞ"], "id": "tamirci", "sign": "OTO TAMİR"},
   "halici": {"names": ["ANADOLU HALI", "HALI KİLİM"], "extra": ["EL DOKUMASI"], "id": "halici", "sign": "HALI · KİLİM"},
-  "atari_salonu": {"names": ["ATARİ SALONU", "NEON ATARİ"], "extra": ["JETON 5 TL"], "id": "atari_salonu", "sign": "ATARİ SALONU"}
+  "atari_salonu": {"names": ["ATARİ SALONU", "NEON ATARİ"], "extra": ["JETON 5 TL"], "id": "atari_salonu", "sign": "ATARİ SALONU"},
+  "meyhane": {"names": ["ÇINAR MEYHANESİ", "LİMAN MEYHANESİ", "ESKİ DOSTLAR MEYHANESİ"], "extra": ["MEZE · MÜZİK"], "id": "meyhane", "sign": "MEYHANE"}
  },
  "streets": {
   "sokak": ["Lale", "Gül", "Menekşe", "Papatya", "Çınar", "Zeytin", "Portakal", "Limon", "Güneş", "Ay", "Yıldız", "Deniz", "Bulut", "Kedi", "Martı", "Simit", "Çiçek", "Bahçe", "Kuş", "Palmiye", "Yağmur", "Köprü"],
