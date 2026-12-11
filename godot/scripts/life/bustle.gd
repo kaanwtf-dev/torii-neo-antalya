@@ -29,6 +29,7 @@ func _dev_shots(dir: String) -> void:
 	for r in 5:
 		await tree.create_timer(3.0 if r == 0 else 5.0).timeout
 		var hr := int(_hour())
+		print("BUSTLE live %d at %s hour %d" % [live, str(HUB.me.her.round()) if HUB.me else "?", hr])
 		for nd in _nodes.duplicate():
 			if not is_instance_valid(nd) or nd._state != 3: continue
 			for g in nd.groups:
@@ -38,6 +39,7 @@ func _dev_shots(dir: String) -> void:
 				if not is_instance_valid(m) or HUB.me == null or m.global_position.distance_to(HUB.me.her) > 30.0: continue
 				done[key] = true
 				var yaw := m.global_rotation.y
+				var prev := cam.get_viewport().get_camera_3d()
 				cam.global_position = m.global_position + Basis(Vector3.UP, yaw) * Vector3(2.2, 1.7, 3.6)
 				cam.look_at(m.global_position + Vector3(0, .9, 0))
 				cam.make_current()
@@ -46,6 +48,8 @@ func _dev_shots(dir: String) -> void:
 				await RenderingServer.frame_post_draw
 				tree.root.get_viewport().get_texture().get_image().save_png("%s/%s.png" % [dir, key])
 				print("BUSTLESHOT ", key)
+				if prev and prev != cam: prev.make_current()
+				for c in tree.root.find_children("*", "CanvasLayer", true, false): (c as CanvasLayer).visible = true
 const STEP := 1.5                    # walk path: a sample every 1.5 m
 const INSET := 1.9                   # ... this far in from the kerb (canopy trunks stand at 1.2, patios start at 2.1)
 const SIDE := [0.0, .5, -.4, 1.0]    # sideways tries (+ = away from the road) round a bench, a bin, a bus stop
@@ -62,6 +66,7 @@ var _talk_cd := 4.0
 var groups: Array = []               # Dictionaries, one per moving / sitting group
 var _pts: Array = []                 # walk: [Vector2 base point, Vector2 inward normal, ground y] per sample
 var _side: PackedFloat32Array = []   # walk: the chosen sideways offset per sample (NAN = blocked)
+var _measured := false
 var _meas := 0                       # walk: samples measured so far
 var _loop := true                    # walk: round the whole block, or back and forth on [_a, _b]
 var _a := 0.0
@@ -95,7 +100,7 @@ func _process(dt: float) -> void:
 	if _chk <= 0.0:
 		_chk = .5
 		if _state == 0 and d < BUILD_R[job]:
-			if job == "walk": _state = 1; _meas = 0; _pts.clear(); _side.clear()
+			if job == "walk" and not _measured: _state = 1      # the way is measured once (the city doesn't move)
 			else: _state = 2; HUB.later(_build)
 		elif _state == 3 and d > FREE_R[job]:
 			_unbuild()
@@ -150,12 +155,13 @@ func _build() -> void:
 		_shots_on = true
 		for x in OS.get_cmdline_user_args():
 			if x.begins_with("--bustleshots="): _dev_shots(x.substr(14))
+	rr.seed = seed                       # the same people every time she comes back
+	_state = 3
 	match job:
 		"walk": _build_walk()
 		"patio": _build_patio()
 		"bike": _build_bike()
 		"wait": _build_wait()
-	_state = 3
 
 func _unbuild() -> void:
 	for g in groups:
@@ -163,10 +169,14 @@ func _unbuild() -> void:
 			for n in g.get(k, []):
 				if is_instance_valid(n): (n as Node).queue_free()
 	groups.clear()
+	_gen += 1
 	_state = 0
 
 # ================================================================ walk: measuring the way round the block
+static var _meas_frame := -1
 func _measure() -> void:
+	if _meas_frame == Engine.get_process_frames(): return       # one block measures per frame
+	_meas_frame = Engine.get_process_frames()
 	if _space == null:
 		_space = get_world_3d().direct_space_state
 		_probe = BoxShape3D.new(); _probe.size = Vector3(1.25, 1.2, 1.25)
@@ -204,6 +214,7 @@ func _measure() -> void:
 				_side[_meas] = o; break
 		_meas += 1
 	if _meas < _pts.size(): return
+	_measured = true
 	# round the block if every sample is clear, else back and forth on the longest clear stretch
 	var n := _pts.size()
 	var first_bad := -1
@@ -247,7 +258,7 @@ func _way(s: float, lat: float) -> Vector3:
 	return Vector3(p.x, lerpf(A[2], B[2], f), p.y)
 
 func _build_walk() -> void:
-	if _pts.is_empty(): return
+	if _pts.is_empty() or (not _loop and _b - _a < 5.0): return
 	var mid: bool = P.get("mid", false)
 	var night := _night()
 	var k := dens()
@@ -261,32 +272,41 @@ func _build_walk() -> void:
 		elif r < .54: kind = "jog"
 		elif r < .7: kind = "scoot"
 		if night and (kind == "scoot" or kind == "jog"): kind = "solo"
-		var g := {"kind": kind, "men": [], "things": [], "dir": 1.0 if (i % 2 == 0) else -1.0,
-			"s": (_a if not _loop else 0.0) + span * (float(i) + rr.randf() * .6) / n, "yaw": 0.0, "stop": 0.0, "ph": rr.randf() * TAU}
-		var woman := rr.randf() < .5
-		match kind:
-			"solo":
-				g["sp"] = rr.randf_range(1.1, 1.45)
-				g["men"].append(_person("female" if woman else "male", rr.randf_range(.95, 1.03), i))
-			"couple":
-				g["sp"] = rr.randf_range(.95, 1.2)
-				g["men"].append(_person("male", 1.0, i)); g["men"].append(_person("female", .97, i + 1))
-			"dog":
-				g["sp"] = rr.randf_range(1.0, 1.25)
-				g["men"].append(_person("female" if woman else "male", 1.0, i))
-				var col := rr.randi() % 4
-				g["dogm"] = [_cached("bustle_dog%d_0" % col, _dog_mesh.bind(col, 0)), _cached("bustle_dog%d_1" % col, _dog_mesh.bind(col, 1)),
-					_cached("bustle_dog%d_2" % col, _dog_mesh.bind(col, 2))]
-				g["things"].append(_mi(g["dogm"][0]))
-				g["things"].append(_mi(_cached("bustle_leash", _leash_mesh)))
-			"jog":
-				g["sp"] = rr.randf_range(2.6, 3.2)
-				g["men"].append(_person("female" if woman else "male", 1.0, i))
-			"scoot":
-				g["sp"] = rr.randf_range(1.8, 2.3)
-				g["men"].append(_person("female" if woman else "male", .66, i))
-				g["things"].append(_mi(_cached("bustle_scooter", _scooter_mesh)))
-		groups.append(g)
+		var sp: float = {"solo": rr.randf_range(1.1, 1.45), "couple": rr.randf_range(.95, 1.2), "dog": rr.randf_range(1.0, 1.25),
+			"jog": rr.randf_range(2.6, 3.2), "scoot": rr.randf_range(1.8, 2.3)}[kind]
+		var g := {"kind": kind, "men": [], "things": [], "dir": 1.0 if (i % 2 == 0) else -1.0, "sp": sp,
+			"s": (_a if not _loop else 0.0) + span * (float(i) + rr.randf() * .6) / n, "yaw": 0.0, "ph": rr.randf() * TAU,
+			"woman": rr.randf() < .5, "sc": rr.randf_range(.95, 1.03), "col": rr.randi() % 4, "i": i}
+		_later(_make_walk.bind(g))
+
+# one group's people (a LifeHub job each, so a block never builds 8 people in one frame)
+func _make_walk(g: Dictionary) -> void:
+	var i: int = g["i"]; var woman: bool = g["woman"]
+	match str(g["kind"]):
+		"solo":
+			g["men"].append(_person("female" if woman else "male", g["sc"], i))
+		"couple":
+			g["men"].append(_person("male", 1.0, i)); g["men"].append(_person("female", .97, i + 1))
+		"dog":
+			g["men"].append(_person("female" if woman else "male", 1.0, i))
+			var col: int = g["col"]
+			g["dogm"] = [_cached("bustle_dog%d_0" % col, _dog_mesh.bind(col, 0)), _cached("bustle_dog%d_1" % col, _dog_mesh.bind(col, 1)),
+				_cached("bustle_dog%d_2" % col, _dog_mesh.bind(col, 2))]
+			g["things"].append(_mi(g["dogm"][0]))
+			g["things"].append(_mi(_cached("bustle_leash", _leash_mesh)))
+		"jog":
+			g["men"].append(_person("female" if woman else "male", 1.0, i))
+		"scoot":
+			g["men"].append(_person("female" if woman else "male", .66, i))
+			g["things"].append(_mi(_cached("bustle_scooter", _scooter_mesh)))
+	groups.append(g)
+
+# a build job that is dropped if the spot was freed (or freed and built again) before its turn
+var _gen := 0
+func _later(f: Callable) -> void:
+	var gen := _gen
+	HUB.later(func():
+		if is_inside_tree() and _state == 3 and gen == _gen: f.call())
 
 # ================================================================ walk: moving
 func _walk(dt: float, h) -> void:
@@ -428,14 +448,18 @@ func _build_patio() -> void:
 	for st in seats:
 		var p: Vector2 = st["pos"]
 		if CityMap.roll(p.x, p.y, "bustle_sit%d" % int(_hour() / 6.0)) > (.62 if not night else .45) * (.6 + .4 * k): continue
-		var woman := CityMap.roll(p.y, p.x, "bustle_sw") < .5
-		var n := _person("female" if woman else "male", 1.0, i)
-		var gy := CityMap.ground_y(p.x, p.y)
-		var hips: float = Npc._hips.get(n.scene_kind, 1.0)
-		n.position = Vector3(p.x, gy + float(st.get("y", .45)) + .07 - hips * n.scale.y, p.y)
-		n.rotation.y = float(st["yaw"])
-		groups.append({"men": [n], "things": [], "ph": CityMap.roll(p.x, p.y, "bustle_sp") * 20.0, "table": st["table"]})
+		_later(_make_sitter.bind(st, i))
 		i += 1
+
+func _make_sitter(st: Dictionary, i: int) -> void:
+	var p: Vector2 = st["pos"]
+	var woman := CityMap.roll(p.y, p.x, "bustle_sw") < .5
+	var n := _person("female" if woman else "male", 1.0, i)
+	var gy := CityMap.ground_y(p.x, p.y)
+	var hips: float = Npc._hips.get(n.scene_kind, 1.0)
+	n.position = Vector3(p.x, gy + float(st.get("y", .45)) + .07 - hips * n.scale.y, p.y)
+	n.rotation.y = float(st["yaw"])
+	groups.append({"men": [n], "things": [], "ph": CityMap.roll(p.x, p.y, "bustle_sp") * 20.0, "table": st["table"]})
 
 func _patio(h, d: float) -> void:
 	if d > 45.0: return
