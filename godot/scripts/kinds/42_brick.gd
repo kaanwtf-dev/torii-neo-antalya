@@ -50,10 +50,10 @@ static func register() -> void:
 	var R := ["downtown"]
 	Props.register("brick_bldg", {"build": func(): return _bldg_meshes(0), "place": func(r, g, c): return _bldg_spots(r, g, c, 0),
 		"r": 5.0, "free": false, "overlap": false, "clear": false, "dist": 150.0, "density": [1.0, 1.0, 1.0], "regions": R,
-		"collider": {"box": Vector3(SW[0], 7.6, SDP[0])}})
+		"collider": {"box": Vector3(SW[0], 7.6, SDP[0]), "layer": 96}})
 	Props.register("brick_bldg_s", {"build": func(): return _bldg_meshes(1), "place": func(r, g, c): return _bldg_spots(r, g, c, 1),
 		"r": 4.0, "free": false, "overlap": false, "clear": false, "dist": 150.0, "density": [1.0, 1.0, 1.0], "regions": R,
-		"collider": {"box": Vector3(SW[1], 7.6, SDP[1])}})
+		"collider": {"box": Vector3(SW[1], 7.6, SDP[1]), "layer": 96}})
 	# what glows at night (shop windows, lit windows, bulbs) is split off into kinds drawn within 90 m: it then joins the
 	# night surface the shops of 40_ already have in those cells instead of adding a draw call per cell at 150 m
 	Props.register("brick_lit", {"build": _lit_meshes, "place": _lit_spots, "r": .3, "free": false, "overlap": false,

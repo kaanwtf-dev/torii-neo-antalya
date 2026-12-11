@@ -47,6 +47,7 @@ static var detail := 1.0               # the detail-density hook: every kind's d
 const CELL := 40.0
 const DECAL_Y := .035                  # how far a ground decal floats over the surface
 const PROP_LAYER := 32                 # physics layer 6: prop colliders. She collides with it; monsters (mask 1) don't
+# 8.4: whole-building props (41_ houses, 42_ brick) use "layer": 96 = 32 + 64 so the camera ray (NOT_PROPS) sees them
 const NOT_PROPS := 0xFFFFFFFF ^ PROP_LAYER     # a ray mask that ignores prop colliders (cars', walkers', drops' ground rays)
 const KINDS_DIR := "res://scripts/kinds"
 # every kinds file, by name (no .gd), in file order. ADD YOUR LINE HERE (one per builder); a file not listed is ignored.

@@ -27,6 +27,14 @@ const PLANES := [Vector2(31, -72), Vector2(9, -48),                             
 	Vector2(-256, -140), Vector2(-256, -60), Vector2(-256, 20), Vector2(-256, 100)]   # West Bank plots
 const LEAF := Color("4f8a34")
 
+# 8.4: 41_'s house lots (Midtown's + the quiet ones elsewhere) and 42_'s brick sites + patios: no courtyard tree in them
+static func _built(p: Vector2) -> bool:
+	for l in load("res://scripts/kinds/41_victorian.gd")._all():
+		if (l["rect"] as Rect2).grow(1.5).has_point(p): return true
+	for s in load("res://scripts/kinds/42_brick.gd").sites():
+		if (s["foot"] as Rect2).merge(s["patio"]).grow(1.5).has_point(p): return true
+	return false
+
 static var _lamps := {}                 # Vector2i (10 m) -> Array of lamp posts (Vector2); plain data, kept across reloads
 
 static func register() -> void:
@@ -384,6 +392,7 @@ static func _orange_spots(rect: Rect2, rng: RandomNumberGenerator, _cell: Vector
 			var p := Vector2(rng.randf_range(br.position.x, br.end.x), rng.randf_range(br.position.y, br.end.y))
 			if not rect.has_point(p) or CityMap.surface(p.x, p.y) != CityMap.SIDEWALK: continue
 			if Midtown.in_lot(p.x, p.y, 1.5): continue                   # 8.4: a Midtown house lot (left for the houses)
+			if _built(p): continue                                       # 8.4: a Victorian lot off Midtown / a brick café (41_, 42_)
 			var wall := CityMap.nearest_wall(p.x, p.y, 4.0)
 			if not wall.is_empty() and float(wall["dist"]) < 2.6: continue
 			if CityMap.roll(p.x, p.y, "nature_oc") > .55 or nature_lamp_near(p, 3.5): continue
