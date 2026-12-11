@@ -130,17 +130,20 @@ class CoastNode extends Node3D:
 			var a: Vector2 = e[0]; var b: Vector2 = e[1]; var out: Vector2 = e[2]
 			var L := a.distance_to(b); var dir := (b - a) / L
 			var t := 0.0
+			var base := Kit.mesher(); var nb := 0          # the ground / walls: one mesh per 2 chunks (fewer draw calls)
 			while t < L - .01:
 				var t1 := minf(t + float(S.CHUNK), L)
-				var base := Kit.mesher(); var det := Kit.mesher()
+				var det := Kit.mesher()
 				var s := t
 				while s < t1 - .01:
 					var s1 := minf(s + float(S.STEP), t1)
 					S._segment(base, det, a + dir * s, a + dir * s1, out, s, s1, float(ei))
 					s = s1
-				_add(base.commit(), 0.0)
 				_add(det.commit(), float(S.DETAIL_FAR))
+				nb += 1
+				if nb % 2 == 0: _add(base.commit(), 0.0); base = Kit.mesher()
 				t = t1
+			_add(base.commit(), 0.0)
 			S._corner(det_corner(), a, out)
 			ei += 1
 		_add(_corners.commit(), float(S.DETAIL_FAR))
@@ -156,20 +159,23 @@ class CoastNode extends Node3D:
 		if far > 0.0: mi.visibility_range_end = far; mi.visibility_range_end_margin = 10.0
 		add_child(mi)
 
+	# the ring sits round whichever camera is drawing (hers, a cutscene's, a dev shot's), sized like the sky dome
 	func _process(_dt: float) -> void:
 		if aerial: return
 		var sky = SkyCycle.me
 		if sky == null or not is_instance_valid(sky): return
+		var cam := get_viewport().get_camera_3d()
+		if cam == null: return
 		if ring == null:
-			var holder = sky.get("_sky")
-			if not (holder is Node3D): return
 			ring_mat = ShaderMaterial.new(); ring_mat.shader = load("res://scripts/kinds/55_coast.gd")._ring_shader()
 			ring_mat.render_priority = -99
 			ring = MeshInstance3D.new(); ring.name = "Horizon"; ring.mesh = load("res://scripts/kinds/55_coast.gd")._ring_mesh()
 			ring.material_override = ring_mat; ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			ring.extra_cull_margin = 16384.0
-			(holder as Node3D).add_child(ring)
-			tree_exiting.connect(func(): if is_instance_valid(ring): ring.queue_free())
+			add_child(ring)
+		var cp := cam.global_position
+		ring.global_position = Vector3(cp.x, 0, cp.z)
+		ring.scale = Vector3.ONE * maxf(.25, cam.far * .92 / 420.0)
 		var dm = sky.get("_dome_mat")
 		if dm is ShaderMaterial:
 			ring_mat.set_shader_parameter("fogc", (dm as ShaderMaterial).get_shader_parameter("fogc"))

@@ -372,7 +372,9 @@ func dawn(on: bool) -> void: _dawn_forced = on; dawn_target = 1.0 if on else 0.0
 # ---------------------------------------------------------------- every frame
 func _process(dt: float) -> void:
 	if world == null: return
-	if cam == null or not is_instance_valid(cam): cam = world.get_viewport().get_camera_3d()
+	var vc := world.get_viewport().get_camera_3d()          # 8.5: whichever camera is drawing (hers, a cutscene's, a dev shot's)
+	if vc: cam = vc
+	elif cam == null or not is_instance_valid(cam): cam = null
 	_dawn_watch()
 	dawn_mix = move_toward(dawn_mix, dawn_target, dt * .35)
 	if ps1:

@@ -467,3 +467,20 @@ every 8.4 builder's stuff; more outside is welcome too.
   palettes, jacket / vest / skirt, hat, glasses, bag / backpack, beard / moustache; old = grey, stoop, slower). The
   outfit atlas is recoloured by a per-kind vertex mask (no new textures); pieces = one cached vertex-colour mesh per
   head / body bone on one shared material. Seed -1 or a `_base` outfit (Kaan, tavla Kaan) = the plain fixed look.
+
+---------------------------------------------------------------------------------------------------------------------
+
+## 12. The coast (8.5, `kinds/55_coast.gd`)
+
+Kaan: "fix this edge of map blend with something". The island's outline (x -520..130, the suburbs to 152, z -424..332)
+gets, once at load (a `Coast` node built from `register()`): a sand / pebble band + a wavy slope under the water + a
+foam line and a far wave on the wild coast, boulders on the edge; promenade paving + coping + seawall + railing +
+tetrapods on the town coast (the aprons, the suburbs' south side); wet sand + foam on the east beach. Ground / walls are
+one mesh per 240 m, rocks / railings / tetrapods per 120 m with `visibility_range_end` 190 m. The river mouth is left
+alone. The invisible walls stay player.gd's (BOUNDS + the east sea's water check): they sit on that line.
+Offshore: 11 fishing boats + buoys (one mesh). Horizon: a mountain ring (Beydağları W, Taurus N, a headland E, islets S)
+round the drawing camera, inside the sky dome, coloured from the dome's `fogc` / `hor` every frame (sky.gd now follows
+whichever camera is drawing, so cutscenes and dev shots get the sky round them too).
+Streamed kinds on the plains off the grid: `coast_patch` (dirt / dry grass / gravel / green decals, some stretched into
+worn paths), `coast_scrub` (walk-through), `coast_tree` (olives + stone pines, thin trunk collider, mostly < 110 m from
+the sea). Words: dalga, dalgakıran, kaya, çalı, zeytin ağacı, çam ağacı. Dev: `--nocoast` = the game without it.
