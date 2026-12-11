@@ -407,3 +407,29 @@ short (`perl -e 'alarm 50; exec @ARGV' godot ...`).
 - Batched kinds have no night mode; a kind with `"night"` becomes unbatched (a draw call per variant per cell).
 - Any new ground ray (a new NPC, a new vehicle, a new drop) should set `q.collision_mask = Props.NOT_PROPS` (or 1),
   or it lands on top of props.
+
+---------------------------------------------------------------------------------------------------------------------
+
+## 11. Midtown (8.4 "soul")
+
+Neo Antalya's leafy district, after Midtown Sacramento: tree tunnels, Victorian houses with porches and front yards
+between apartment blocks, old brick with murals, patios. Where it is lives in `scripts/midtown.gd` (class `Midtown`,
+all static): **x -44.5..84.5, z 35.5..155.5**, the 9 blocks south-east of the spawn (block centres x -20 / 20 / 60,
+z 60 / 100 / 140), between the capitol garden (west) and the coast road (x = 80, east). Midtown gets the most of
+every 8.4 builder's stuff; more outside is welcome too.
+
+- `Midtown.has(x, z)`, `Midtown.RECT`, `Midtown.blocks()` (CityMap block dicts inside).
+- `Midtown.streets()`: `{line, ns, a, b, canopy, traffic}`. Tree tunnels (`canopy`): **z = 80** and **z = 120**
+  (east-west, quiet, parked cars) and **x = 40** (north-south, traffic). The others (x = -40, x = 0, z = 40) are
+  Midtown's edges / the palm avenue; z = 40 keeps 50_'s orange trees.
+- `Midtown.canopy_street(pos, out)`: is this curb slot on a tunnel street? (50_ skips its orange trees there.)
+- **House lots** for the Victorian builder: `Midtown.lots()` = `{id, block, rect, yard, house, out, yaw, gate, door}`,
+  7.6 m wide, facing z = 80 / z = 120 (3 per block edge where no city.glb building or keep-clear spot is; about 14 lots).
+  `yard` = 3.2..6.4 m in from the kerb: 52_ puts a lawn + a paved path (`gate` → `door`) and two low hedges with a gap
+  at the path there. `house` = 6.4..14.4 m in: **nothing of 52_ stands in it** — build the house there, front door at
+  `door`, facing `out` (`yaw`). `Midtown.in_lot(x, z, grow)` / `Midtown.gate_near(p, d)` to keep your own things off.
+- 52_midtown_trees (`canopy_*`): `canopy_tree` (tunnel trees every ~9 m at 1.2 m from the kerb, collider = trunk only,
+  leaves from ~5 m up: buses, the bike and the camera pass under), `canopy_shade` (leaf-shadow decals, own material,
+  fade out at night via Bus "night"), `canopy_light` (lighter trees on z = 80 west, z = -160, x = -160),
+  `canopy_lawn`, `canopy_hedge`, `canopy_ivy` (side / back walls; front walls stay for shop dressing).
+  Words: ağaç, gölge, bahçe, çit, sarmaşık.

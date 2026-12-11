@@ -51,7 +51,7 @@ static func register() -> void:
 static func canopy_fade(day: bool) -> void:
 	if _shade_mat == null: return
 	if _tw != null and _tw.is_valid(): _tw.kill()
-	var a := .34 if day else 0.0
+	var a := .5 if day else 0.0
 	if Props.me == null or not Props.me.is_inside_tree(): _shade_mat.albedo_color.a = a; return
 	_tw = Props.me.create_tween()
 	_tw.tween_property(_shade_mat, "albedo_color:a", a, 4.0)
@@ -70,9 +70,14 @@ static func _tunnel_slots(rect: Rect2) -> Array:
 	var out := []
 	if not Midtown.RECT.intersects(rect.grow(10.0)): return out
 	for s in CityMap.curb_slots(rect, 9.0, 1.2, 5.5):
-		var p: Vector2 = s["pos"]
-		if not Midtown.canopy_street(p, s["out"]): continue
-		if _lamp_near(p, 3.0) or Midtown.gate_near(p, 2.6) or not CityMap.is_clear(p.x, p.y, .9) or _wall_close(p, 2.2): continue
+		var p: Vector2 = s["pos"]; var o: Vector2 = s["out"]
+		if not Midtown.canopy_street(p, o): continue
+		if Midtown.gate_near(p, 2.6):                                  # a house path starts here: step between two lots
+			var al := Vector2(-o.y, o.x) * Midtown.LOT_W * .5
+			p = p + al if not Midtown.gate_near(p + al, 2.6) else p - al
+			if Midtown.gate_near(p, 2.6) or not rect.has_point(p): continue
+			s = s.duplicate(); s["pos"] = p
+		if _lamp_near(p, 3.0) or not CityMap.is_clear(p.x, p.y, .9) or _wall_close(p, 2.2): continue
 		out.append(s)
 	return out
 
@@ -165,16 +170,19 @@ static func _tree_meshes() -> Array:
 		# limbs: out over the road, sideways, up
 		var L := [Vector3(-1.4, 5.5, 1.4 + .3 * v), Vector3(1.5, 5.8, 2.6), Vector3(0, 6.4, -.2)]
 		for e in L: _tube(m, t2, e, .12, .06, 5, "canopy_bark")
-		var g0 := ["canopy_leaf", Color.WHITE]; var g1 := ["canopy_leaf", Color("d4ead0")]; var g2 := ["canopy_leaf", Color("b9dcae")]
+		var g0 := ["canopy_leaf", Color.WHITE]; var g1 := ["canopy_leaf", Color("d4ead0")]; var g2 := ["canopy_leaf", Color("b9dcae")]; var g3 := ["canopy_leaf", Color("a9cf9c")]
 		var gold := ["canopy_gold", Color.WHITE]
 		var C := [                                                    # [centre, radius, height, skin]
 			[Vector3(-1.7, 6.0, 1.3), 1.9, 2.3, g0],
 			[Vector3(1.6, 6.2, 2.5), 2.0, 2.4, g1],
 			[Vector3(.2, 6.1, 4.5), 1.9, 2.0, g0],                     # over the road: meets the other row's
 			[Vector3(0, 7.3, 1.4), 2.2, 2.6, g2],
-			[Vector3(-.4, 6.6, -1.0), 1.6, 2.0, g1]]
+			[Vector3(-.4, 6.6, -1.0), 1.6, 2.0, g1],
+			[Vector3(-1.2, 6.9, 3.4), 1.8, 2.0, g3],                   # fillers: close the gaps between the clumps
+			[Vector3(1.3, 7.6, .2), 1.7, 2.0, g3],
+			[Vector3(.9, 5.6, 3.6), 1.4, 1.6, g2]]
 		if v == 1: C[4][0] = Vector3(.9, 6.8, -.6); C[2][0] = Vector3(-.6, 6.3, 4.3)
-		if v == 2: C[1][3] = gold; C[4][3] = gold                     # autumn: two gold clumps
+		if v == 2: C[1][3] = gold; C[4][3] = gold; C[6][3] = ["canopy_gold", Color("f2dcae")]                     # autumn: two gold clumps
 		for k in C.size(): _clump(m, C[k][0], C[k][1], C[k][2], C[k][3], 6, .4 * k + .9 * v)
 		out.append(m.commit())
 	return out
@@ -185,7 +193,9 @@ static func _tree_spots(rect: Rect2, rng: RandomNumberGenerator, _cell: Vector2i
 		var p: Vector2 = s["pos"]
 		var v := 2 if CityMap.roll(p.x, p.y, "canopy_gold") < .22 else rng.randi() % 2
 		var a := Props.at(p, s["yaw"] + rng.randf_range(-.12, .12), v, rng.randf_range(.94, 1.08))
-		if CityMap.roll(p.x, p.y, "canopy_meet") < .15: a["read"] = ["agac", "", "meet"]
+		var r := CityMap.roll(p.x, p.y, "canopy_meet")
+		if r < .12: a["read"] = ["agac", "", "meet"]
+		elif r < .24: a["read"] = ["golge", "", "meet"]           # the shade under it (the decal itself never glows)
 		out.append(a)
 	return out
 
@@ -200,7 +210,7 @@ static func _shade_tex() -> ImageTexture:
 			var inside := false
 			for b in blobs:
 				if Vector2(x + .5 - b.x, y + .5 - b.y).length() < b.z: inside = true; break
-			var fleck := ((x * 7 + y * 13) % 11 == 0) or ((x * 5 + y * 3) % 17 == 0)   # sun flecks through the leaves
+			var fleck := ((x * 7 + y * 13) % 11 == 0)   # sun flecks through the leaves
 			if inside and not fleck: img.set_pixel(x, y, Color(1, 1, 1, 1))
 	img.generate_mipmaps()
 	return ImageTexture.create_from_image(img)
@@ -212,11 +222,11 @@ static func _shade_meshes() -> Array:
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
-		m.albedo_color = Color(.08, .14, .12, .34)
+		m.albedo_color = Color(.07, .12, .10, .5)
 		m.resource_name = "canopy_shade"
 		_shade_mat = m
 	var day := SkyCycle.me == null or not SkyCycle.me.night
-	_shade_mat.albedo_color.a = .34 if day else 0.0
+	_shade_mat.albedo_color.a = .5 if day else 0.0
 	var total := SHADE_IN + SHADE_OUT
 	# v0: the pavement part (centre SHADE_IN / 2 in from the kerb), v1: the road part
 	return [_shade_piece(-SHADE_IN * .5, SHADE_IN * .5, total), _shade_piece(SHADE_OUT * .5, SHADE_OUT * .5, total)]
@@ -239,7 +249,6 @@ static func _shade_spots(rect: Rect2, _rng: RandomNumberGenerator, _cell: Vector
 		var p: Vector2 = s["pos"]; var o: Vector2 = s["out"]
 		var kerb := p + o * 1.2
 		var a := Props.at(kerb - o * SHADE_IN * .5, s["yaw"], 0)
-		if CityMap.roll(p.x, p.y, "canopy_golge") < .25: a["read"] = ["golge", "", "meet"]
 		out.append(a)
 		out.append(Props.at(kerb + o * SHADE_OUT * .5, s["yaw"], 1))
 	return out
