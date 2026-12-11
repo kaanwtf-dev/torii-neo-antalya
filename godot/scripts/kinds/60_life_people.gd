@@ -23,7 +23,7 @@ const MEET := {"kestane": "kestaneci", "misir": "satici", "cicek": "satici", "ba
 
 static func register() -> void:
 	HUB.get_hub()
-	var base := {"place": _people_spots, "r": 1.2, "free_r": .7, "free_h": 1.6, "dist": 90.0, "density": [1.0, 1.0, 1.0],
+	var base := {"place": _people_spots, "r": 1.45, "free_r": .7, "free_h": 1.6, "dist": 90.0, "density": [1.0, 1.0, 1.0],
 		"regions": REG}
 	Props.register("life_people", base.merged({"spawn": _spawn}))
 	Props.register("life_stalls", base.merged({"place": _stall_spots, "build": _stall_meshes, "clear": false, "free": false, "overlap": false,
@@ -88,6 +88,9 @@ static func spots(rect: Rect2) -> Array:
 static func _add(out: Array, p: Vector2, yaw: float, role: String) -> bool:
 	if CityMap.in_the_way(p.x, p.y, 1.2): return false          # never in a car lane or on the walkers' squares
 	if not CityMap.is_clear(p.x, p.y, 1.4): return false
+	if PERSON.BACK.has(role):                                    # the seller behind the stall needs room too (no wall, kiosk, bench)
+		var v := p - Vector2(sin(yaw), cos(yaw)) * float(PERSON.BACK[role])
+		if not CityMap.is_free(v.x, v.y, .3, 1.7): return false
 	out.append({"pos": p, "yaw": yaw, "role": role})
 	return true
 

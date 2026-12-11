@@ -23,6 +23,9 @@ var _talk_cd := 0.0
 var _t := 0.0
 var _kick := 0.0                # the kids' ball: 0..1 along its way, then back
 
+# how far behind the middle of their stall a seller stands (8.4 fix: they stood inside the carts): the stall's back edge
+# (the cart's push handles reach -.64, the flower stand -.28, the fish stall -.35) + half a body (.3) + some air
+const BACK := {"kestane": 1.1, "misir": 1.1, "cicek": .85, "balik": .95}
 const WHO := {"kestane": "kestaneci", "misir": "misirci", "cicek": "cicekci", "balik": "balikci", "cayci": "cayci",
 	"balon": "balonci", "saz": "muzisyen", "cafe": "amca", "cocuk": "cocuk", "esnaf": "esnaf"}
 
@@ -67,7 +70,7 @@ func _build() -> void:
 	var woman := rr.randf() < .35
 	match role:
 		"kestane", "misir", "cicek", "balik":
-			var n := _person("female" if woman and role != "kestane" else "male", Vector3(0, 0, -.85 if role != "balik" else -.95), 0.0)
+			var n := _person("female" if woman and role != "kestane" else "male", Vector3(0, 0, -float(BACK[role])), 0.0)
 			_men.append([n, "vendor"])
 		"cayci":
 			var n := _person("male", Vector3.ZERO, 0.0)
@@ -145,7 +148,7 @@ func _animate(dt: float, d: float, h) -> void:
 		match str(m[1]):
 			"vendor":
 				n._idle()
-				P.arm(-1, -.45, 0, .05); P.elbow(-1, -.9)                     # a hand on the cart
+				P.arm(-1, -.75, 0, .05); P.elbow(-1, -.55)                    # a hand on the cart (it's a step in front of him)
 				if fmod(_t + seed, 9.0) < 1.2: P.arm(1, -1.9, 0, -.3); P.elbow(1, -.3)   # waving the customers over
 			"tray":
 				n._idle()

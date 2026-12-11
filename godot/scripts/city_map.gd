@@ -692,7 +692,12 @@ static func _fill_keep_clear() -> void:
 			if d is Dictionary and d.get("kind") != "ped": keep_clear(float(d.get("x", 0)), float(d.get("z", 0)), 1.5, "npc")
 	# the E things that live in scripts
 	for f in Interactables.FOUNTAINS: keep_clear(f[0], f[1], 4.0, "fountain")
-	for f in Interactables.SIMIT: keep_clear(f[0], f[1], 3.0, "simit")
+	for f in Interactables.SIMIT:
+		keep_clear(f[0], f[1], 3.0, "simit")
+		keep_rect(Rect2(f[0] - 1.3, f[1] - 3.3, 2.6, 2.6), "simit")            # the baked cart itself (2 m behind the trigger)
+	# the bazaar's ten baked stalls (7.2: 4.4 x 3.4 canopies at x -150..-130, z 52 / 65): nobody gets planted inside one
+	for i in 5:
+		for j in 2: keep_rect(Rect2(-150.0 + i * 5.0 - 2.4, 52.0 + j * 13.0 - 1.9, 4.8, 3.8), "bazaar")
 	keep_clear(Interactables.DJB.x, Interactables.DJB.y, 4.0, "dj")
 	keep_clear(Interactables.JOSH_AT.x, Interactables.JOSH_AT.z, 3.0, "josh")
 	keep_clear(Hotspots.DOORXZ.x, Hotspots.DOORXZ.y, 3.0, "door"); keep_clear(Hotspots.DOORUP.x, Hotspots.DOORUP.y, 2.0, "door")
