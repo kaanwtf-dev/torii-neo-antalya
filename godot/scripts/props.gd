@@ -51,7 +51,18 @@ const NOT_PROPS := 0xFFFFFFFF ^ PROP_LAYER     # a ray mask that ignores prop co
 const KINDS_DIR := "res://scripts/kinds"
 # every kinds file, by name (no .gd), in file order. ADD YOUR LINE HERE (one per builder); a file not listed is ignored.
 const KINDS := [
+	"30_signs_lights",                    # 8.3 integration: first pick goes by this order, so the traffic lights, road
+	"30_signs_road",                      # signs and shopfronts claim their spots before bins, bags and furniture
+	"40_shops",
 	"00_kit_examples",
+	"20_furniture",
+	"20_furniture_small",
+	"30_signs_marks",
+	"40_dressing",
+	"40_roofs",
+	"40_upper",
+	"40_walls",
+	"45_surfaces",
 	"zz_kit_demo",
 ]
 const BUDGET_US := 1500                # at most this long per frame on planning / building
