@@ -48,21 +48,25 @@ static func spots(rect: Rect2) -> Array:
 			elif r < .155: role = "balon"
 			if role != "": _add(out, s["pos"], s["yaw"], role)
 		for s in CityMap.wall_slots(rect, 7.0, 1.8, 2.0):
-			if s["front"] and _roll(s["pos"], "life_vw") < .03: _add(out, s["pos"], s["yaw"], "cafe")
-		for s in CityMap.wall_slots(rect, 7.0, .55, 2.0):
-			if s["front"] and _roll(s["pos"], "life_ve") < .022: _add(out, s["pos"], s["yaw"], "esnaf")
+			if s["front"] and _roll(s["pos"], "life_vw") < .05: _add(out, s["pos"], s["yaw"], "cafe")
+		for s in CityMap.wall_slots(rect, 7.0, 1.0, 2.0):
+			if s["front"] and _roll(s["pos"], "life_ve") < .05: _add(out, s["pos"], s["yaw"], "esnaf")
 	var special := "bazaar" if absf(c.x + 140.0) < 16.0 and absf(c.y - 60.0) < 16.0 else ""     # CityMap.SPECIAL's bazaar
 	if area == "park" or special == "bazaar":
-		var picks := ["saz", "cocuk", "balon", "cayci", "cafe", "cicek"] if special != "bazaar" else ["saz", "cayci", "cicek", "cafe", "balon"]
+		# the two parks and the bazaar: a fixed little cast each (the busker in two of them)
+		var picks: Array = ["saz", "cocuk", "balon"]
+		if special == "bazaar": picks = ["saz", "cicek", "cafe"]
+		elif c.x < 0.0: picks = ["cocuk", "cafe", "cayci"]          # the Capitol's park
 		var n := 0
-		for k in 8:
-			if n >= 2: break
+		for k in 14:
+			if n >= picks.size(): break
 			var p := rect.position + Vector2(_roll(rect.position, "life_px%d" % k), _roll(rect.position, "life_pz%d" % k)) * rect.size
 			var sf := CityMap.surface(p.x, p.y)
 			if sf != CityMap.PARK and sf != CityMap.PLAZA: continue
-			var role: String = picks[int(_roll(p, "life_pr") * picks.size())]
-			if role == "cocuk" and not _room_for_kids(p, _roll(p, "life_py") * TAU): continue
-			if _add(out, p, _roll(p, "life_py") * TAU, role): n += 1
+			var role: String = picks[n]
+			var yaw := _roll(p, "life_py") * TAU
+			if role == "cocuk" and not _room_for_kids(p, yaw): continue
+			if _add(out, p, yaw, role): n += 1
 	elif area == "beach":
 		var n := 0
 		for k in 6:

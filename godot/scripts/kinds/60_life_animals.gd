@@ -71,7 +71,7 @@ static func _cat_spots(rect: Rect2, _rng, _cell) -> Array:
 	var out := []
 	# by the shop walls, in the sun
 	for s in CityMap.wall_slots(rect, 4.5, .5, 1.2):
-		if not s["front"] or _roll(s["pos"], "life_cat") > .13: continue
+		if _roll(s["pos"], "life_cat") > (.16 if s["front"] else .12): continue
 		var yaw: float = s["yaw"] + (_roll(s["pos"], "life_cy") - .5) * 2.2
 		out.append(_cat(s["pos"], yaw, "life_k"))
 	# one beside each cat corner (it's their place)
