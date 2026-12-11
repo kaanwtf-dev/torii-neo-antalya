@@ -462,3 +462,8 @@ every 8.4 builder's stuff; more outside is welcome too.
   person at ~30% of Midtown corners, 7% elsewhere). Counts follow VIEW / governor / `Props.detail` (`dens()`); people
   past 22 m are posed every 3rd frame, past 42 m hidden. Words: lines.yuruyen / kopekci / kafe / bisikletci.
   Dev: `--bustleinfo`, `--bustleshots=DIR` (with `--perftour`: a close-up of each group kind near her).
+- NPC looks (`scripts/npc_look.gd` + `npc_look.gdshader`): `Npc.setup(kind, outfit, sc, who, look_seed, name_hint)`
+  with a seed >= 0 gives that person a seeded mix-and-match look (build, height, skin, hair style + colour, clothes from
+  palettes, jacket / vest / skirt, hat, glasses, bag / backpack, beard / moustache; old = grey, stoop, slower). The
+  outfit atlas is recoloured by a per-kind vertex mask (no new textures); pieces = one cached vertex-colour mesh per
+  head / body bone on one shared material. Seed -1 or a `_base` outfit (Kaan, tavla Kaan) = the plain fixed look.

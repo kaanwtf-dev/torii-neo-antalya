@@ -121,7 +121,7 @@ func _process(dt: float) -> void:
 func _person(kind: String, sc := 1.0, k := 0) -> Npc:
 	var n := Npc.new()
 	add_child(n)
-	n.setup(kind, "res://assets/npc/%s_%d.png" % [kind, posmod(seed + k * 5, 6)], sc, HUB.me.torii if HUB.me else null)
+	n.setup(kind, "res://assets/npc/%s_%d.png" % [kind, posmod(seed + k * 5, 6)], sc, HUB.me.torii if HUB.me else null, posmod(seed * 31 + k * 977, 1 << 30))
 	Npc.all.erase(n)
 	live += 1
 	n.tree_exiting.connect(func(): live -= 1)
@@ -285,6 +285,7 @@ func _make_walk(g: Dictionary) -> void:
 	match str(g["kind"]):
 		"solo":
 			g["men"].append(_person("female" if woman else "male", g["sc"], i))
+			g["sp"] = float(g["sp"]) * minf(1.0, (g["men"][0] as Npc).slow)      # old people stroll
 		"couple":
 			g["men"].append(_person("male", 1.0, i)); g["men"].append(_person("female", .97, i + 1))
 		"dog":

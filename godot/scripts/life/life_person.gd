@@ -58,7 +58,7 @@ func _person(kind: String, at: Vector3, yaw: float, sc := 1.0, k := 0) -> Npc:
 	var h = HUB.me
 	var n := Npc.new()
 	add_child(n)
-	n.setup(kind, "res://assets/npc/%s_%d.png" % [kind, posmod(seed + k * 5, 6)], sc, h.torii if h else null)
+	n.setup(kind, "res://assets/npc/%s_%d.png" % [kind, posmod(seed + k * 5, 6)], sc, h.torii if h else null, posmod(seed * 37 + k * 977 + 11, 1 << 30))
 	Npc.all.erase(n)                     # not one of the story's people: quests / tutors / cutscenes never pick them
 	n.position = at; n.rotation.y = yaw
 	n.mode = "still"

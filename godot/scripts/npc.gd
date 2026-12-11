@@ -38,7 +38,11 @@ var npc_name := ""
 var puppet_speed := 0.0         # mode "puppet": someone else moves us; > 0 = walking/running gait
 
 # kind: "male"/"female"; outfit: texture path; sc: 7.2's scale (kids are ~0.65)
-func setup(kind: String, outfit: String, sc: float, who: Node3D) -> void:
+# look >= 0: a mix-and-match look seeded by it (NpcLook); -1 = the plain outfit (Kaan, story people with fixed looks)
+var stoop := 0.0                # old people: head and shoulders forward
+var slow := 1.0                 # old people walk slower, young ones a bit quicker
+var look_mat: ShaderMaterial
+func setup(kind: String, outfit: String, sc: float, who: Node3D, look := -1, hint := "") -> void:
 	torii = who; scene_kind = kind
 	all.append(self)
 	if not _scenes.has(kind): _scenes[kind] = load(BASES[kind][0])
@@ -59,6 +63,10 @@ func setup(kind: String, outfit: String, sc: float, who: Node3D) -> void:
 		var el := sk.get_bone_global_rest(sk.find_bone("elb_p")).origin
 		pose = ToriiPose.new(sk, atan2(el.x - sh.x, sh.y - el.y))
 		if not _hips.has(kind): _hips[kind] = sk.get_bone_global_rest(sk.find_bone("leg_p")).origin.y
+		if look >= 0 and not outfit.ends_with("_base.png"):
+			var L := NpcLook.roll(kind, look, sc, hint)
+			look_mat = NpcLook.dress(self, model, sk, kind, tex, L)
+			if look_mat: stoop = L.stoop; slow = L.slow
 	ph = randf() * TAU
 
 func _process(dt: float) -> void:
@@ -77,7 +85,7 @@ func _process(dt: float) -> void:
 		_: _idle()
 
 func _walk(dt: float) -> void:
-	walk.t = fmod(walk.t + walk.sp * dt, 4.0)
+	walk.t = fmod(walk.t + walk.sp * slow * dt, 4.0)
 	var h := 17.0
 	var seg := int(walk.t)
 	var u: float = (walk.t - seg) * 2.0 - 1.0
@@ -87,7 +95,7 @@ func _walk(dt: float) -> void:
 		1: x += h; z += u * h; ry = 0.0
 		2: x -= u * h; z += h; ry = -PI / 2
 		_: x -= h; z -= u * h; ry = PI
-	var phase := t * 6.4 + ph
+	var phase := t * 6.4 * slow + ph
 	_gait(phase, .5)
 	_ground_cd -= dt
 	if _ground_cd <= 0:
@@ -109,7 +117,8 @@ func _gait(phase: float, amp: float) -> void:
 	pose.knee(-1, amp * max(0.0, -sin(phase - .9)) * 1.15 + .05)
 	pose.knee(1, amp * max(0.0, sin(phase - .9)) * 1.15 + .05)
 	pose.elbow(-1, -.22 - amp * max(0.0, sw) * .7); pose.elbow(1, -.22 - amp * max(0.0, -sw) * .7)
-	pose.body(0, 0, 0); pose.head(0, sw * .09)
+	pose.body(stoop * .2, 0, 0); pose.head(stoop, sw * .09)
+	if stoop > 0: pose.arm(-1, -sw * amp * .72 - stoop * .5, 0, .08); pose.arm(1, sw * amp * .72 - stoop * .5, 0, -.08)
 
 # idlePerson(): breathing, a slow weight shift, now and then a look around
 func _idle() -> void:
@@ -118,9 +127,9 @@ func _idle() -> void:
 	pose.knee(-1, .05 + max(0.0, sh) * .1); pose.knee(1, .05 + max(0.0, -sh) * .1)
 	pose.arm(-1, br * .05, 0, .09 + sh * .04); pose.arm(1, sin(t * 1.4 + ph + 1) * .05, 0, -.09 + sh * .04)
 	pose.elbow(-1, -.18 + br * .05); pose.elbow(1, -.18 - br * .05)
-	pose.body(0, 0, 0, br * .012)
+	pose.body(stoop * .2, 0, 0, br * .012)
 	var glance := sin(t * .21 + ph * 2.3)
-	pose.head(br * .03, (((glance - .86) * 7.0) if glance > .86 else 0.0) * (1.0 if fmod(ph, 2.0) < 1.0 else -1.0) - sh * .12)
+	pose.head(br * .03 + stoop, (((glance - .86) * 7.0) if glance > .86 else 0.0) * (1.0 if fmod(ph, 2.0) < 1.0 else -1.0) - sh * .12)
 
 # sitPerson(): thighs forward, shins down, hands in the lap
 func _sit() -> void:
@@ -262,7 +271,8 @@ static func from_people(world: Node3D, d: Dictionary, i0: int, who: Node3D) -> N
 		if d.get("kind") == "kaan": kind = "male"
 		outfit = "res://assets/npc/%s_base.png" % kind      # Kaan: the sheet's base outfit
 	var n := Npc.new(); world.add_child(n)
-	n.setup(kind, outfit, float(d.get("sc", 1.0)), who)
+	var fixed: bool = d.get("kind") == "kaan" or idn.get("outfit") == "base"
+	n.setup(kind, outfit, float(d.get("sc", 1.0)), who, -1 if fixed else i0 * 13 + 5, nm)
 	n.npc_name = nm
 	n.position = Vector3(float(d["x"]), float(d["y"]), float(d["z"])); n.rotation.y = float(d.get("ry", 0.0)); n.base_y = float(d["y"])
 	if d.get("kind") == "kaan": n.mode = "kaan"
@@ -277,3 +287,4 @@ func tint(c: Color) -> void:
 	for m in find_children("*", "MeshInstance3D", true, false):
 		var mat = (m as MeshInstance3D).material_override
 		if mat is StandardMaterial3D: (mat as StandardMaterial3D).albedo_color = c
+		elif mat is ShaderMaterial: (mat as ShaderMaterial).set_shader_parameter("tint", c)
