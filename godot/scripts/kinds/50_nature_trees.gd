@@ -163,7 +163,7 @@ static func _p_fan(i: Image) -> void:
 static func _p_skirt(i: Image) -> void:
 	i.fill(Color("a58c5c"))
 	for x in range(0, 8, 2): Kit.p_rect(i, x, 0, 1, 16, Color("8e7749"))
-	for x in range(1, 8, 3): Kit.p_rect(i, x, 13 + (x % 2), 1, 3, Color(0, 0, 0, 0))
+	for x in range(1, 8, 3): Kit.p_rect(i, x, 13 + (x % 2), 1, 3, Color("7d6a44"))
 
 static func _p_leaf(i: Image, base: Color, light: Color, dark: Color) -> void:
 	i.fill(base)
@@ -214,10 +214,10 @@ static func _p_tuft(i: Image, flowers: bool) -> void:
 # a row of tulips / roses: stems and leaves, heads on top (white heads: the vertex colour picks red, yellow, pink)
 static func _p_flowers(i: Image) -> void:
 	for x in 16:
-		var h := 5 + (x * 3) % 3
+		var h: int = 5 + (x * 7) % 3
 		Kit.p_rect(i, x, 8 - h + 2, 1, h - 2, Color("4f8a34"))
-	for x in [1, 4, 7, 10, 13]:
-		var h := 5 + (x * 3) % 3
+	for x: int in [1, 4, 7, 10, 13]:
+		var h: int = 5 + (x * 7) % 3
 		Kit.p_rect(i, x - 1, 8 - h, 3, 2, Color("ffffff")); _w(i, x, 8 - h, Color("f0e6e6"))
 
 static func _p_rock(i: Image) -> void:
