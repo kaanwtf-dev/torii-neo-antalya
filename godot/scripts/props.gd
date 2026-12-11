@@ -72,6 +72,7 @@ const KINDS := [
 	"50_nature_river",
 	"50_nature_trees",
 	"52_midtown_trees",
+	"55_coast",
 	"60_life_animals",
 	"60_life_people",
 	"62_bustle",
