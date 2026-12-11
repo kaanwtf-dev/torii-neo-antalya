@@ -575,8 +575,8 @@ func _dev_shot(p: Node3D) -> void:
 		var at_given := false
 		for a in OS.get_cmdline_user_args(): at_given = at_given or a.begins_with("--at=")
 		if not at_given: p.global_position = Vector3(-20, .05, -10)
+		elif p.bike: p.bike.global_position = Vector3(p.global_position.x, p.bike.global_position.y, p.global_position.z); p.bike.rotation.y = p.yaw + PI
 		p._get_on()
-		if at_given: p.heading = p.yaw
 		Input.action_press("move_forward")
 		if "--turn" in OS.get_cmdline_user_args(): Input.action_press("move_left")
 		if "--side" in OS.get_cmdline_user_args(): p.cam_off = PI / 2

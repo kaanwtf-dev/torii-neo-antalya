@@ -617,6 +617,8 @@ static func is_clear(x: float, z: float, r := .5) -> bool:
 static func _fill_keep_clear() -> void:
 	keep_clear(spawn.x, spawn.y, 4.0, "spawn")
 	keep_clear(-20, -11, 2.5, "bike"); keep_clear(-25.5, -7, 1.5, "bandit")
+	# her bike is parked facing south: W rides straight to the road (8.3 tour: a phone box stood in that lane)
+	keep_rect(Rect2(-21.5, -11.0, 3.0, 7.0), "bike")
 	for lp in lamp_posts: keep_clear(lp.x, lp.y, 1.0, "lamp")
 	var mainc: Dictionary = (load("res://scripts/main.gd") as GDScript).get_script_constant_map()
 	for cp in mainc.get("CHECKPOINTS", []): keep_clear(cp[0], cp[1], 3.0, "checkpoint")
