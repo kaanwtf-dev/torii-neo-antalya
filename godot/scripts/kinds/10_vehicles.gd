@@ -13,7 +13,7 @@
 # Kenney models become Kit meshes (_ken): palette colours baked into vertex colours, the paint swatch recoloured, every
 # colour crunched to the PS1's 15 bits, 8-sided wheels instead of Kenney's round ones. So every parked vehicle shares
 # the Kit atlas material and costs no draw call of its own. Parked vehicles stay dark at night.
-# Moving traffic (_traffic): a taxi, a dolmuş, a bus and a delivery van join 7.2's six cars in WorldLife and drive
+# Moving traffic (_traffic): a taxi, a dolmuş, a bus and a delivery van take over four of 7.2's six cars and drive
 # exactly like them (WorldLife._cars); one mesh each, head and tail lights on Kit's "night" layer + 7.2's halos.
 # Words (Sehir): araba, taksi, polis arabası, otobüs, durak, dolmuş, kamyon, çöp kamyonu, motosiklet, bisiklet.
 extends RefCounted
@@ -192,7 +192,7 @@ static func _bike_spots(rect: Rect2, rng: RandomNumberGenerator, _cell: Vector2i
 	for s in CityMap.curb_slots(rect, 6.0, 1.2, 5.0):
 		var q: Vector2 = s["pos"]
 		var near_park := CityMap.region_of(q.x + (s["out"] as Vector2).x * 10.0, q.y + (s["out"] as Vector2).y * 10.0) == "park"
-		if CityMap.roll(q.x, q.y, "vehicles_bike") > (.12 if near_park else .04): continue
+		if CityMap.roll(q.x, q.y, "vehicles_bike") > (.2 if near_park else .08): continue
 		var a := Props.at(q, float(s["yaw"]), rng.randi() % 3)
 		if rng.randf() < .5: a["read"] = ["bisiklet", "", "meet"]
 		out.append(a)
@@ -621,7 +621,7 @@ static func _bike_variants() -> Array:
 	return out
 
 # ================================================================ moving traffic
-# a taxi, a dolmuş, a city bus and a delivery van join 7.2's six cars in WorldLife: the same lines, lanes, bounces,
+# a taxi, a dolmuş, a city bus and a delivery van take over four of 7.2's six cars in WorldLife: the same lines, lanes, bounces,
 # honks and hits (WorldLife._cars); "reach" stretches the hit along a long body. One mesh each (Kit's solid + night
 # layers) plus 7.2's two light halos and a blob shadow. Registered with the kinds, so --props=off leaves them out too.
 const TRAFFIC := [["taxi", 11.0, 14.0], ["dolmus", 10.0, 13.0], ["bus", 8.5, 10.5], ["delivery", 9.0, 12.0]]
@@ -632,6 +632,11 @@ static func _traffic(cache: Dictionary) -> void:
 	for a in OS.get_cmdline_user_args():          # --props=id,id without "vehicles_traffic": leave them out (perf baselines)
 		if a.begins_with("--props=") and a != "--props=off" and not a.substr(8).split(",").has("vehicles_traffic"): return
 	L.set_meta("vehicles_traffic", true)
+	# the same number of cars as 7.2 (same frame cost): four of 7.2's six step aside for the taxi, dolmuş, bus and van
+	var drop := mini(TRAFFIC.size(), maxi(0, L.cars.size() - 2))
+	for k in drop:
+		var old: Dictionary = L.cars.pop_front()
+		if is_instance_valid(old["g"]): (old["g"] as Node).queue_free()
 	for i in TRAFFIC.size():
 		var t: Array = TRAFFIC[i]
 		var mesh: ArrayMesh; var b: AABB
