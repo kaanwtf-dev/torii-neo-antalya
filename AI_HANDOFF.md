@@ -6,6 +6,10 @@ Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on to
 
 ## Current state (2026-12-10)
 
+- **ALPHA 8.4 · MAHALLE stage 1 (Midtown) is on `build/8.4`** (not merged, not pushed, no release). Midtown =
+  `godot/scripts/midtown.gd` (x -44.5..84.5, z 35.5..155.5; tunnels z=80 / z=120 / x=40; house lots) + CITY_KIT.md
+  section 11. New kinds: 41_victorian, 42_brick, 52_midtown_trees, 62_bustle (life/bustle.gd). Version bumped (godot.json
+  ver + patch notes, menus.gd fallback, export_presets 8.4). Shots: tools/shots/84_*.png.
 - **ALPHA 8.3 · CANLI ŞEHİR (the living city) is integrated on `build/8.3`** (not on main, not pushed). Everything from
   rounds 1 + 2 is merged: surfaces, furniture, signs, dressing, nature, vehicles, life, atmosphere.
 - **City kit rules (read `godot/CITY_KIT.md` before touching props):** one file per builder in `scripts/kinds/NN_name.gd`
@@ -125,6 +129,15 @@ Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on to
 - Never put Torii's real photo (`assets/screenshots/torii face.jpg`) in git — it's ignored on purpose.
 
 ## Log
+- 2026-12-10 Claude (finisher): **8.4 stage 1 "Midtown" finished on build/8.4.** Four builders: 52_midtown_trees (tree
+  tunnels, shade decals, lawns, hedges, ivy), 41_victorian (painted ladies, porches, fences, apartments + 8 quiet lots off
+  Midtown), 42_brick (brick cafés, neon names, 8 murals, ghost ads, patios; BR.sites() / BR.patio_seats()), 62_bustle
+  (walkers, couples, dog walkers, joggers, scooter kids, patio sitters, cyclists, corner waiters). Finisher fixes: 50_'s
+  courtyard orange trees skip 41_ lots (incl. the extras) and 42_ sites/patios; house / apartment / brick colliders use
+  "layer": 96 (32 + 64) so the camera ray (NOT_PROPS) stops at them instead of clipping inside. Version ALPHA 8.4 · MAHALLE.
+  Perf (tour, 13:00, props on vs --props=off): spawn 108 vs 120 (first spot, warm-up), Midtown z=80 205 vs 187, downtown
+  (0,-40) 205 vs 242, x=40 tunnel (40,100) 125 vs 147, brick corner (24,44) 154 vs 163: worst -15%, under the 25% line.
+  Known, pre-existing (in 8.3 shots too): a small yellow bar ~20 m ahead of the camera on tour shots, glows at night.
 - 2026-12-10 Claude: **ALPHA 8.3 · CANLI ŞEHİR shipped.** build/8.3 fast-forwarded onto main (0da632d) and pushed; update pack
   published as GitHub release v8.3 (torii-8.3.pck, 27 MB, through the in-game updater, no new app needed). Kaan played it:
   "looks not bad"; next he wants SOUL: better animations (her bike riding pose), character models and textures, more atmosphere

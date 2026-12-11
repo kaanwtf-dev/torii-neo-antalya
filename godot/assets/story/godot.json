@@ -1,6 +1,27 @@
 {
-  "ver": "ALPHA 8.3 · CANLI ŞEHİR",
+  "ver": "ALPHA 8.4 · MAHALLE",
   "patches": [
+    {
+      "v": "ALPHA 8.4",
+      "t": "MAHALLE · THE NEIGHBOURHOOD",
+      "groups": [
+        [
+          "🌳 A new neighbourhood: Midtown",
+          [
+            "South-east of where you start there is a leafy new district. Big plane and elm trees line both sides of the streets and their leaves meet over the road, so you walk through green tree tunnels (some turn autumn gold). By day the leaves throw dappled shade on the ground.",
+            "Colourful old wooden houses (mint, lilac, mustard, sky blue, salmon...) with porches, swings, bikes, a ginger cat on the steps, picket fences, front lawns and blue house numbers. Some are for sale ([i]satılık[/i]) or for rent ([i]kiralık[/i]). Tall apartment blocks with fire escapes stand between them.",
+            "Old brick cafés, meyhanes and tea houses with neon names, big painted murals on their side walls (look for Bandit and a girl with braids 😉) and patios with tables, umbrellas and string lights that glow at night."
+          ]
+        ],
+        [
+          "🚶 Busy streets",
+          [
+            "The sidewalks are full now: people walking, couples holding hands, dog walkers, joggers, kids on scooters, cyclists on the leafy streets and people sipping çay on the patios. Stand in their way and they stop, and sometimes say something in Turkish.",
+            "New words to find there: [i]gölge[/i] (shade), [i]çit[/i] (fence), [i]sarmaşık[/i] (ivy), [i]duvar resmi[/i] (mural), [i]masa[/i] (table), [i]meyhane[/i], [i]günün menüsü[/i] (menu of the day), [i]lokum[/i], [i]sabun[/i] (soap), [i]kolonya[/i]."
+          ]
+        ]
+      ]
+    },
     {
       "v": "ALPHA 8.3",
       "t": "CANLI ŞEHİR · THE LIVING CITY",
