@@ -122,6 +122,7 @@ var bike: Node3D
 var wheels: Array[Node3D] = []
 var crank: Node3D
 var on_bike := false
+var _push := 0.0                 # 0..1: how hard she is pedalling (the ride pose's bob and sway)
 var bspeed := 0.0
 var lean := 0.0
 var boost_cd := 0.0
@@ -142,6 +143,7 @@ func set_bike(b: Node3D) -> void:
 	bike = b
 	for n in ["wheel_f", "wheel_b"]: wheels.append(b.find_child(n, true, false))
 	crank = b.find_child("crank", true, false)
+	if pose: pose.bike = b
 
 func setup(torii_scene: PackedScene) -> void:
 	add_to_group("player")
@@ -614,7 +616,7 @@ func _physics_process(dt: float) -> void:
 	if Overlay.any() or dead:                 # lessons, calls, choices and menus pause her; so does fainting
 		velocity = Vector3.ZERO
 		if pose:
-			if on_bike: pose.ride(t, 0.0, lean)
+			if on_bike: pose.ride(t, 0.0, lean, crank.rotation.x if crank else 0.0)
 			else: pose.update(dt, t, false, 0.0, false, 0.0)
 		_model_xf(dt)
 		_camera(dt); _shadow()
@@ -1084,13 +1086,20 @@ func _ride(dt: float, fresh := true) -> void:
 	lean = -st * .24 * minf(1.0, absf(bspeed) / 13.0) - slide * .3 + wob * .5
 	bike.global_position = global_position
 	bike.rotation = Vector3(0, heading + PI + slide * .55, lean)
-	for w in wheels:
-		if w: w.rotation.x -= bspeed * dt * 2
-	if crank: crank.rotation.x -= maxf(0.0, bspeed) * dt * 1.1
+	for w in wheels:                                 # the bike faces +z: rolling forward is +x rotation
+		if w: w.rotation.x += bspeed * dt * 2
+	# pedalling turns the cranks (and her feet) with the speed; coasting freewheels them to level pedals
+	var pushing := (up or boost_cd > .75) and bspeed > -.5
+	_push = move_toward(_push, 1.0 if pushing else 0.0, dt * 4.0)
+	if crank:
+		if pushing: crank.rotation.x = wrapf(crank.rotation.x + clampf(bspeed * .55, 4.0, 13.0) * dt, -PI, PI)
+		else:
+			var lv := roundf((crank.rotation.x - PI / 2) / PI) * PI + PI / 2
+			crank.rotation.x = move_toward(crank.rotation.x, lv, dt * 2.5)
 	_regen(dt, true)
 	_camera(dt); _shadow()
 	if pose:
-		pose.ride(t, bspeed, lean)
+		pose.ride(t, bspeed, lean, crank.rotation.x if crank else 0.0, _push)
 		if wobble_t > 0: pose.wobble(t, wobble_t / .7)
 	_model_xf(dt)
 

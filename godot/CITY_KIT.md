@@ -361,7 +361,7 @@ short (`perl -e 'alarm 50; exec @ARGV' godot ...`).
   for --kitcam). `--props=off`, `--props=id,id`. `--near=x,z,r` lists every 3D thing around a spot.
 - Many spots in one run: `--shot=PATH --clear --perftour="x,z,yaw;x,z,yaw" [--tourhours=13,22] [--weather=rain|fog]`
   (saves PATH_<x>_<z>_<hour>.png, prints TOUR fps / draws). yaw 0 = north, 1.57 = west, -1.57 = east, 3.14 = south.
-- `--sehirreal=DIR,x,z`: E · OKU on the nearest real shop sign. `--bike --bikeride=SECS [--at=x,z,yaw]`: a ride + hitch log.
+- `--sehirreal=DIR,x,z`: E · OKU on the nearest real shop sign. `--bike --bikeride=SECS [--at=x,z,yaw]`: a ride + hitch log. `--shot=PATH --clear --bike --close`: ride close-ups (side, front, back, feet, chase; standing, riding, turning) + BIKECLOSE hand-to-grip distances.
 
 ---------------------------------------------------------------------------------------------------------------------
 

@@ -59,15 +59,98 @@ func body(x: float, y: float, z: float, lift: float = 0.0) -> void:
 func head(x: float, y: float = 0.0, z: float = 0.0) -> void:
 	_rq(b["head"], eul(x, y, z))
 
-# on the bike (7.2's onBike branch): crouched over the bars, pedalling, banking with the bike
-func ride(t: float, bike_speed: float, lean: float) -> void:
+# ======== on the bike (8.5) ========
+# Her hips sit on the saddle, her hands hold the grips and her feet stay on the pedals: the points come from the
+# bike model itself (bike.glb faces +z, metres, origin on the ground), are turned into skeleton space through the
+# bike's live transform (so lean, drift slide and bumps carry over), and each arm and leg is solved as a 2-bone
+# chain (shoulder-elbow-hand, hip-knee-ankle). The torso leans forward just as far as her arms need to reach.
+# crank_a = the bike's crank angle (its pedals turn with it); push 0..1 = how hard she is pedalling (bob + sway).
+const BK_GRIP := Vector3(.33, 1.28, .72)      # the +x grip (her left hand); the right one is mirrored
+const BK_SEAT := Vector3(0, 1.21, -.21)       # where the middle of her hip joints sits: the front half of the saddle
+const BK_CRANK := Vector3(0, .5, .05)         # crank axle
+const BK_PEDAL := Vector3(.135, .16, 0)        # pedal: out from the frame, crank arm length
+const ARM_REACH := .9                          # shoulder-to-grip as a share of the full arm: elbows a little soft
+var bike: Node3D                               # set by player.set_bike()
+var _ikr := {}                                 # rest data, worked out once
+
+func _ik_rest() -> void:
+	var hip_l := sk.get_bone_rest(b["leg_p"]).origin
+	_ikr["hip"] = Vector3(0, hip_l.y, hip_l.z)                  # midpoint of the hip joints, body space
+	for s in [-1, 1]:
+		var sd := _side(s)
+		# the palm (centre of the grip) and the ankle in the lower bone's own frame (her model: hand tip x .895)
+		_ikr["hand" + sd] = sk.get_bone_global_rest(b["elb_" + sd]).affine_inverse() * Vector3(s * .80, 1.71, -.01)
+		_ikr["ank" + sd] = sk.get_bone_global_rest(b["kn_" + sd]).affine_inverse() * Vector3(s * .165, .085, -.07)
+	var sh := sk.get_bone_rest(b["arm_p"]).origin
+	_ikr["sh"] = sh
+	_ikr["arm"] = sk.get_bone_rest(b["elb_p"]).origin.length() + (_ikr["handp"] as Vector3).length()
+
+# a 2-bone chain: up (shoulder/hip) and lo (elbow/knee) turn so lo's tip lands on target; the joint bends toward pole.
+# pg = up's parent in skeleton space (the body). Everything here is in skeleton space.
+func _chain(up: int, lo: int, tip: Vector3, pg: Transform3D, target: Vector3, pole: Vector3) -> void:
+	var ur := sk.get_bone_rest(up); var lr := sk.get_bone_rest(lo)
+	var a := pg * ur.origin
+	var l1 := lr.origin.length(); var l2 := tip.length()
+	var d := target - a
+	var dist := clampf(d.length(), absf(l1 - l2) + .01, l1 + l2 - .002)
+	var dir := d.normalized()
+	var c1 := clampf((l1 * l1 + dist * dist - l2 * l2) / (2.0 * l1 * dist), -1.0, 1.0)
+	var bend := (pole - dir * pole.dot(dir)).normalized()
+	var e := a + dir * (l1 * c1) + bend * (l1 * sqrt(1.0 - c1 * c1))
+	var b0 := pg.basis * ur.basis
+	var b1 := Basis(Quaternion((b0 * lr.origin).normalized(), (e - a).normalized())) * b0
+	sk.set_bone_pose_rotation(up, (pg.basis.inverse() * b1).get_rotation_quaternion())
+	var c0 := b1 * lr.basis
+	var c2 := Basis(Quaternion((c0 * tip).normalized(), (a + dir * dist - e).normalized())) * c0
+	sk.set_bone_pose_rotation(lo, (b1.inverse() * c2).get_rotation_quaternion())
+
+func ride(t: float, bike_speed: float, lean: float, crank_a: float = 0.0, push: float = 0.0) -> void:
+	w = 1.0
+	if bike == null or not is_instance_valid(bike) or not bike.is_inside_tree() or not sk.is_inside_tree():
+		_ride_flat(t, bike_speed, lean); return
+	if _ikr.is_empty(): _ik_rest()
+	var to_sk := sk.global_transform.affine_inverse() * bike.global_transform    # bike space -> skeleton space
+	var bb := to_sk.basis.orthonormalized()
+	# bob: the hips rise a touch twice per crank turn while she pushes
+	var seat := to_sk * (BK_SEAT + Vector3(0, absf(sin(crank_a)) * .018 * push, 0))
+	var hip: Vector3 = _ikr["hip"]; var sh: Vector3 = _ikr["sh"]
+	var g := [to_sk * Vector3(-BK_GRIP.x, BK_GRIP.y, BK_GRIP.z), to_sk * BK_GRIP]
+	var want: float = _ikr["arm"] * ARM_REACH
+	var bank := Quaternion(Vector3.BACK, lean * .18 + sin(crank_a) * .03 * push)   # into the turn, plus a little pedal sway
+	var bq := bb.get_rotation_quaternion()
+	# lean forward until both shoulders are close enough to their grips (bisection, 8 steps)
+	var lo := .1; var hi := 1.15
+	for _i in 8:
+		var m := (lo + hi) * .5
+		var q: Quaternion = bq * bank * eul(m)
+		var p: Vector3 = seat - q * hip
+		var far := maxf(((p + q * Vector3(-sh.x, sh.y, sh.z)) - g[0]).length(), ((p + q * sh) - g[1]).length())
+		if far > want: lo = m
+		else: hi = m
+	var qb: Quaternion = bq * bank * eul(hi + minf(.06, absf(bike_speed) * .003))
+	var pb: Vector3 = seat - qb * hip
+	sk.set_bone_pose_rotation(b["body"], qb)
+	sk.set_bone_pose_position(b["body"], pb)
+	var bg := Transform3D(Basis(qb), pb)
+	var cr := Vector3(0, BK_PEDAL.y, 0).rotated(Vector3.RIGHT, crank_a)
+	for i in 2:
+		var s := -1 if i == 0 else 1
+		var sd := _side(s)
+		_chain(b["arm_" + sd], b["elb_" + sd], _ikr["hand" + sd], bg, g[i], bb * Vector3(s * .75, -.6, -.3))
+		var pedal: Vector3 = BK_CRANK + Vector3(s * BK_PEDAL.x, 0, 0) + (cr if s > 0 else -cr)
+		_chain(b["leg_" + sd], b["kn_" + sd], _ikr["ank" + sd], bg, to_sk * (pedal + Vector3(0, .075, -.05)), bb * Vector3(s * .12, .25, 1.0))
+	# her head comes back up to look down the road, and turns into the corner
+	head(-hi * .78, lean * .7, -lean * .45)
+
+# 7.2's onBike pose, kept as the fallback when there is no bike to hold on to
+func _ride_flat(t: float, bike_speed: float, lean: float) -> void:
 	var p := t * maxf(3.0, absf(bike_speed) * .9)
 	leg(-1, -1.25 + sin(p) * .35); leg(1, -1.25 - sin(p) * .35)
 	knee(-1, 1.5 - sin(p) * .5); knee(1, 1.5 + sin(p) * .5)
 	arm(-1, -.85, 0, -.12); elbow(-1, -.35)
 	arm(1, -.85, 0, .12); elbow(1, -.35)
 	body(.34, -lean * .5, lean * 1.25, .42 + absf(sin(p)) * .02)
-	head(0, lean * .7, -lean * .45)       # head stays closer to level and looks through the corner
+	head(0, lean * .7, -lean * .45)
 
 # dancing (7.2's dancing branch): arms up, hips swaying, braids flying
 func dance(t: float) -> void:

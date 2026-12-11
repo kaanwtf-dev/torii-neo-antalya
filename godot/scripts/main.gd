@@ -577,6 +577,8 @@ func _dev_shot(p: Node3D) -> void:
 		if not at_given: p.global_position = Vector3(-20, .05, -10)
 		elif p.bike: p.bike.global_position = Vector3(p.global_position.x, p.bike.global_position.y, p.global_position.z); p.bike.rotation.y = p.yaw + PI
 		p._get_on()
+		if "--close" in OS.get_cmdline_user_args():      # --bike --close: ride close-ups (<path>_<view>_<stand|ride|turn>.png)
+			await _dev_bikeclose(p, path.get_basename()); get_tree().quit(); return
 		Input.action_press("move_forward")
 		if "--turn" in OS.get_cmdline_user_args(): Input.action_press("move_left")
 		if "--side" in OS.get_cmdline_user_args(): p.cam_off = PI / 2
@@ -663,6 +665,30 @@ func _dev_closeups(p: Node3D, base: String) -> void:
 			await RenderingServer.frame_post_draw
 			print("CLOSEUP ", v[0], " run=", run, " braid=", p.pose._br_a if p.pose else null)
 			get_viewport().get_texture().get_image().save_png("%s_%s_%s.png" % [base, v[0], "run" if run else "stand"])
+
+# dev only (--shot=PATH --clear --bike --close): her on the bike from the side, front, back and the chase camera,
+# standing still, riding and turning; prints how far each hand / foot is from its grip / pedal
+func _dev_bikeclose(p: Node3D, base: String) -> void:
+	var c := Camera3D.new(); c.fov = 40; p.add_child(c)
+	for mode in ["stand", "ride", "turn"]:
+		if mode == "ride": Input.action_press("move_forward")
+		if mode == "turn": Input.action_press("move_left")
+		await get_tree().create_timer(.5 if mode == "stand" else 1.4).timeout
+		var sk: Skeleton3D = p.pose.sk
+		var miss := []
+		for s in ["m", "p"]:
+			var hand: Vector3 = sk.global_transform * (sk.get_bone_global_pose(sk.find_bone("elb_" + s)) * p.pose._ikr["hand" + s])
+			var gx: float = -.33 if s == "m" else .33
+			miss.append("%s hand %.3f" % [s, hand.distance_to(p.bike.global_transform * Vector3(gx, 1.28, .72))])
+		print("BIKECLOSE ", mode, " speed %.1f crank %.2f " % [p.bspeed, p.crank.rotation.x], miss)
+		for v in [["side", Vector3(3.6, 1.3, 0)], ["front", Vector3(-1.2, 1.6, -3.6)], ["back", Vector3(.6, 2.0, 3.8)], ["feet", Vector3(3.2, .5, .4)], ["chase", null]]:
+			if v[1] == null: p.cam.make_current()
+			else:
+				c.make_current(); c.global_position = p.to_global(v[1]); c.look_at(p.to_global(Vector3(0, .7 if v[0] == "feet" else 1.25, 0)))
+			await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png("%s_%s_%s.png" % [base, v[0], mode])
+	Input.action_release("move_forward"); Input.action_release("move_left")
 
 # developer check only: --aerial=DIR,cx,cz,size[,marks][;cx,cz,size...] saves top-down map tiles of the city, 3D only:
 # orthographic, straight down, no fog, up = north (-z), right = +x, `size` metres across (use a square window, e.g.
