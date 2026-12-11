@@ -374,6 +374,7 @@ static func _orange_spots(rect: Rect2, rng: RandomNumberGenerator, _cell: Vector
 		else:
 			for L in ORANGE_Z: on = on or absf(c.y - L) < .6
 		if not on or CityMap.roll(p.x, p.y, "nature_os") > .75 or nature_lamp_near(p, 3.5): continue
+		if Midtown.canopy_street(p, o): continue                     # 8.4: Midtown's tree tunnels (52_) line that street
 		out.append(nature_meet(Props.at(p, rng.randf() * TAU, 0, rng.randf_range(.9, 1.1)), "portakal", .2))
 	# courtyards: open pavement inside a block, away from the walls and the kerb walkway
 	for b in CityMap.blocks_in(rect):
@@ -382,6 +383,7 @@ static func _orange_spots(rect: Rect2, rng: RandomNumberGenerator, _cell: Vector
 		for _i in 4:
 			var p := Vector2(rng.randf_range(br.position.x, br.end.x), rng.randf_range(br.position.y, br.end.y))
 			if not rect.has_point(p) or CityMap.surface(p.x, p.y) != CityMap.SIDEWALK: continue
+			if Midtown.in_lot(p.x, p.y, 1.5): continue                   # 8.4: a Midtown house lot (left for the houses)
 			var wall := CityMap.nearest_wall(p.x, p.y, 4.0)
 			if not wall.is_empty() and float(wall["dist"]) < 2.6: continue
 			if CityMap.roll(p.x, p.y, "nature_oc") > .55 or nature_lamp_near(p, 3.5): continue
