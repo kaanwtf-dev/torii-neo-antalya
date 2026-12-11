@@ -63,6 +63,7 @@ const KINDS := [
 	"40_upper",
 	"40_walls",
 	"45_surfaces",
+	"70_atmosphere",
 	"zz_kit_demo",
 ]
 const BUDGET_US := 1500                # at most this long per frame on planning / building

@@ -67,13 +67,14 @@ static func neon(m: Material) -> void:
 
 func _ready() -> void:
 	me = self; name = "Atmosphere"
+	process_priority = 50                        # after Ambient: the club-sign flicker dims what Ambient just set
 	torii = Props.me.torii if Props.me else null
 	world = Props.me.world if Props.me else null
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--weather="): _pin = a.substr(10)
 		elif a == "--atmosinfo": _info = true
 	_left = randf_range(240.0, 420.0)            # a calm start: the normal city first
-	if _pin != "": _set(_pin, true)
+	if _pin != "": _set_wx(_pin, true)
 	fx = FX.new(); fx.name = "AtmosphereFx"; add_child(fx)
 	snd = SND.new(); snd.name = "AtmosphereSound"; add_child(snd)
 
@@ -85,7 +86,7 @@ func _exit_tree() -> void:
 	if me == self: me = null
 
 # ---------------------------------------------------------------- the weather
-func _set(s: String, snap := false) -> void:
+func _set_wx(s: String, snap := false) -> void:
 	if s == "stars": state = "clear"; stars = true
 	else: state = s if s in ["clear", "rain", "fog"] else "clear"
 	since = 0.0; _said.clear()
@@ -100,13 +101,13 @@ func _set(s: String, snap := false) -> void:
 
 # what comes next: mostly clear; fog likes the night and the dawn hours
 func _next() -> void:
-	if state != "clear": _set("clear"); _roll_stars(); return
+	if state != "clear": _set_wx("clear"); _roll_stars(); return
 	var h := SkyCycle.me.hour if SkyCycle.me else 12.0
 	var nightish := h < 7.5 or h > 20.0
 	var r := randf()
-	if r < .34: _set("rain")
-	elif r < .34 + (.4 if nightish else .26): _set("fog")
-	else: _set("clear"); _roll_stars()
+	if r < .34: _set_wx("rain")
+	elif r < .34 + (.4 if nightish else .26): _set_wx("fog")
+	else: _set_wx("clear"); _roll_stars()
 
 func _roll_stars() -> void: stars = randf() < .3
 
@@ -119,11 +120,14 @@ func _held() -> bool:
 func _process(dt: float) -> void:
 	var t0 := Time.get_ticks_usec()
 	_t += dt
-	if torii == null or not is_instance_valid(torii): return
+	if torii == null or not is_instance_valid(torii):
+		torii = Props.me.torii if Props.me else null
+		world = Props.me.world if Props.me else null
+		if torii == null or not is_instance_valid(torii): return
 	dt = minf(dt, .1)
 	var held := _held() and _pin == ""
 	if held:
-		if not _held_was: _set("clear", true); stars = false
+		if not _held_was: _set_wx("clear", true); stars = false
 		rain = 0.0; fog = 0.0; cloud = 0.0; wet = 0.0; star_k = 0.0
 		_left = maxf(_left, randf_range(240.0, 420.0))
 	elif not (Overlay.any() or Cutscene.busy()):

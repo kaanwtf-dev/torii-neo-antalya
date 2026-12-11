@@ -28,6 +28,7 @@ static func grate_spots(rect: Rect2, _rng = null, _cell = null) -> Array:
 	var out := []
 	for s in CityMap.curb_slots(rect, 6.0, 2.2, 6.0):
 		var p: Vector2 = s["pos"]
-		if CityMap.roll(p.x, p.y, "atmosphere_grate") < .055 and CityMap.surface(p.x, p.y) == CityMap.SIDEWALK:
+		if CityMap.roll(p.x, p.y, "atmosphere_grate") < .055 and CityMap.surface(p.x, p.y) == CityMap.SIDEWALK \
+				and CityMap.region_of(p.x, p.y) == "downtown":
 			out.append(Props.at(p, s["yaw"]))
 	return out
