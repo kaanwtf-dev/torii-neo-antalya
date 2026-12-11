@@ -70,6 +70,7 @@ const KINDS := [
 	"50_nature_trees",
 	"60_life_animals",
 	"60_life_people",
+	"70_atmosphere",
 	"zz_kit_demo",
 ]
 const BUDGET_US := 1500                # at most this long per frame on planning / building

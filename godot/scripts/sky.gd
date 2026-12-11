@@ -53,6 +53,10 @@ var night := false
 var dawn_mix := 0.0
 var dawn_target := 0.0
 var fog_min := 0.0               # Quality's floor for a shorter VIEW (fogs over before the far plane)
+var wx_fog := 0.0                # 8.3 weather (Atmosphere): extra fog density on top of the day / night / VIEW one
+var wx_grey := 0.0               # ... 0..1 the sky and fog go grey (clouds, rain, fog); hides the stars
+var wx_dim := 0.0                # ... 0..1 a bit less sun and ambient light
+var wx_stars := 0.0              # ... 0..1 a starry clear night
 var _pin_h := -1.0
 var _t := 0.0
 var _sent := false
@@ -397,17 +401,19 @@ func _tick(force: bool) -> void:
 	# sky dome: DAYK by day, the approved blue hour by night
 	var fogc: Color = (st["fog"] as Color).lerp(NIGHT_FOG, k).lerp(FOG_DAWN, dawn_mix * .5)
 	var upc: Color = (st["up"] as Color).lerp(NIGHT_UP, k * .6)
-	_dome_mat.set_shader_parameter("zen", st["zen"])
+	var wxg := Color(.62, .65, .7).lerp(Color(.16, .18, .25), k)       # weather grey: soft by day, blue-grey by night
+	fogc = fogc.lerp(wxg, wx_grey * .65); upc = upc.lerp(wxg, wx_grey * .55)
+	_dome_mat.set_shader_parameter("zen", (st["zen"] as Color).lerp(wxg, wx_grey * .45))
 	_dome_mat.set_shader_parameter("up", upc)
-	_dome_mat.set_shader_parameter("hor", st["hor"])
+	_dome_mat.set_shader_parameter("hor", (st["hor"] as Color).lerp(wxg, wx_grey * .6))
 	_dome_mat.set_shader_parameter("fogc", fogc)
 	if env:
 		env.background_color = fogc
 		env.fog_light_color = fogc
-		env.fog_density = maxf(lerpf(DAY_FOG_D, NIGHT_FOG_D, k), fog_min)
+		env.fog_density = maxf(lerpf(DAY_FOG_D, NIGHT_FOG_D, k), fog_min) + wx_fog
 		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 		env.ambient_light_color = (st["hemiS"] as Color).lerp(st["hemiG"], .35)
-		env.ambient_light_energy = float(st["hemiI"]) * 1.05
+		env.ambient_light_energy = float(st["hemiI"]) * 1.05 * (1.0 - .3 * wx_dim)
 	# sun and moon ride the same arc, half a day apart
 	var v := sun_vec(h)
 	_sun_disc.position = v * 380; _sun_halo.position = _sun_disc.position
@@ -415,11 +421,12 @@ func _tick(force: bool) -> void:
 	_moon.position = -v * 380; _moon_halo.position = _moon.position
 	_moon.visible = -v.y > -.12; _moon_halo.visible = _moon.visible
 	_aim(sun, Vector3(v.x, maxf(.06, v.y), v.z))
-	sun.light_color = st["sunC"]; sun.light_energy = maxf(0.0, st["sunI"]); sun.visible = sun.light_energy > .01
+	sun.light_color = st["sunC"]; sun.light_energy = maxf(0.0, st["sunI"]) * (1.0 - .6 * wx_dim); sun.visible = sun.light_energy > .01
 	_aim(moon_l, Vector3(-v.x, maxf(.35, -v.y), -v.z))
 	moon_l.light_color = MOON_COL; moon_l.light_energy = MOON_E * k; moon_l.visible = k > .02
-	_star_mat.albedo_color.a = clampf(k * 1.15 - .15, 0.0, 1.0)
-	for i in _nebula.size(): (_nebula[i].material_override as StandardMaterial3D).albedo_color.a = .07 * (.35 + .65 * k)
+	_star_mat.albedo_color.a = clampf(k * 1.15 - .15, 0.0, 1.0) * (1.0 - wx_grey)
+	_star_mat.point_size = 1.6 + 1.1 * wx_stars
+	for i in _nebula.size(): (_nebula[i].material_override as StandardMaterial3D).albedo_color.a = .07 * (.35 + .65 * k) * (1.0 - wx_grey) * (1.0 + 1.6 * wx_stars)
 	_cloud_mat.albedo_color = Color(1, .97, .98).lerp(Color(1, 1, 1), k)
 	_cloud_mat.albedo_color.a = .5
 	# neon, lamps and lit windows only after dark
