@@ -1,6 +1,56 @@
 {
-  "ver": "ALPHA 8.2 · GENİŞ",
+  "ver": "ALPHA 8.3 · CANLI ŞEHİR",
   "patches": [
+    {
+      "v": "ALPHA 8.3",
+      "t": "CANLI ŞEHİR · THE LIVING CITY",
+      "groups": [
+        [
+          "🏙 A city full of little things",
+          [
+            "Neo Antalya got thousands of new details: benches, bins, bus stops, kiosks, hydrants, traffic lights, road signs and road markings, shop fronts with awnings, balconies, AC boxes, solar water heaters on the roofs, wall art and puddles. Every building has its own colour and style now.",
+            "Palm trees, big plane trees and orange trees with real oranges. Flowers, bushes and pink oleander. The park has a playground (swings, a slide, a seesaw) and picnic tables.",
+            "The beach has clubs with striped umbrellas and sun loungers, lifeguard towers, kiosks and volleyball nets. The river has reeds, rowing boats and little fishing jetties."
+          ]
+        ],
+        [
+          "🐈 People, cats and cars",
+          [
+            "Street cats everywhere. Walk up and press [b]E · SEV[/b] to pet one (dogs too) 🐾 [i]sev[/i] = pet it, love it.",
+            "Pigeons that fly off when you run through them, gulls on the beach, crows at night.",
+            "Street sellers (chestnuts, corn, flowers, tea, balloons), fish stalls, old men playing tavla with their tea, and a saz player in the park.",
+            "Parked cars, a yellow TAKSİ, police cars, buses and the dolmuş at the DURAK stops. Some of them drive around too."
+          ]
+        ],
+        [
+          "🌧 Weather",
+          [
+            "Sometimes it rains now: grey sky, rain, splashes and shiny puddles. Sometimes thick fog rolls in, and some clear nights are full of stars.",
+            "Steam from the street vents, leaves blowing in the wind, moths round the lamps and neon signs that flicker at night. Quiet sounds too: waves, birds, traffic, cafés."
+          ]
+        ],
+        [
+          "📖 Read the city",
+          [
+            "Shop names, street signs and bus stops are real Turkish now. Stand next to one and press [b]E · OKU[/b] to read it ([i]oku[/i] = read).",
+            "Things you walk past teach you their word (palmiye, kedi, martı, şemsiye…), and city words come back in your quizzes."
+          ]
+        ],
+        [
+          "✈️ Fixes and new places",
+          [
+            "A little airfield south of downtown, and the bridge has real gatehouses.",
+            "The street lamps stand in the right places and the stray planes are gone."
+          ]
+        ],
+        [
+          "🙏 Thank you",
+          [
+            "Free 3D models by Kenney (kenney.nl, car kit) and Quaternius (quaternius.com), shared for everyone (CC0)."
+          ]
+        ]
+      ]
+    },
     {
       "v": "ALPHA 8.2",
       "t": "GENİŞ · WIDE SCREEN, NO MORE SLOW-MO",
@@ -268,6 +318,16 @@
       [
         "B",
         "on the PSX Secretary Character by Vinrax [i](itch.io)[/i]"
+      ]
+    ],
+    [
+      [
+        "U",
+        "free 3D models (CC0)"
+      ],
+      [
+        "B",
+        "Kenney [i](kenney.nl)[/i] · Quaternius [i](quaternius.com)[/i]"
       ]
     ],
     [
