@@ -8,8 +8,44 @@
 extends Node3D
 
 const HUB := preload("res://scripts/life/life_hub.gd")
-const BUILD_R := 42.0
-const FREE_R := 60.0
+const BUILD_R := {"walk": 24.0, "patio": 34.0, "wait": 32.0, "bike": 46.0}   # walk: from the block's edge
+const FREE_R := {"walk": 36.0, "patio": 46.0, "wait": 44.0, "bike": 64.0}
+const FAR := 22.0                    # past this, poses are updated every 3rd frame only (skinning is the cost)
+const HIDE := 42.0                   # ... and past this nobody is drawn
+static var live := 0                 # people built right now (--bustleinfo)
+static var _info := -1
+static var _shots_on := false
+static var _nodes: Array = []
+
+func _enter_tree() -> void: _nodes.append(self)
+func _exit_tree() -> void: _nodes.erase(self)
+
+# dev only (--bustleshots=DIR, with --perftour to keep her somewhere): a close-up of each kind of group near her,
+# every 5 s, one per kind and hour: DIR/<job>_<kind>_<hour>.png
+func _dev_shots(dir: String) -> void:
+	var tree := get_tree()
+	var cam := Camera3D.new(); cam.fov = 50.0; Props.me.world.add_child(cam)
+	var done := {}
+	for r in 5:
+		await tree.create_timer(3.0 if r == 0 else 5.0).timeout
+		var hr := int(_hour())
+		for nd in _nodes.duplicate():
+			if not is_instance_valid(nd) or nd._state != 3: continue
+			for g in nd.groups:
+				var key := "%s_%s_%d" % [nd.job, str(g.get("kind", "")), hr]
+				if done.has(key) or (g["men"] as Array).is_empty(): continue
+				var m: Node3D = g["men"][0]
+				if not is_instance_valid(m) or HUB.me == null or m.global_position.distance_to(HUB.me.her) > 30.0: continue
+				done[key] = true
+				var yaw := m.global_rotation.y
+				cam.global_position = m.global_position + Basis(Vector3.UP, yaw) * Vector3(2.2, 1.7, 3.6)
+				cam.look_at(m.global_position + Vector3(0, .9, 0))
+				cam.make_current()
+				for c in tree.root.find_children("*", "CanvasLayer", true, false): (c as CanvasLayer).visible = false
+				for _i in 3: await tree.process_frame; cam.make_current()
+				await RenderingServer.frame_post_draw
+				tree.root.get_viewport().get_texture().get_image().save_png("%s/%s.png" % [dir, key])
+				print("BUSTLESHOT ", key)
 const STEP := 1.5                    # walk path: a sample every 1.5 m
 const INSET := 1.9                   # ... this far in from the kerb (canopy trunks stand at 1.2, patios start at 2.1)
 const SIDE := [0.0, .5, -.4, 1.0]    # sideways tries (+ = away from the road) round a bench, a bin, a bus stop
@@ -58,13 +94,14 @@ func _process(dt: float) -> void:
 	_chk -= dt
 	if _chk <= 0.0:
 		_chk = .5
-		if _state == 0 and d < BUILD_R:
+		if _state == 0 and d < BUILD_R[job]:
 			if job == "walk": _state = 1; _meas = 0; _pts.clear(); _side.clear()
 			else: _state = 2; HUB.later(_build)
-		elif _state == 3 and d > FREE_R and job != "bike":
+		elif _state == 3 and d > FREE_R[job]:
 			_unbuild()
-		elif _state == 3 and job == "bike" and d > FREE_R + 30.0:
-			_unbuild()
+		if _info < 0: _info = 1 if OS.get_cmdline_user_args().has("--bustleinfo") else 0
+		if _info == 1 and job == "walk" and Engine.get_process_frames() % 600 < 30 and _state == 3 and seed % 7 == 0:
+			print("BUSTLE live %d  fps %.0f" % [live, Engine.get_frames_per_second()])
 	if _state == 1:
 		_measure()
 		return
@@ -81,6 +118,8 @@ func _person(kind: String, sc := 1.0, k := 0) -> Npc:
 	add_child(n)
 	n.setup(kind, "res://assets/npc/%s_%d.png" % [kind, posmod(seed + k * 5, 6)], sc, HUB.me.torii if HUB.me else null)
 	Npc.all.erase(n)
+	live += 1
+	n.tree_exiting.connect(func(): live -= 1)
 	n.top_level = true
 	n.mode = "still"
 	return n
@@ -107,6 +146,10 @@ func dens() -> float:
 
 func _build() -> void:
 	if not is_inside_tree() or _state != 2: return
+	if not _shots_on:
+		_shots_on = true
+		for x in OS.get_cmdline_user_args():
+			if x.begins_with("--bustleshots="): _dev_shots(x.substr(14))
 	match job:
 		"walk": _build_walk()
 		"patio": _build_patio()
@@ -126,7 +169,7 @@ func _unbuild() -> void:
 func _measure() -> void:
 	if _space == null:
 		_space = get_world_3d().direct_space_state
-		_probe = BoxShape3D.new(); _probe.size = Vector3(1.1, 1.2, 1.1)
+		_probe = BoxShape3D.new(); _probe.size = Vector3(1.25, 1.2, 1.25)
 		var r: Rect2 = P["blk"]
 		var q := r.grow(-INSET)
 		var cs := [q.position, Vector2(q.end.x, q.position.y), q.end, Vector2(q.position.x, q.end.y)]
@@ -151,7 +194,7 @@ func _measure() -> void:
 		s[2] = hit.position.y if hit else 0.0
 		_side[_meas] = NAN
 		for o in SIDE:
-			var c: Vector2 = p + (s[1] as Vector2) * (o + .25)
+			var c: Vector2 = p + (s[1] as Vector2) * (o + .33)
 			if CityMap.surface(c.x, c.y) != CityMap.SIDEWALK and CityMap.surface(c.x, c.y) != CityMap.PLAZA: continue
 			if _in_patio(c): continue
 			var sq := PhysicsShapeQueryParameters3D.new()
@@ -250,7 +293,17 @@ func _walk(dt: float, h) -> void:
 	var her: Vector3 = h.her
 	var talked := false
 	for g in groups:
-		g["lat"] = move_toward(float(g.get("lat", 0.0)), 0.0 if g["dir"] > 0 else .5, dt * .8)   # keep right: the two ways pass side by side
+		# keep to your lane (the two ways pass side by side); a slower one ahead the same way: follow it, or (joggers) pass
+		var lane := 0.0 if g["dir"] > 0 else .65
+		var cap := float(g["sp"])
+		for o in groups:
+			if o == g or o["dir"] != g["dir"]: continue
+			var gap := (float(o["s"]) - float(g["s"])) * float(g["dir"])
+			if _loop: gap = fposmod(gap, float(_pts.size()))
+			if gap > 0.0 and gap < 1.2 and float(o["sp"]) < cap:
+				if g["kind"] == "jog": lane = .65 - lane
+				else: cap = float(o["sp"])
+		g["lat"] = move_toward(float(g.get("lat", 0.0)), lane, dt * 1.2)
 		var lat: float = g["lat"]
 		var here := _way(g["s"], lat)
 		var ahead := _way(g["s"] + g["dir"] * .7, lat)
@@ -259,7 +312,7 @@ func _walk(dt: float, h) -> void:
 		# she's in the way: stop and wait (and maybe say something)
 		var to := Vector2(her.x - here.x, her.z - here.z)
 		var blocked := to.length() < 1.6 and to.dot(fw) > 0.0 and absf(to.cross(fw)) < .9
-		var sp: float = 0.0 if blocked else float(g["sp"])
+		var sp: float = 0.0 if blocked else cap
 		if blocked and not talked and _talk_cd <= 0.0 and h.calm():
 			var who := "kopekci" if g["kind"] == "dog" and rr.randf() < .6 else ("bisikletci" if g["kind"] == "scoot" else "yuruyen")
 			if HUB.talk(here + Vector3(0, 2.35, 0), who): _talk_cd = rr.randf_range(14.0, 26.0); talked = true
@@ -269,8 +322,33 @@ func _walk(dt: float, h) -> void:
 		elif g["s"] <= _a: g["s"] = _a; g["dir"] = 1.0
 		var want := atan2(fw.x, fw.y)
 		g["yaw"] = lerp_angle(float(g["yaw"]), want, minf(1.0, dt * 6.0))
-		_pose_group(g, here, sp, dt)
+		# far: still moved every frame, posed every 3rd; very far: hidden
+		var dh := Vector2(her.x - here.x, her.z - here.z).length()
+		var show := dh < HIDE
+		for n in g["men"]: (n as Node3D).visible = show
+		for t in g["things"]: (t as Node3D).visible = show
+		if dh > FAR and (Engine.get_process_frames() + int(g["ph"] * 10.0)) % 3 != 0:
+			_place_only(g, here, sp, dt)
+		elif show: _pose_group(g, here, sp, dt)
+		else: _place_only(g, here, sp, dt)
 	_talk_cd -= dt
+
+# move without touching the bones (far away): the group keeps its place in the line
+func _place_only(g: Dictionary, at: Vector3, sp: float, dt: float) -> void:
+	g["ph"] = float(g["ph"]) + dt * (6.4 + sp * 1.6 if g["kind"] != "jog" else 10.5)
+	var b := Basis(Vector3.UP, float(g["yaw"]))
+	var men: Array = g["men"]
+	for j in men.size():
+		var n: Node3D = men[j]
+		n.position = at + (b * Vector3(-.3 * (1.0 if j == 0 else -1.0), 0, 0) if men.size() > 1 else Vector3.ZERO) + (Vector3(0, .1, 0) if g["kind"] == "scoot" else Vector3.ZERO)
+		n.rotation.y = g["yaw"]
+	if g["kind"] == "scoot": (g["things"][0] as Node3D).global_transform = Transform3D(b, at)
+	elif g["kind"] == "dog":
+		var dog := g["things"][0] as Node3D
+		var to := at + b * Vector3(-.15, 0, 1.25) + Vector3(0, .02, 0)
+		var leash := g["things"][1] as Node3D
+		leash.global_position += to - dog.global_position          # the leash rides along until the next pose
+		dog.global_transform = Transform3D(b, to)
 
 func _pose_group(g: Dictionary, at: Vector3, sp: float, dt: float) -> void:
 	var yaw: float = g["yaw"]
@@ -289,7 +367,7 @@ func _pose_group(g: Dictionary, at: Vector3, sp: float, dt: float) -> void:
 				else: n._idle()
 				# the inner hands meet between them
 				var inner := 1 if j == 0 else -1
-				n.pose.arm(inner, -.12, 0, -.32 * inner); n.pose.elbow(inner, -.15)
+				n.pose.arm(inner, -.15, 0, .42 * inner); n.pose.elbow(inner, -.2)
 		"dog":
 			var n: Npc = men[0]
 			n.position = at + Vector3(0, absf(sin(ph)) * .04 if sp > .1 else 0.0, 0); n.rotation.y = yaw
@@ -297,7 +375,7 @@ func _pose_group(g: Dictionary, at: Vector3, sp: float, dt: float) -> void:
 			else: n._idle()
 			n.pose.arm(-1, -.55, 0, .05); n.pose.elbow(-1, -.5)          # the leash hand forward
 			var dog: MeshInstance3D = g["things"][0]
-			var dp := at + b * Vector3(-.35, 0, 1.15) + Vector3(0, .02, 0)
+			var dp := at + b * Vector3(-.15, 0, 1.25) + Vector3(0, .02, 0)
 			var dm: Array = g["dogm"]
 			dog.mesh = dm[0] if sp < .1 else dm[1 + int(ph * .5) % 2]
 			dog.global_transform = Transform3D(Basis(Vector3.UP, yaw + (sin(_t * .7 + ph * .1) * .25 if sp < .1 else 0.0)), dp)
@@ -361,6 +439,7 @@ func _build_patio() -> void:
 
 func _patio(h, d: float) -> void:
 	if d > 45.0: return
+	if d > FAR and Engine.get_process_frames() % 3 != seed % 3: return
 	for g in groups:
 		var n: Npc = g["men"][0]
 		if n.pose == null: continue
@@ -436,7 +515,7 @@ func _bike(dt: float, h) -> void:
 	g["u"] = float(g["u"]) + float(g["v"]) * dt
 	var gy := CityMap.terrain_y(p.x, p.y)
 	g["pos"] = Vector3(p.x, gy, p.y)
-	var show := _her_d(h) < 70.0
+	var show := _her_d(h) < HIDE + 8.0
 	n.visible = show; (g["things"][0] as Node3D).visible = show
 	if not show: return
 	var b := Basis(Vector3.UP, yaw)
@@ -461,6 +540,7 @@ func _build_wait() -> void:
 
 func _wait(_h, d: float) -> void:
 	if d > 45.0 or groups.is_empty(): return
+	if d > FAR and Engine.get_process_frames() % 3 != seed % 3: return
 	var g: Dictionary = groups[0]
 	var n: Npc = g["men"][0]
 	if n.pose == null: return
