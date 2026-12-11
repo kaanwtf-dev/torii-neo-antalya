@@ -433,3 +433,9 @@ every 8.4 builder's stuff; more outside is welcome too.
   fade out at night via Bus "night"), `canopy_light` (lighter trees on z = 80 west, z = -160, x = -160),
   `canopy_lawn`, `canopy_hedge`, `canopy_ivy` (side / back walls; front walls stay for shop dressing).
   Words: ağaç, gölge, bahçe, çit, sarmaşık.
+- 41_victorian (`vic_*`): on every free `Midtown.lots()` lot (+ up to 8 quiet lots off Midtown, made the same way in
+  `41_victorian._extras()`: lawn + front picket fence of its own there). `vic_house` (7 paint schemes x gable / turret,
+  box collider W 5.6 x D 5.2, body 0.9 m to one side so the door sits on 52_'s path), `vic_porch` (deck .42 m collider,
+  swing / bike / cat / pots), `vic_apt` (3-4 floors, fire escape, every 4th lot), `vic_stoop`, `vic_fence` (side
+  pickets between yards), `vic_yard` (mailbox, SATILIK / KİRALIK sign), `vic_plate` (blue house number), `vic_lawn`.
+  The whole house part of a lot is now taken: put nothing of yours in `lot.house`; the yard has a mailbox + pots + signs.

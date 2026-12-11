@@ -35,7 +35,7 @@ static func register() -> void:
 	_ok = {}; _extra = []; _extra_done = false
 	# porch first: it and the house both record their spot, so later kinds keep off the deck and out of the walls
 	Props.register("vic_porch", {"build": _porch_meshes, "place": _porch_spots, "r": 1.2, "free": false,
-		"free_h": 1.0, "dist": 90.0, "density": [1.0, 1.0, 1.0], "regions": ["downtown"],
+		"free_h": 1.0, "dist": 150.0, "density": [1.0, 1.0, 1.0], "regions": ["downtown"],
 		"collider": {"box": Vector3(3.6, .42, 2.0)}})
 	Props.register("vic_house", {"build": _house_meshes, "place": _house_spots, "r": 2.4, "free": false,
 		"free_h": 6.0, "dist": 150.0, "density": [1.0, 1.0, 1.0], "regions": ["downtown"],
@@ -44,9 +44,9 @@ static func register() -> void:
 		"free_h": 8.0, "dist": 150.0, "density": [1.0, 1.0, 1.0], "regions": ["downtown"],
 		"collider": {"box": Vector3(AW, 8.6, AD)}})
 	Props.register("vic_stoop", {"build": _stoop_mesh, "place": _stoop_spots, "r": .7, "free": false, "overlap": false,
-		"dist": 90.0, "density": [1.0, 1.0, 1.0], "regions": ["downtown"], "collider": {"box": Vector3(1.8, .3, 1.0)}})
+		"dist": 150.0, "density": [1.0, 1.0, 1.0], "regions": ["downtown"], "collider": {"box": Vector3(1.8, .3, 1.0)}})
 	Props.register("vic_fence", {"build": _fence_meshes, "place": _fence_spots, "r": .4, "free": false, "overlap": false,
-		"dist": 90.0, "density": [1.0, 1.0, .8], "regions": ["downtown"]})
+		"dist": 150.0, "density": [1.0, 1.0, 1.0], "regions": ["downtown"]})
 	Props.register("vic_yard", {"build": _yard_meshes, "place": _yard_spots, "r": .3, "free": false, "overlap": false,
 		"dist": 50.0, "density": [1.0, 1.0, 1.0], "regions": ["downtown"]})
 	Props.register("vic_plate", {"build": _plate_meshes, "place": _plate_spots, "r": .2, "free": false, "overlap": false,
@@ -189,11 +189,11 @@ static func _house_meshes() -> Array:
 	var out := []
 	for s in SCHEMES.size():
 		for t in 4:                          # 0/1 gable front (bay right / left), 2/3 turret (right / left)
-			out.append(_house(s, t >= 2, 1.0 if t % 2 == 0 else -1.0))
+			out.append(_house(s, t >= 2, 1.0 if t % 2 == 0 else -1.0, s + t))
 	return out
 
 # body centred on the origin, front = +z; sg = the side of the bay / turret (+x or -x); the door is at x = -SH * sg
-static func _house(si: int, turret: bool, sg: float) -> ArrayMesh:
+static func _house(si: int, turret: bool, sg: float, lk := 0) -> ArrayMesh:
 	var S: Array = SCHEMES[si]
 	var body := Color(S[0]); var trim := Color(S[1]); var acc := Color(S[2]); var roof := Color(S[3])
 	var shing := body.lerp(acc, .35)
@@ -242,8 +242,8 @@ static func _house(si: int, turret: bool, sg: float) -> ArrayMesh:
 	# front: door (accent), window beside it, upper windows; the bay on the turret-less side
 	m.board(Vector3(dx, .42 + 1.08, fz + .02), 1.0, 2.16, ["vic_door", acc])
 	m.box(Vector3(dx, 2.66, fz + .05), Vector3(1.24, .12, .1), trim)
-	_win(m, Vector3(dx - 1.3 * sg, 1.75, fz + .02), .75, 1.4, false)
-	_win(m, Vector3(dx, 4.45, fz + .02), .8, 1.45, si % 3 == 0)
+	_win(m, Vector3(dx - 1.3 * sg, 1.75, fz + .02), .75, 1.4, lk % 2 == 0)
+	_win(m, Vector3(dx, 4.45, fz + .02), .8, 1.45, lk % 3 != 0)
 	if not turret:
 		var bx := 1.75 * sg
 		m.box(Vector3(bx, 1.71, fz + .3), Vector3(1.7, 2.58, .6), {"side": ["vic_siding", body], "top": trim})
