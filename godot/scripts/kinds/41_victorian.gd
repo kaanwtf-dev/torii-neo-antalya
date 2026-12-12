@@ -86,7 +86,7 @@ static func _extras() -> Array:
 				var p0 := kp - o * Midtown.HOUSE1; var p1 := kp - o * Midtown.YARD0
 				var half := al.abs() * Midtown.LOT_W * .5
 				var lot := Rect2(p0.min(p1) - half, (p1 - p0).abs() + half * 2.0)
-				if Midtown._blocked(lot): continue
+				if not EskiSehir.on_lot(mid) and Midtown._blocked(lot): continue
 				var y0 := kp - o * Midtown.YARD0; var y1 := kp - o * Midtown.YARD1; var h1 := kp - o * Midtown.HOUSE1
 				_extra.append({"id": n, "extra": true, "rect": lot, "yard": Rect2(y0.min(y1) - half, (y1 - y0).abs() + half * 2.0),
 					"house": Rect2(y1.min(h1) - half, (h1 - y1).abs() + half * 2.0), "out": o, "yaw": CityMap.yaw_of(o),
@@ -96,7 +96,7 @@ static func _extras() -> Array:
 	var keep := []
 	for i in _extra.size():
 		if i % 2 == 0 and keep.size() < 8: keep.append(_extra[i])
-	_extra = keep
+	_extra = keep.filter(func(l): return not EskiSehir.on_lot((l["rect"] as Rect2).get_center()))      # 9.3: Old Sacramento stands there
 	return _extra
 
 # the body's centre (houses: beside the porch side; apartments: centred)

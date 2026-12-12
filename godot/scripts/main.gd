@@ -122,6 +122,7 @@ func _ready() -> void:
 	var hot := Hotspots.new(); hot.name = "Hotspots"; add_child(hot); hot.setup(world, p, hud)
 	var sac := Sacramento.new(); sac.name = "Sacramento"; add_child(sac); sac.setup(world, hud)      # 9.1: Ziggurat, CalSTRS, Kaan's office
 	var kon := Kongre.new(); kon.name = "Kongre"; add_child(kon); kon.setup(world, sac)              # 9.2: the Capitol, its park, Capitol Mall
+	var old := EskiSehir.new(); old.name = "EskiSehir"; add_child(old); old.setup(world, sac, hud)   # 9.3: Old Sacramento, the riverboat
 	var inter := Interactables.new(); inter.name = "Interactables"; add_child(inter); inter.setup(world, p, hud)
 	# first-time cards for the new moves (combo, roll, block, lock-on, skills, wheel, bag)
 	var tips := Tips.new(); add_child(tips); tips.setup(p)

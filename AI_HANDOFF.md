@@ -6,6 +6,11 @@ Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on to
 
 ## Current state (2026-12-11)
 
+- **ALPHA 9.3 · ESKİ ŞEHİR is on `build/next` = `main`** (published as a release). `scripts/eski_sehir.gd` (class EskiSehir): Old
+  Sacramento on the downtown bank just north of Tower Bridge (four gold-rush shops with two fronts each, alley, steam engine, railroad
+  museum, water tower, promenade, horses, saz player, strollers) and the riverboat TORİİ SULTAN, walkable up to the 4th deck.
+  Spots for quests: `EskiSehir.SPOTS`, CITY_KIT.md section 13. Words şekerci / şapkacı / fotoğrafçı / gemi / güverte / kaptan / tren / at /
+  fıçı. Dev: `--cfold=DIR`, `--cfoldwalk`, `--noold`. Next: lore + quests (Sacramento history, Kaan at the Ziggurat).
 - **ALPHA 9.2 · KONGRE is on `build/next` = `main`** (published as a release). `scripts/kongre.gd` (class Kongre): the new State
   Capitol on the old one's spot (front north, over the green, to the mall), Capitol Park on three blocks (green, building,
   rose garden), named trees (OKU signs), 8 squirrels, Capitol Mall's median + trees. Layout + spots: CITY_KIT.md section 13.
@@ -221,6 +226,8 @@ Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on to
 - Never put Torii's real photo (`assets/screenshots/torii face.jpg`) in git — it's ignored on purpose.
 
 ## Log
+- 2026-12-12 Claude (9.3 builder): Old Sacramento + the TORİİ SULTAN (see Current state). Walked headless: promenade to top deck, alley,
+  overboard rescue. Frame cost on Front Street about 6-7 % (with / without, uncapped); the view from the bridge was not re-measured after the last savings.
 - 2026-12-12 Claude (builder): **9.2 KONGRE shipped**: Capitol, Capitol Park, Capitol Mall; fps with / without it the same (120-150). Boot close/reload clean, steps walked and ridden.
 - 2026-12-12 Claude (builder): **9.1 ZİGGURAT shipped**: Ziggurat, CalSTRS, river walk, Kaan's office. Boot close/reload
   clean, sehircheck bad=0, walks + bike rides from the bridge to everything, FPS -3% at the bridge (noise elsewhere).

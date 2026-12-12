@@ -75,6 +75,7 @@ func setup(w: Node3D, city: Node3D) -> void:
 	if tv is Dictionary:
 		for n in tv.get("TVNPC", []):
 			_job(AABB(Vector3(float(n["x"]) - 2.6, .02, float(n["z"]) - 2.6), Vector3(5.2, 4.0, 5.2)), [])
+	if not "--noold" in OS.get_cmdline_user_args(): EskiSehir.jobs(self)      # 9.3: the palms on Old Sacramento's bank
 	Kongre.jobs(self)                                         # 9.2: the old Capitol
 	Sacramento.jobs(self)                                     # 9.1: the plot the Ziggurat stands on
 	_run()
@@ -290,7 +291,7 @@ static func map_blocks(list: Array) -> Array:
 		for g in MAP_GONE:
 			if absf(float(b[0]) - g[0]) < .1 and absf(float(b[1]) - g[1]) < .1: return false
 		return not Sacramento.is_gone(float(b[0]), float(b[1])) and not Kongre.is_old(float(b[0]), float(b[1])))
-	for b in Airfield.BLOCKS + Sacramento.BLOCKS: out.append(b.duplicate())
+	for b in Airfield.BLOCKS + Sacramento.BLOCKS + EskiSehir.BLOCKS: out.append(b.duplicate())
 	var kb := Kongre.BODY.get_center(); out.append([kb.x, kb.y, Kongre.BODY.size.x * .5, Kongre.BODY.size.y * .5])
 	return out
 

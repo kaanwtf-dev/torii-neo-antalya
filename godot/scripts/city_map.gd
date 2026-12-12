@@ -173,7 +173,7 @@ static func _is_pad(x: float, z: float) -> bool:
 static func surface(x: float, z: float) -> int:
 	ensure()
 	if x > 400.0 or z > 470.0: return OTHER
-	if building_at(x, z) >= 0 or Sacramento.inside(x, z) or Kongre.PORT.has_point(Vector2(x, z)): return BUILDING
+	if building_at(x, z) >= 0 or Sacramento.inside(x, z) or EskiSehir.inside(x, z) or Kongre.PORT.has_point(Vector2(x, z)): return BUILDING
 	if absf(z) <= BRIDGE["hw"] and x > BRIDGE["x0"] - BRIDGE["ramp"] and x < BRIDGE["x1"] + BRIDGE["ramp"]: return DECK
 	if x > RIVER_X0 and x < RIVER_X1: return WATER
 	if (x >= RIVER_X0 - BANK_W and x <= RIVER_X0) or (x >= RIVER_X1 and x <= RIVER_X1 + BANK_W): return BANK
@@ -715,6 +715,7 @@ static func _fill_keep_clear() -> void:
 	keep_rect(Rect2(Airfield.GATE_X - 8.0, Airfield.Z0 - 12.0, 16.0, 12.0), "airfield")
 	keep_rect(Rect2(-251, -10.5, 74, 21), "bridge")
 	keep_rect(Sacramento.SITE, "sacramento"); keep_rect(Sacramento.ROAD, "sacramento")
+	for r in EskiSehir.KEEP: keep_rect(r, "eskisehir")
 	for t in Kongre.mall_trees(): keep_clear(t[0], t[1], .9, "mall")
 	for r in Kongre.lawns(): keep_rect(r, "kongre")
 	keep_rect(Rect2(-68, 44.3, 16, 2.2), "kongre")               # the pavement at the steps (the name stone, the way in)

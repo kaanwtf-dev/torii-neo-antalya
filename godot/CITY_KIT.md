@@ -496,7 +496,7 @@ Sacramento River, Tower Bridge crosses it along z 0 (towers x -228 / -200).
 |---|---|---|
 | downtown, Capitol Mall | EAST bank, straight on from the bridge | x > -177; the mall = the street z 0 going east |
 | State Capitol + Capitol Park | the mall's east end, park around and behind (east of) it | DONE 9.2 (`scripts/kongre.gd`): building x -72.5..-47.5, z 51.6..70.8, same spot as 7.2's; its front looks NORTH over the green (-60, 20) at the mall, because the mall (z 0) runs on past it and no road may move. Park = the blocks (-60, 20), (-60, 60), (-100, 60) |
-| Old Sacramento + the Delta King | east bank, immediately NORTH of the bridge, on the riverfront | x -201..-177, z -10 and north (-z); the ship in the river (x -227..-201) tied to the east bank. Watch: the arena square (-180, -20), palms on the bank |
+| Old Sacramento + the Delta King | east bank, immediately NORTH of the bridge, on the riverfront | DONE 9.3 (`scripts/eski_sehir.gd`): Front Street x -193..-184, z -75..-44; storefronts x -181..-167; museum z -97..-86; promenade x -201..-197.6, z -101..-12; the ship x -218..-204, z -100..-21. The arena square (-180, -20) stays |
 | the Ziggurat | WEST bank, on the river just north of the bridge (RIGHT when crossing from downtown) | DONE 9.1: x -306..-248, z -92..-40 |
 | CalSTRS | west bank, by the river, north of the Ziggurat | DONE 9.1: tower x -279..-245, z -122..-98, garage x -304..-279 |
 
@@ -520,3 +520,15 @@ still everybody's. The green (-60, 20) keeps the fountain and YAZI's shrine (-70
 - Tree helpers to reuse: `Kongre.me._cedar / _oak / _magnolia / _palm / _orange / _cone / _elm(b, x, z, ...)`, `_label()` (tree name signs).
 - From the bridge deck a 7.2 tower at (-180, 20) hides the dome; it shows from the mall at x > -160.
 - Dev: `--cfkon=DIR --at=-60,40,0` (13 views, `--konviews=front,night`), `--nokon` (fps baseline).
+
+**Old Sacramento (9.3, class `EskiSehir`)**: front to front it is one row of four shops (candy / hats, general store / books, saloon / barber,
+photo studio / post office: west / east side) with an alley at z -62.9 that lines up with the ship's gangway (`GANG_Z` -62.8).
+- **Spots for people / E things** (`EskiSehir.SPOTS`, feet height included, 1.5-2 m free round each; `QUEST_SPOT` (-189, -55) = Front Street):
+  street, alley, museum (door), engine, promenade, gangway (foot of it), bow, terrace (2nd deck), deck3, pilothouse (top deck).
+  Deck heights `D1` 1.4, `D2` 5.0, `D3` 8.4, `D4` 11.6; stairs at the front, one behind the other. A quest marker on the ship needs its y.
+- Ship name: **TORİİ SULTAN**. Engine: TORİİ EKSPRES 1869. Wall paint: OLD SACRAMENTO 1849. East sign: PONY EXPRESS 1860. Good lore hooks.
+- The river stops her at x -194 everywhere else; here `_shore()` splits `main.water_rects` so the bank is walkable to x -201.25 (z -101..-11.5).
+  Over the side of the ship = put back at the gangway with a toast (`_process`).
+- Signs: `_plate(text, at, yaw, w, opts)` while building; `_signs()` paints all on one sheet (one mesh). Shop fronts share one sheet too.
+- Own people: `_walkers` (paths with heights), `PERSON` roles placed in `_people()`. 41_victorian skips `on_lot` (counted, not built).
+- Dev: `--cfold=DIR [--oldviews=street,ship] [--oldfps]`, `--cfoldwalk[=DIR]` (she walks promenade -> top deck -> alley -> overboard), `--noold`.
