@@ -6,7 +6,8 @@ Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on to
 
 ## Current state (2026-12-11)
 
-- **ALPHA 9.4.1 · MANZARA is the newest release** (on `build/next` = `main`): two 7.2 blocks by the bridge, (-188, 12) and (-172, 12), are cut (`Kongre.GONE`), a low lawn stands there (`Kongre.VIEW`), so the Capitol dome shows from Tower Bridge.
+- **ALPHA 9.4.2 · CUP is the newest release** (on `build/next` = `main`): falling into water no longer pins her there (`player.gd` `_stay_on_land` / `_splash_out`: back to where she last stood, else the nearest bank). Test: `--cfwater`.
+- **ALPHA 9.4.1 · MANZARA** (on `build/next` = `main`): two 7.2 blocks by the bridge, (-188, 12) and (-172, 12), are cut (`Kongre.GONE`), a low lawn stands there (`Kongre.VIEW`), so the Capitol dome shows from Tower Bridge.
 - **ALPHA 9.4 · TARİH is on `build/next` = `main`** (published as a release). Lore + quests for the Sacramento places: 13 history
   plaques (`scripts/tarih.gd`, `assets/side/tarih.json`, save field `tarih`, TARİH page inside the word book tab, reward for all)
   and five one-part side quests in `assets/side/quests.json` (Kaan's lunch, the ghost's gold pan, party on the ship, squirrel

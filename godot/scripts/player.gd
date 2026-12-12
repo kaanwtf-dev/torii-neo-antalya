@@ -64,7 +64,9 @@ var t := 0.0
 var spawn := Vector3(-24, .05, -8) # the city start (main.gd sets it); her checkpoint wins when she has one
 var dead := false
 var water: Array = []              # the sea and the river as [x0, x1, z0, z1, surface y] (main.gd)
-var _safe := Vector3.ZERO          # last dry spot (water pushes her back here)
+var _dry := Vector3.INF            # last frame's dry spot (the shoreline stops her there)
+var _dry_solid := false            # ... and whether that was ground, not the air over the water
+var _safe := Vector3.INF           # where she last stood on something dry: a fall into the water puts her back here
 var _fall_vy := 0.0
 # ---- the contract other systems use ----
 var max_hp := 100
@@ -921,13 +923,13 @@ func _set_look(v: bool) -> void:
 # stays inside the map (7.2's ZB), and a fall out of the world brings her back to her checkpoint
 func _stay_on_land() -> void:
 	var g := global_position
-	var wet := false
-	for r in water:                    # inside a water area and not up on the bridge deck above it
-		if g.x > r[0] and g.x < r[1] and g.z > r[2] and g.z < r[3] and g.y < r[4] + 1.0: wet = true; break
-	if wet:
-		global_position = Vector3(_safe.x, g.y, _safe.z); velocity.x = 0; velocity.z = 0; bspeed *= .3
-	else:
-		_safe = global_position
+	var r := _water_at(g.x, g.z)
+	if r.is_empty() or g.y >= r[4] + 1.0:          # dry: on land, up on the bridge deck, or in the air over the water
+		_dry = g; _dry_solid = r.is_empty() or is_on_floor()
+		if is_on_floor(): _safe = g
+	elif _dry_solid:                               # she walked to the water's edge: it stops her
+		global_position = Vector3(_dry.x, g.y, _dry.z); velocity.x = 0; velocity.z = 0; bspeed *= .3
+	else: _splash_out(r)                           # she fell in (9.4.2: this used to pin her in mid-river for good)
 	var B: Array = BOUNDS["city"]
 	if global_position.x > 400:
 		B = BOUNDS["cam"]
@@ -936,6 +938,37 @@ func _stay_on_land() -> void:
 	global_position.x = clampf(global_position.x, B[0], B[1]); global_position.z = clampf(global_position.z, B[2], B[3])
 	if global_position.y < -12:
 		global_position = respawn_point(); velocity = Vector3.ZERO; snap_camera()
+
+# the water area this spot lies in ([] = none)
+func _water_at(x: float, z: float) -> Array:
+	for r in water:
+		if x > r[0] and x < r[1] and z > r[2] and z < r[3]: return r
+	return []
+
+# fell in (jumped off the bridge, a pier, the shore): a splash, then back where she last stood, or on the nearest bank
+# when that spot is no good any more (a second splash before she stood anywhere, a save made in the water)
+func _splash_out(r: Array) -> void:
+	var g := global_position
+	_sfx("splash")
+	if Fx.me: Fx.me.splash(Vector3(g.x, r[4], g.z))
+	var to := _safe if _safe.is_finite() and Vector2(_safe.x - g.x, _safe.z - g.z).length() < 80.0 else _nearest_bank(g, r)
+	_safe = Vector3.INF
+	if on_bike: bspeed = 0.0; slide = 0.0
+	else: _end_moves()
+	global_position = to + Vector3(0, .1, 0); velocity = Vector3.ZERO; _dry = global_position; _dry_solid = true; snap_camera()
+	if Fx.me: Fx.me.label(global_position + Vector3(0, 3.0, 0), "Cup! Suya düştün! 💦 (You fell in the water!)", Color("8ff2ff"), 3.0)
+
+func _nearest_bank(g: Vector3, r: Array) -> Vector3:
+	var best := Vector3.INF; var bd := INF; var B: Array = BOUNDS["city"]
+	for k: float in [0.0, 12.0, -12.0, 30.0, -30.0]:
+		for c: Vector2 in [Vector2(r[0] - 2.0, g.z + k), Vector2(r[1] + 2.0, g.z + k), Vector2(g.x + k, r[2] - 2.0), Vector2(g.x + k, r[3] + 2.0)]:
+			var d := c.distance_to(Vector2(g.x, g.z))
+			if d >= bd or c.x < B[0] or c.x > B[1] or c.y < B[2] or c.y > B[3]: continue
+			if not _water_at(c.x, c.y).is_empty() or CityMap.surface(c.x, c.y) == CityMap.BUILDING: continue
+			var q := PhysicsRayQueryParameters3D.create(Vector3(c.x, 60, c.y), Vector3(c.x, -5, c.y)); q.exclude = [get_rid()]; q.collision_mask = Props.NOT_PROPS
+			var hit := get_world_3d().direct_space_state.intersect_ray(q)
+			if hit and hit["position"].y > -1.0: best = hit["position"]; bd = d
+	return best if best.is_finite() else respawn_point()
 
 func _shadow() -> void:
 	if not shadow: return

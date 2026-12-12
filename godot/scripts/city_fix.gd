@@ -476,6 +476,7 @@ func _bridge_done(cut: Array) -> void:
 # ---------------------------------------------------------------- dev
 func _dev() -> void:
 	for a in OS.get_cmdline_user_args():
+		if a == "--cfwater": _dev_water()
 		if a.begins_with("--cfbridge="): _dev_bridge_shots(a.substr(11))   # dev (8.8): Tower Bridge views -> DIR/br_*.png
 		if a.begins_with("--cfground="):            # dev: --cfground=x,z;x,z... prints the ground height at each spot
 			for _i in 20: await get_tree().physics_frame
@@ -515,6 +516,46 @@ func _dev_bridge_shots(dir: String) -> void:
 		for _i in 45: await get_tree().process_frame
 		get_viewport().get_texture().get_image().save_png(dir.path_join("br_%s.png" % v[0]))
 		print("BRIDGESHOT ", v[0])
+	get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
+
+# dev: --cfwater = drop her in all over the river and the sea (and hop off the bridge / the bank): she must get out and walk
+func _dev_water() -> void:
+	for _i in 60: await get_tree().physics_frame
+	var hs := get_tree().root.find_children("*", "Hud", true, false)
+	if hs.size(): await get_parent().call("_dev_clear", hs[0])
+	var p := _world.get_node_or_null("Torii") as CharacterBody3D; var W: Array = p.get("water"); var bad := 0; var n := 0
+	for r in W: print("WATER rect ", r)
+	var spots := []                          # [stand here first or null, then here in the air, bike]
+	for bike in [false, true]:
+		spots.append([Vector3(-214, 3.7, 4), Vector3(-214, 7, 9), bike]); spots.append([Vector3(-206, 3.7, -4), Vector3(-202.6, 6, -12), bike])
+		for z: float in [-380.0, -250.0, -130.0, -60.0, -12.0, 12.0, 60.0, 150.0, 260.0]: spots.append([null, Vector3(-230, 4, z), bike])
+		for r in W:
+			for u in 3:
+				for v in 3: spots.append([null, Vector3(lerpf(maxf(r[0], -519), minf(r[1], 151), .1 + .4 * u), r[4] + 4.0, lerpf(maxf(r[2], -423), minf(r[3], 331), .1 + .4 * v)), bike])
+	for q in spots:
+		if Overlay.any() or p.get("dead"):
+			print("WATERTEST (closing %s dead=%s)" % [Overlay._open.keys(), p.get("dead")])
+			if hs.size(): await get_parent().call("_dev_clear", hs[0])
+			Overlay.reset()
+			while p.get("dead"): await get_tree().physics_frame
+		p.set("hp", p.get("max_hp"))
+		if p.get("on_bike"): p.call("_get_off")
+		p.velocity = Vector3.ZERO; p.set("_safe", Vector3.INF)
+		if q[0] != null:
+			p.global_position = q[0]
+			for _i in 40: await get_tree().physics_frame
+		if q[2]: (p.get("bike") as Node3D).global_position = p.global_position; p.call("_get_on")
+		p.global_position = q[1]; p.velocity = Vector3.ZERO; p.set("_dry_solid", false)
+		for _i in 150: await get_tree().physics_frame
+		var a := p.global_position; var best := 0.0
+		for k in ["move_forward", "move_back"]:
+			Input.action_press(k)
+			for _i in 50: await get_tree().physics_frame; best = maxf(best, Vector2(p.global_position.x - a.x, p.global_position.z - a.z).length())
+			Input.action_release(k)
+		var w: Array = p.call("_water_at", a.x, a.z); var ok: bool = best > .8 and (w.is_empty() or a.y > w[4] + .9)
+		n += 1; if not ok: bad += 1
+		if not ok or q[0] != null: print("WATERTEST %s %s from %s -> %s moved %.1f" % ["ok" if ok else "BAD", "bike" if q[2] else "foot", q[1], a, best])
+	print("WATERTEST done n=%d bad=%d" % [n, bad])
 	get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
 
 func _dev_walk(runs: PackedStringArray) -> void:
