@@ -6,6 +6,10 @@ Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on to
 
 ## Current state (2026-12-11)
 
+- **ALPHA 9.2 · KONGRE is on `build/next` = `main`** (published as a release). `scripts/kongre.gd` (class Kongre): the new State
+  Capitol on the old one's spot (front north, over the green, to the mall), Capitol Park on three blocks (green, building,
+  rose garden), named trees (OKU signs), 8 squirrels, Capitol Mall's median + trees. Layout + spots: CITY_KIT.md section 13.
+  Words kongre / kubbe / sütun / sincap / sedir / manolya / sekoya / akçaağaç. Dev: `--cfkon=DIR`, `--nokon`. Next: Old Sacramento + ship, lore.
 - **ALPHA 9.1 · ZİGGURAT is on `build/next` = `main`** (published as a release). First part of the Sacramento run (layout
   for the next parts: CITY_KIT.md section 13). `scripts/sacramento.gd`: Ziggurat + CalSTRS on the west bank north of the
   bridge, street, car park, square, river walk, Kaan's office door (E = silly phone line), words ofis / iş / bina. Two 7.2
@@ -217,6 +221,7 @@ Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on to
 - Never put Torii's real photo (`assets/screenshots/torii face.jpg`) in git — it's ignored on purpose.
 
 ## Log
+- 2026-12-12 Claude (builder): **9.2 KONGRE shipped**: Capitol, Capitol Park, Capitol Mall; fps with / without it the same (120-150). Boot close/reload clean, steps walked and ridden.
 - 2026-12-12 Claude (builder): **9.1 ZİGGURAT shipped**: Ziggurat, CalSTRS, river walk, Kaan's office. Boot close/reload
   clean, sehircheck bad=0, walks + bike rides from the bridge to everything, FPS -3% at the bridge (noise elsewhere).
 - 2026-12-11 Claude (builder): **9.0 HAREKET shipped**: motion clips for Torii, NPCs, people-shaped monsters; Bandit's

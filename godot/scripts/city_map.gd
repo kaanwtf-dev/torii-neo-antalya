@@ -717,6 +717,7 @@ static func _fill_keep_clear() -> void:
 	keep_rect(Sacramento.SITE, "sacramento"); keep_rect(Sacramento.ROAD, "sacramento")
 	for t in Kongre.mall_trees(): keep_clear(t[0], t[1], .9, "mall")
 	for r in Kongre.lawns(): keep_rect(r, "kongre")
+	keep_rect(Rect2(-68, 44.3, 16, 2.2), "kongre")               # the pavement at the steps (the name stone, the way in)
 	keep_rect(Rect2(-63, 4.5, 6, 31), "kongre")                  # the walk from the mall to the steps
 
 static func _json(path: String):

@@ -222,7 +222,7 @@ func _capitol() -> void:
 	var R := PORT; var pz := R.position.y; var cx := C.x
 	_rbox(b, s.m_conc, R, 0, Y1 - .25, Color("c9c8c5"), true, 32 + 8)
 	b.quad(m_port, Vector3(R.end.x, .9, pz), Vector3(R.position.x, .9, pz), Vector3(R.position.x, Y1 - .25, pz), Vector3(R.end.x, Y1 - .25, pz), Vector3(0, 0, -1), Color.WHITE, Rect2(0, .012, 1, .985))
-	_rbox(b, m_stone, R.grow_individual(.2, .2, .2, 0), Y1 - .25, Y1 + .1, Color("e3e0d6"))
+	_rbox(b, m_stone, R.grow_individual(.2, .2, .2, 0), Y1 - .25, Y1 + .1, Color("e3e0d6"), false, 0)
 	for o: float in [-5.25, -4.4, -2.72, -.92, .92, 2.72, 4.4, 5.25]:
 		_column(b, Vector3(cx + o, Y1 + .1, pz + .62), .37, Y2 - Y1 - .1)
 		var cs := CylinderShape3D.new(); cs.radius = .37; cs.height = Y2 - Y1; b._shapes.append([cs, Transform3D(Basis(), Vector3(cx + o, (Y1 + Y2) * .5, pz + .62))])

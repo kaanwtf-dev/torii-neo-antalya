@@ -495,7 +495,7 @@ Sacramento River, Tower Bridge crosses it along z 0 (towers x -228 / -200).
 | place | real life | in the game |
 |---|---|---|
 | downtown, Capitol Mall | EAST bank, straight on from the bridge | x > -177; the mall = the street z 0 going east |
-| State Capitol + Capitol Park | the mall's east end, park around and behind (east of) it | the "capitol" park square round (-60, 60) has the 7.2 Capitol: the next builder decides (keep it east of the bridge, its front looking WEST down the mall) |
+| State Capitol + Capitol Park | the mall's east end, park around and behind (east of) it | DONE 9.2 (`scripts/kongre.gd`): building x -72.5..-47.5, z 51.6..70.8, same spot as 7.2's; its front looks NORTH over the green (-60, 20) at the mall, because the mall (z 0) runs on past it and no road may move. Park = the blocks (-60, 20), (-60, 60), (-100, 60) |
 | Old Sacramento + the Delta King | east bank, immediately NORTH of the bridge, on the riverfront | x -201..-177, z -10 and north (-z); the ship in the river (x -227..-201) tied to the east bank. Watch: the arena square (-180, -20), palms on the bank |
 | the Ziggurat | WEST bank, on the river just north of the bridge (RIGHT when crossing from downtown) | DONE 9.1: x -306..-248, z -92..-40 |
 | CalSTRS | west bank, by the river, north of the Ziggurat | DONE 9.1: tower x -279..-245, z -122..-98, garage x -304..-279 |
@@ -511,3 +511,12 @@ x -241..-235. Two 7.2 blocks at (-264, -68) / (-248, -52) are cut (`Sacramento.j
   `CityMap.surface` (BUILDING): add new landmarks' footprints there, to `BLOCKS` (minimap) and to the keep-clear rects.
 - Windows follow Kit's night material (`_glow_tick`). All meshes are whole (no LOD): ~50 draw calls, ~20 k triangles.
 - Dev: `--cfsac=DIR --at=-246,-20,0` (13 views + E at the door), `--nosac` (fps baseline).
+
+**Capitol (9.2, class `Kongre`)**: `BODY` / `PORT` rects, `ROOF` 12, gold ball at ~33 m; CityMap building 42 is the new body.
+`Kongre.lawns()` = the three planted middles (27 x 27 m, keep-clear, `CityMap.surface` = PARK); the 2 m pavement round them is
+still everybody's. The green (-60, 20) keeps the fountain and YAZI's shrine (-70, 28); (-100, 60) = rose garden.
+- **Quest giver spot**: `Kongre.QUEST_SPOT` (-56.5, 47.6), paving at the foot of the steps. A second: (-100, 53.4), under the rose arch.
+- **Capitol Mall** = z 0, x -176..-48: flat planted median (no collider), palms + elms at z +-5.5 (`Kongre.mall_trees()`, keep-clear).
+- Tree helpers to reuse: `Kongre.me._cedar / _oak / _magnolia / _palm / _orange / _cone / _elm(b, x, z, ...)`, `_label()` (tree name signs).
+- From the bridge deck a 7.2 tower at (-180, 20) hides the dome; it shows from the mall at x > -160.
+- Dev: `--cfkon=DIR --at=-60,40,0` (13 views, `--konviews=front,night`), `--nokon` (fps baseline).
