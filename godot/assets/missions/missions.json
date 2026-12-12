@@ -470,15 +470,15 @@
    "steps": [
     {
      "t": "goto",
-     "x": -48,
-     "z": -2,
+     "x": -31,
+     "z": 10,
      "lab": "Approach the Filthy Cruze 🚗💩"
     },
     {
      "t": "boss",
      "boss": "cruze",
-     "x": -48,
-     "z": -3,
+     "x": -31,
+     "z": 10,
      "bn": "THE FILTHY CRUZE AWAKENS! 🚗💢",
      "lab": "WASH IT! Fight with [F]!",
      "phases": [

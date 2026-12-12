@@ -185,7 +185,7 @@ edges, the beach promenade, the runway), `BUILDING`, `PARK`, `PLAZA` (bazaar, ar
 `WATER`, `GRASS` (hills, suburbs), `BANK` (the raised river banks), `DECK` (Tower Bridge), `OTHER` (far zones).
 Shortcuts: `is_road`, `is_sidewalk`, `is_water`, `is_walkable`, `has_traffic` (7.2's cars drive there: x or z = -120,
 -80, -40, 0, 40, the full 9 m width), `in_the_way(x, z, r)` (a car lane, or the square a walker circles: 17 m round each
-real walker centre in people.json, `CityMap.ped_loops`: 9 downtown blocks + 5 in the suburbs).
+real walker centre in people.json (`hx` / `hz` there = another size), `CityMap.ped_loops`: 9 downtown blocks + 5 in the suburbs).
 
 **Regions.** `region_of(x, z)` → `"downtown"` (the street grid), `"park"` (the two parks), `"riverside"` (river + banks,
 x ≈ -235..-193), `"westbank"` (across the river), `"beach"` (x ≥ 100), `"hill"` (north / west of the old city:
@@ -498,8 +498,8 @@ Sacramento River, Tower Bridge crosses it along z 0 (towers x -228 / -200).
 
 | place | real life | in the game |
 |---|---|---|
-| downtown, Capitol Mall | EAST bank, straight on from the bridge | x > -177; the mall = the street z 0 going east |
-| State Capitol + Capitol Park | the mall's east end, park around and behind (east of) it | DONE 9.2 (`scripts/kongre.gd`): building x -72.5..-47.5, z 51.6..70.8, same spot as 7.2's; its front looks NORTH over the green (-60, 20) at the mall, because the mall (z 0) runs on past it and no road may move. Park = the blocks (-60, 20), (-60, 60), (-100, 60) |
+| Capitol Mall | EAST bank, straight on from the bridge | DONE 9.6 (`scripts/bulvar.gd`): z 0, x -179..-80; two roadways (3.6..9.6 m from z 0), lawns between, trees at z +-11.9, towers from z +-14.7 |
+| State Capitol + Capitol Park | the mall's east end, park around and behind it | MOVED 9.6 (`scripts/kongre.gd`): building x -65..-47, z -14..14, dome (-56, 0), front looks WEST at the bridge. Ground `Bulvar.CAP` (x -75.5..-44.5, z -35.5..35.5); gardens north (bear) + south (fountain, YAZI); book garden (-60, 60), rose garden (-100, 60) |
 | Old Sacramento + the Delta King | east bank, immediately NORTH of the bridge, on the riverfront | DONE 9.3 (`scripts/eski_sehir.gd`): Front Street x -193..-184, z -75..-44; storefronts x -181..-167; museum z -97..-86; promenade x -201..-197.6, z -101..-12; the ship x -218..-204, z -100..-21. The arena square (-180, -20) stays |
 | the Ziggurat | WEST bank, on the river just north of the bridge (RIGHT when crossing from downtown) | DONE 9.1: x -306..-248, z -92..-40 |
 | CalSTRS | west bank, by the river, north of the Ziggurat | DONE 9.1: tower x -279..-245, z -122..-98, garage x -304..-279 |
@@ -516,14 +516,31 @@ x -241..-235. Two 7.2 blocks at (-264, -68) / (-248, -52) are cut (`Sacramento.j
 - Windows follow Kit's night material (`_glow_tick`). All meshes are whole (no LOD): ~50 draw calls, ~20 k triangles.
 - Dev: `--cfsac=DIR --at=-246,-20,0` (13 views + E at the door), `--nosac` (fps baseline).
 
-**Capitol (9.2, class `Kongre`)**: `BODY` / `PORT` rects, `ROOF` 12, gold ball at ~33 m; CityMap building 42 is the new body.
-`Kongre.lawns()` = the three planted middles (27 x 27 m, keep-clear, `CityMap.surface` = PARK); the 2 m pavement round them is
-still everybody's. The green (-60, 20) keeps the fountain and YAZI's shrine (-70, 28); (-100, 60) = rose garden.
-- **Quest giver spot**: `Kongre.QUEST_SPOT` (-56.5, 47.6), paving at the foot of the steps. A second: (-100, 53.4), under the rose arch.
-- **Capitol Mall** = z 0, x -176..-48: flat planted median (no collider), palms + elms at z +-5.5 (`Kongre.mall_trees()`, keep-clear).
-- Tree helpers to reuse: `Kongre.me._cedar / _oak / _magnolia / _palm / _orange / _cone / _elm(b, x, z, ...)`, `_label()` (tree name signs).
-- 9.4.1: two 7.2 blocks (-188, 12) / (-172, 12) hid the dome from the bridge: cut (`Kongre.GONE`), a low lawn there (`Kongre.VIEW`, keep-clear: nothing tall).
-- Dev: `--cfkon=DIR --at=-60,40,0` (13 views, `--konviews=front,night`), `--nokon` (fps baseline).
+**Capitol (9.2, moved 9.6, class `Kongre`)**: column x -60 was picked because column -20 holds the spawn, Kaan's balcony, the bike and missions 1-20's way home.
+It is built in 9.2's own numbers (`BODY0`, `PORT0`...) and set down by `_place()` (a quarter turn, `K` 1.12 times as big); `BODY` / `PORT` / `ROOF` are world numbers.
+- `Kongre.lawns()` = planted parts (keep-clear, PARK). `VIEW` = the low lawn at the bridge (nothing tall). Quest giver: Gül at `QUEST_SPOT` (-73, 9.8).
+- Tree helpers: `Kongre.me._cedar / _oak / _magnolia / _palm / _orange / _cone / _elm / _puff(b, x, z, ...)`, `_label()`. Dev: `--nokon` (fps baseline).
+
+**Capitol Mall (9.6, class `Bulvar`)**: z 0 is closed between x -75.5 and -44.5 (T crossings at x -80 and x -40). `CityMap` asks `Bulvar.surf / block_rect / moved / is_gone`
+first; `Bulvar.wide / back` push signs, lights and zebras out at the mall's crossings; `lawns()`, `hw_at(x)`. Blocks (-140 / -100, +-20) are 31 x 25.9 m now, (-60, +-20) is ONE block.
+| lot | what stands there (height) |
+|---|---|
+| (-140, -20) | BELEDİYE 25 m, SİGORTA 34 |
+| (-100, -20) | KADER's shrine (west half, simit cart at (-109, -15)), BANKA the blue blade 74 |
+| (-140, -60) | ADLİYE 17, ÜNİVERSİTE 56 |
+| (-100, -60) | OTOPARK + navy tower 48, KÜTÜPHANE 22 |
+| (-140, 20) | HASTANE stepped 73, OTEL 42 |
+| (-100, 20) | Trader Joe's (front still z 22, back cut to z 14.7), GÖKDELEN wedge over it 62, two cream wings 11 |
+| (-60, 60) | KİTAP BAHÇESİ, the book garden |
+- **Free lots for the next part**: the whole block (-60, -100); most of (-140, -100), (-140, -140), (-100, -140) (one 7.2 block in a corner each); (-60, -60) but for its little shop at (-60, -64);
+  (-184, 28) beside the old block by the bridge; (-20, 20) west half (the filthy Cruze parks at (-32, 16), mission 6 there). Look first: `--aerial --citymap`.
+- **Spots for quest givers / plaques** (free, 2 m round): (-133, -13.4) before SİGORTA, (-93, -12.9) before BANKA, (-147, -46.2) ADLİYE steps, (-93, -46.2) KÜTÜPHANE, (-146, 13.4) HASTANE, (-57, 47) book garden gate,
+  (-66, 64) by the shelves, (-56.5, -23.5) the bear. Lore hooks: the bear, the 1874 stone, the courthouse, the library, the book garden.
+- New tower: a row in `TOWERS` (footprint = collider, keep-clear, surface, minimap) + a piece in `_towers()` (`_facade`, `_shaft`, `_slant`, `_lobby`).
+- 7.2 things standing on a rebuilt plot: add a box to `Bulvar.jobs`; lamp posts in it go into `LAMPS` (also the ones that stay, else half of them is cut).
+- Cars on the mall are three loop cars (`LOOPS`, right turns only); 7.2's cars no longer take z 0.
+- `--roadcheck`: STREET / OVER / TREE / LAMP / IN = big things in each other; REACH = a mission / quest / hotspot spot she can't walk to. Want bad=0.
+- Dev: `--cfbul=DIR [--bulviews=photo,deck,street,front,up,foot,tj,north,ngarden,sgarden,back,book,aerial,night,night2,shop]` (start with `--at=-100,0,-1.57`).
 
 **Old Sacramento (9.3, class `EskiSehir`)**: front to front it is one row of four shops (candy / hats, general store / books, saloon / barber,
 photo studio / post office: west / east side) with an alley at z -62.9 that lines up with the ship's gangway (`GANG_Z` -62.8).

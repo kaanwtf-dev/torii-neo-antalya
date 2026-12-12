@@ -65,16 +65,18 @@ static func _cross_spots(rect: Rect2, _rng: RandomNumberGenerator, _cell: Vector
 			var from := c - t * 14.0
 			if CityMap.surface(from.x, from.y) != CityMap.ROAD: continue
 			var r := SignsKit.right_of(t); var yaw := CityMap.yaw_of(-t)          # local -z = the way the cars go
+			if Bulvar.wide(c, t) > 0.0: continue                                # 9.6: the mall paints its own
+			var bk := Bulvar.back(c, t)
 			var along_busy := CityMap.CAR_LINES.has(c.x if t.x == 0.0 else c.y)
 			var across_busy := CityMap.CAR_LINES.has(c.y if t.x == 0.0 else c.x)
 			if lit or (along_busy and not across_busy):
-				out.append(Props.at(c - t * 6.5, CityMap.yaw_of(t), ZEBRA))       # stripes along the traffic
+				out.append(Props.at(c - t * (6.5 + bk), CityMap.yaw_of(t), ZEBRA))       # stripes along the traffic
 			if lit:
-				out.append(Props.at(c - t * 8.9 + r * 2.25, yaw, STOP))
+				out.append(Props.at(c - t * (8.9 + bk) + r * 2.25, yaw, STOP))
 				var k := CityMap.roll(c.x + t.x, c.y + t.y, "signs_arrow")
-				out.append(Props.at(c - t * 15.0 + r * 2.25, yaw, A_UP if k < .5 else (A_RIGHT if k < .8 else A_LEFT)))
+				out.append(Props.at(c - t * (15.0 + bk) + r * 2.25, yaw, A_UP if k < .5 else (A_RIGHT if k < .8 else A_LEFT)))
 			elif not along_busy and across_busy and not (c.x == 80.0 and t.y > 0.0):
-				out.append(Props.at(c - t * 5.4 + r * 2.25, yaw, STOP))          # the DUR line
+				out.append(Props.at(c - t * (5.4 + bk) + r * 2.25, yaw, STOP))          # the DUR line
 	return out
 
 # ---------------------------------------------------------------- parking bays
@@ -126,7 +128,10 @@ static func _kerb_spots(rect: Rect2, _rng: RandomNumberGenerator, _cell: Vector2
 		var t: float = (pos - c).dot(al)                                   # along this edge from its middle
 		var half: float = absf((r.size * .5).dot(al))
 		if half - absf(t) < KERB_L:                                        # the last piece: red-white, right to the corner
-			out.append(Props.at(pos + al * signf(t) * (half - absf(t) - KERB_L * .5 - .05), s["yaw"], 0))
+			var kp := pos + al * signf(t) * (half - absf(t) - KERB_L * .5 - .05)
+			var in_road := false                                           # 9.6: the mall cuts the corner off two blocks by the bridge
+			for q: float in [-1.8, 0.0, 1.8]: if CityMap.surface(kp.x + al.x * q - o.x * .4, kp.y + al.y * q - o.y * .4) == CityMap.ROAD: in_road = true
+			if not in_road: out.append(Props.at(kp, s["yaw"], 0))
 		elif CityMap.has_traffic(road.x, road.y) and half - absf(t) > 6.0:
 			var e := CityMap.roll(roundf(c.x) + o.x * 3.0, roundf(c.y) + o.y * 7.0, "signs_yk")
 			if e < .4: out.append(Props.at(pos, s["yaw"], 1))               # a yellow stretch: no parking
@@ -175,7 +180,7 @@ static func _word_spots(rect: Rect2, _rng: RandomNumberGenerator, _cell: Vector2
 	if rect.position.y <= BUS_Z and rect.end.y > BUS_Z:
 		var x := ceilf(rect.position.x / 40.0) * 40.0 + 20.0 - 40.0
 		while x < rect.end.x:
-			if x >= rect.position.x and x > -150.0 and x < 70.0:
+			if x >= rect.position.x and x > -40.0 and x < 70.0:                  # (9.6: west of it is the mall)
 				for s in [1.0, -1.0]:
 					var t := Vector2(s, 0); var r := SignsKit.right_of(t)
 					_word(Vector2(x, BUS_Z) + r * 3.3 - t * 6.0, t, 2, out)

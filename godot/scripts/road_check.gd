@@ -71,7 +71,7 @@ static func run(P: Props) -> void:
 			if not boxes.has(k): boxes[k] = []
 			(boxes[k] as Array).append([id, c, half, ax, at.y, at.y + h])
 		if why != "": bad += 1; print("ROADCHECK %s %s at (%.1f, %.1f, %.1f)" % [why, id, at.x, at.y, at.z])
-	var b2 := await _streets(P)
+	var b2 := await _streets(P) + _city(P, all) + _reach(P)
 	print("ROADCHECK n=%d bad=%d" % [n, bad + b2])
 	tr.quit()
 
@@ -86,6 +86,92 @@ static func _hit(c: Vector2, h: Vector2, a: Vector2, d: Vector2, g: Vector2, b: 
 		var r := h.x * absf(a.dot(n)) + h.y * absf(Vector2(-a.y, a.x).dot(n)) + g.x * absf(b.dot(n)) + g.y * absf(Vector2(-b.y, b.x).dot(n))
 		if absf((d - c).dot(n)) > r - GAP: return false
 	return true
+
+# 9.6: can she walk to it? The flat city flooded metre by metre from her spawn (everything solid counts, props too): every
+# mission step, pickup, delivery, quest giver, quest step, plaque, tutor, hotspot, shop, shrine and chest within 2.5 m of it
+static func _reach(P: Props) -> int:
+	var w := P.world.get_world_3d().direct_space_state; var sh := BoxShape3D.new(); sh.size = Vector3(.7, 1.0, .7)
+	var q := PhysicsShapeQueryParameters3D.new(); q.shape = sh; q.collision_mask = 0xFFFFFFFF
+	var seen := {}; var go := [Vector2i(-24, -8)]; seen[go[0]] = true
+	while not go.is_empty():
+		var c: Vector2i = go.pop_back()
+		for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var n := c + d
+			if seen.has(n) or n.x < -199 or n.x > 128 or n.y < -195 or n.y > 200: continue
+			q.transform = Transform3D(Basis(), Vector3(n.x, 1.1, n.y))
+			if w.intersect_shape(q, 4).any(func(h): return h["collider"] is StaticBody3D): continue
+			seen[n] = true; go.append(n)
+	var T := []
+	var add := func(nm: String, x, z) -> void: T.append([nm, float(x), float(z)])
+	var J := func(f: String): return JSON.parse_string(FileAccess.get_file_as_string("res://assets/" + f))
+	var i := 0
+	for m in J.call("missions/missions.json")["missions"]:
+		i += 1
+		for st in m["steps"]:
+			if st.has("x"): add.call("mission %d" % i, st["x"], st["z"])
+			if st.get("to") is Array: add.call("mission %d to" % i, st["to"][0], st["to"][1])
+		for k in m.get("pickups", []): add.call("mission %d pickup" % i, k["x"][0], k["z"][0])
+	var Q: Dictionary = J.call("side/quests.json")
+	for g in Q["QGIVERS"]: if float(g.get("y", 0.0)) < 1.0: add.call("giver " + g["id"], g["x"], g["z"])
+	for qd in Q["QUESTS"]: for part in qd["parts"]: for st in part["steps"]:
+		if st.has("x") and st.has("z") and float(st.get("y", 0.0)) < 1.0: add.call("quest " + qd["id"], st["x"], st["z"])
+		for k in ["to", "from"]: if st.get(k) is Array: add.call("quest " + qd["id"], st[k][0], st[k][1])
+		for k in ["pts", "path", "pickups", "stops", "cats"]:
+			if st.get(k) is Array: for pt in st[k]: if pt is Array and pt.size() >= 2 and (pt.size() < 3 or not (pt[2] is float) or pt[2] < 1.0): add.call("quest %s %s" % [qd["id"], k], pt[0], pt[1])
+	for a in [["hotspot", J.call("side/hotspots.json")["HOTSPOTS"]], ["tutor", J.call("side/tutors.json")["NPCS"]], ["tavla", J.call("side/tavla.json")["TVNPC"]], ["shop", J.call("side/shop.json")["VENDORS"]], ["god", J.call("story/story72.json")["gods"]], ["plaque", Tarih.data()]]:
+		for e in a[1]: add.call(a[0] + " " + str(e.get("id", e.get("n", ""))), e["x"], e["z"])
+	var I: Dictionary = J.call("items/items.json")
+	for k in ["CHEST_SPOTS", "WSPOTS", "NZ_SPOTS"]: for e in I[k]: if e.size() < 3 or not (e[2] is float) or e[2] < 1.0: add.call(k, e[0], e[1])
+	for e in Interactables.SIMIT + Interactables.FOUNTAINS + Spawner.STINK_SPOTS: add.call("E thing", e[0], e[1])
+	var bad := 0; var n2 := 0
+	for e in T:
+		if e[1] < -197.0 or e[1] > 127.0 or e[2] < -194.0 or e[2] > 199.0: continue
+		n2 += 1; var ok := false
+		for dx in range(-3, 4): for dz in range(-3, 4):
+			var c := Vector2i(roundi(e[1]) + dx, roundi(e[2]) + dz)
+			if Vector2(c).distance_to(Vector2(e[1], e[2])) <= 2.9 and seen.has(c): ok = true
+		if not ok: bad += 1; print("ROADCHECK REACH %s at (%.1f, %.1f)" % e)
+	print("ROADCHECK reach: %d cells, %d spots, bad=%d" % [seen.size(), n2, bad])
+	return bad
+
+# 9.6: the big things against each other: baked buildings, the landmarks, the mall's towers, trees and lamp posts, and the
+# solid props against all of them. STREET = a building reaches into a street, OVER = two footprints in each other,
+# TREE / LAMP = one in a wall, on a street or in the next one, IN = a prop inside a landmark or a tree
+static func _city(P: Props, all: Array) -> int:
+	var bad := 0; var R := []                        # [name, Rect2]
+	for b in CityMap.buildings: if b["x"] < 400.0 and b["id"] != 42: R.append(["bld%d" % b["id"], b["rect"]])
+	for t in Bulvar.TOWERS: R.append([t[0], t[1]])
+	R.append(["kongre", Kongre.BODY]); R.append(["kongre_door", Kongre.PORT]); R.append(["zig", Sacramento.ZIG]); R.append(["calstrs", Sacramento.CAL]); R.append(["garage", Sacramento.POD])
+	for q in EskiSehir.BLOCKS + Airfield.BLOCKS: R.append(["old_air", Rect2(q[0] - q[2], q[1] - q[3], q[2] * 2.0, q[3] * 2.0)])
+	var say := func(w: String) -> void: print("ROADCHECK ", w)
+	for i in R.size():
+		var r: Rect2 = (R[i][1] as Rect2).grow(-.15); var hit := Vector2.INF
+		for a in 17: for q in [Vector2(r.position.x + r.size.x * a / 16.0, r.position.y), Vector2(r.position.x + r.size.x * a / 16.0, r.end.y), Vector2(r.position.x, r.position.y + r.size.y * a / 16.0), Vector2(r.end.x, r.position.y + r.size.y * a / 16.0)]:
+			if q.x > -200.0 and q.x < 99.0 and CityMap._on_street(q.x, q.y): hit = q
+		if hit != Vector2.INF: bad += 1; say.call("STREET %s at %s" % [R[i][0], hit])
+		for j in i:
+			if [R[j][0], R[i][0]] in [["bld32", "gokdelen"], ["kongre", "kongre_door"]]: continue
+			if r.intersects((R[j][1] as Rect2).grow(-.15)) and not (R[i][0] == "old_air" and R[j][0] == "old_air"): bad += 1; say.call("OVER %s / %s %s" % [R[i][0], R[j][0], r])
+	var T := []                                      # [kind, at, radius]
+	for h: Vector3 in Kongre.me._homes: T.append(["TREE", Vector2(h.x, h.z), h.y])
+	for h: Vector3 in Bulvar.me.trees: T.append(["TREE", Vector2(h.x, h.z), h.y])
+	for l in CityMap.lamp_posts: if l.y < 205.0 and l.x < 400.0: T.append(["LAMP", l, .14])
+	for i in T.size():
+		var p: Vector2 = T[i][1]; var why := ""
+		for q in R: if (q[1] as Rect2).grow(float(T[i][2])).has_point(p): why = q[0]
+		if CityMap.surface(p.x, p.y) == CityMap.ROAD: why = "street"
+		for j in i: if p.distance_to(T[j][1]) < float(T[i][2]) + float(T[j][2]) + .3: why = "%s %s" % [T[j][0], T[j][1]]
+		if why != "": bad += 1; say.call("%s at %s: %s" % [T[i][0], p, why])
+	for e in all:
+		var K: Dictionary = e[0]; var id: String = K["id"]; var at: Vector3 = e[1]["at"]
+		if not Props.is_solid(K) or at.y > 2.0 or float(K.get("lift", 0.0)) > .5: continue
+		var c := Vector2(at.x, at.z); var why := ""
+		for t in Bulvar.TOWERS: if (t[1] as Rect2).has_point(c): why = t[0]
+		if Kongre.BODY.has_point(c) or Kongre.PORT.has_point(c) or Sacramento.inside(c.x, c.y) or EskiSehir.inside(c.x, c.y): why = "landmark"
+		for q in T: if q[0] == "TREE" and c.distance_to(q[1]) < float(q[2]) + .25: why = "tree %s" % q[1]
+		if why != "": bad += 1; say.call("IN %s at %s: %s" % [id, at, why])
+	say.call("city: %d footprints, %d trees + lamps, bad=%d" % [R.size(), T.size(), bad])
+	return bad
 
 # every street metre by metre: a box at bumper height, 4 m either side of the centre line
 static func _streets(P: Props) -> int:

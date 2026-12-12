@@ -22,7 +22,7 @@ const ROAD := [["dur", "dur"], ["yavas", "yavas"], ["girilmez", "girilmez"], ["o
 enum { DUR, YAVAS, GIRILMEZ, OKUL, YAYA, H30, H50, P, NOPARK, TEK_R, TEK_L }
 
 # direction signs: crossing, the approach (travel direction) and the places shown
-const DIR_SPOTS := [[Vector2(-40, 0), Vector2(1, 0)], [Vector2(0, -40), Vector2(0, 1)], [Vector2(-80, 40), Vector2(-1, 0)],
+const DIR_SPOTS := [[Vector2(-40, 40), Vector2(1, 0)], [Vector2(0, -40), Vector2(0, 1)], [Vector2(-80, 40), Vector2(-1, 0)],
 	[Vector2(-120, 0), Vector2(-1, 0)], [Vector2(40, 40), Vector2(1, 0)], [Vector2(-80, 120), Vector2(0, 1)],
 	[Vector2(0, 80), Vector2(0, -1)], [Vector2(-120, -80), Vector2(0, 1)]]
 
@@ -77,6 +77,7 @@ static func _street_spots(rect: Rect2, _rng: RandomNumberGenerator, _cell: Vecto
 		var sg := Vector2(signf(o.x), signf(o.y))                               # from the block towards the crossing
 		var k: Vector2 = s["pos"] + sg * 1.2                                    # the kerb corner
 		var c := k + sg * CityMap.ROAD_HW                                       # the crossing
+		if absf(absf(c.y) - Bulvar.EXT) < .01: c.y = 0.0                         # 9.6: a corner of the wide mall
 		var ix := CityMap.ROAD_X.find(c.x); var iz := CityMap.ROAD_Z.find(c.y)
 		if ix < 0 or iz < 0 or s["surf"] != CityMap.SIDEWALK: continue
 		var p := _free_corner(c, k, sg)
@@ -266,7 +267,7 @@ static func _road_spots(rect: Rect2, _rng: RandomNumberGenerator, _cell: Vector2
 # ---------------------------------------------------------------- direction signs
 static func _targets() -> Array:
 	return [["plaj", Vector2(112, INF)], ["havalimani", Vector2(-80, 165)], ["carsi", Vector2(-140, 60)],
-		["merkez", Vector2(-60, 60)], ["kopru", Vector2(-214, 0)]]
+		["merkez", Vector2(-60, 0)], ["kopru", Vector2(-214, 0)]]
 
 static func _plan_dirs() -> void:
 	_dir_plates.clear()

@@ -13,9 +13,9 @@ extends Node
 static var me: Interactables
 
 const FOUNTAINS := [[-60, 20], [20, -20], [-140, 60]]
-const SIMIT := [[-16, 22], [64, 10], [-96, -18]]          # 7.2 put the trigger 2 m in front of the cart
+const SIMIT := [[-16, 22], [64, 10], [-109, -12.8]]          # 7.2 put the trigger 2 m in front of the cart
 const DJB := Vector2(101, -24)
-const JOSH_AT := Vector3(-40, 0, -164)
+const JOSH_AT := Vector3(-53.5, 0, -164.9)
 const JOSH_CD := 300.0
 const JOSH_LINES := ["\"The moon landing was FAKE, sis!\" 🌙", "\"Time travelers walk among us!\" ⏳", "\"I'm hiding an alien in the garage!\" 👽",
 	"\"Birds are actually drones!\" 🐦", "\"Aliens built the pyramids!\" 👽", "\"5G is reading my thoughts!\" 📡"]

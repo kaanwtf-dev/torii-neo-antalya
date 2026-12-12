@@ -106,13 +106,13 @@
   {
    "id": "gul",
    "name": "BAHÇIVAN GÜL 🌹",
-   "x": -56.5,
-   "z": 47.6,
+   "x": -73,
+   "z": 9.8,
    "y": 0.07,
    "npc": {
     "kind": "female",
     "img": 2,
-    "ry": 3.14,
+    "ry": -1.57,
     "look": 145
    },
    "chat": [
@@ -470,6 +470,10 @@
         [
          -80,
          0
+        ],
+        [
+         -80,
+         40
         ],
         [
          -120,
@@ -1642,8 +1646,8 @@
       },
       {
        "t": "choice",
-       "x": -56.5,
-       "z": 47.6,
+       "x": -73,
+       "z": 9.8,
        "who": "BAHÇIVAN GÜL 🌹",
        "whoShort": "Gül",
        "lab": "Show Gül the photos 📸",
@@ -1674,8 +1678,8 @@
       },
       {
        "t": "choice",
-       "x": -56.5,
-       "z": 47.6,
+       "x": -73,
+       "z": 9.8,
        "who": "BAHÇIVAN GÜL 🌹",
        "whoShort": "Gül",
        "lab": "Answer Gül 🌳",

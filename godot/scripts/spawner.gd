@@ -21,7 +21,7 @@ static var me: Spawner
 const ZB := {"city": [-520, 152, -424, 332], "cam": [562, 638, -38, 38], "az": [562, 638, 262, 338], "liv": [562, 638, -338, -262]}
 const HOME := Vector2(-24, -8)                   # Kaan's place (7.2: no spawns within 20 m)
 const SAFE := [[-24, -8, 22.0], [-16, -8, 14.0], [116, 2, 14.0], [60, -52, 14.0], [60, 50, 14.0], [-40, -132, 14.0]]
-const STINK_SPOTS := [[-52, -7], [44, -30], [-88, 34], [16, -96], [-116, -58], [72, 28], [-30, 110], [-150, 20], [100, -110], [-70, -128]]
+const STINK_SPOTS := [[-32, 16], [44, -30], [-88, 34], [16, -96], [-157.6, -58], [72, 28], [-30, 110], [-186, 29], [100, -110], [-70, -128]]
 const DATA_FILE := "res://assets/mobs/regions.json"
 const FIGHT := ["notice", "block", "chase", "windup", "strike", "recover", "flinch", "stagger", "stun", "cwind", "crun", "daze"]
 const BUSY_STEPS := ["boss", "kill", "zone", "deliver", "choice", "chase", "escort", "race", "photo"]
@@ -448,7 +448,7 @@ func _init_stink() -> void:
 	if not ResourceLoader.exists(path): return
 	stink = (load(path) as PackedScene).instantiate(); Tint.apply(stink)
 	stink.name = "StinkCruze"; world.add_child(stink)
-	stink.position = Vector3(-52, 0, -7); _stink_move = .5     # placed for real once the world has physics
+	stink.position = Vector3(-32, 0, 16); _stink_move = .5     # placed for real once the world has physics
 
 func _place_stink(s: Array) -> void:
 	var x := float(s[0]); var z := float(s[1])

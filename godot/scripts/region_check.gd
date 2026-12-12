@@ -73,7 +73,7 @@ static func run(main: Node, p: CharacterBody3D, hud: Hud) -> void:
 							if isnew and e.has_meta("camp") and Vector2(e.global_position.x - p.global_position.x, e.global_position.z - p.global_position.z).length() < 23.0: bad += 1; print("REGION bad: spawned close ", e.type, " ", R["id"])
 						var far: float = e.global_position.distance_to(p.global_position)
 						if far < 40.0: near += 1
-						if isnew and e.camp and e.state == "chase" and far > 60.0 and T > 2.0: bad += 1; print("REGION bad: never goes home ", e.type)
+						if isnew and e.camp and e.state == "chase" and far > 60.0 and T > 2.0: bad += 1; print("REGION bad: never goes home ", e.type, " far ", snappedf(far, .1), " in ", R["id"], " T ", snappedf(T, .1))
 						if e.state in ANGRY and e.noticed: att += 1; who = e
 					if isnew and att > S.budget(): K["over"] += 1
 					D["sum"] += near; D["k"] += 1; D["max"] = maxi(D["max"], near); D["att"] = maxi(D["att"], att)

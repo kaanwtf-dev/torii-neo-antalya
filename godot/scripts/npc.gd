@@ -99,18 +99,19 @@ func _process(dt: float) -> void:
 
 func _walk(dt: float) -> void:
 	var hurry := 2.3 if hurry_t > 0 else 1.0
-	walk.t = fmod(walk.t + walk.sp * slow * hurry * dt, 4.0)
-	var h := 17.0
+	var hx: float = walk.hx; var hz: float = walk.hz         # 9.6: a rectangle (17 x 17 for most)
+	var h := hx if int(walk.t) % 2 == 0 else hz
+	walk.t = fmod(walk.t + walk.sp * slow * hurry * dt * 17.0 / h, 4.0)
 	var seg := int(walk.t)
 	var u: float = (walk.t - seg) * 2.0 - 1.0
 	var x: float = walk.cx; var z: float = walk.cz; var ry := 0.0
 	match seg:
-		0: x += u * h; z -= h; ry = PI / 2
-		1: x += h; z += u * h; ry = 0.0
-		2: x -= u * h; z += h; ry = -PI / 2
-		_: x -= h; z -= u * h; ry = PI
+		0: x += u * hx; z -= hz; ry = PI / 2
+		1: x += hx; z += u * hz; ry = 0.0
+		2: x -= u * hx; z += hz; ry = -PI / 2
+		_: x -= hx; z -= u * hz; ry = PI
 	var phase := t * 6.4 * slow * (1.5 if hurry_t > 0 else 1.0) + ph
-	if pose.has_clips(): _steps(walk.sp * slow * hurry * h * 2.0, dt)
+	if pose.has_clips(): _steps(walk.sp * slow * hurry * 34.0, dt)
 	else: _gait(phase, .5)
 	_ground_cd -= dt
 	if _ground_cd <= 0:
@@ -347,7 +348,7 @@ static func from_people(world: Node3D, d: Dictionary, i0: int, who: Node3D) -> N
 	if d.get("kind") == "kaan": n.mode = "kaan"
 	elif d.get("kind") == "ped" and d.get("ped") is Dictionary:
 		var pd: Dictionary = d["ped"]
-		n.mode = "walk"; n.walk = {"cx": float(pd["cx"]), "cz": float(pd["cz"]), "t": float(pd["t"]), "sp": float(pd["sp"])}
+		n.mode = "walk"; n.walk = {"cx": float(pd["cx"]), "cz": float(pd["cz"]), "t": float(pd["t"]), "sp": float(pd["sp"]), "hx": float(pd.get("hx", 17.0)), "hz": float(pd.get("hz", 17.0))}
 	elif d.get("seated", false): n.sit_at(float(d["y"]), float(d.get("sc", 1.0)))
 	return n
 

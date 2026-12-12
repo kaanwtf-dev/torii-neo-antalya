@@ -68,7 +68,7 @@ const CAR_LINES := [-120.0, -80.0, -40.0, 0.0, 40.0]      # 7.2's cars drive the
 const PED_LOOP := 17.0               # walkers circle their square 17 m from its centre (downtown: 1.5 m out in the gutter)
 # special ground inside the grid: [cx, cz, w, d, surface, name]
 const SPECIAL := [
-	[20.0, -60.0, 29.0, 29.0, PARK, "park"], [-60.0, 60.0, 29.0, 29.0, PARK, "capitol"],
+	[20.0, -60.0, 29.0, 29.0, PARK, "park"], [-60.0, 60.0, 29.0, 29.0, PARK, "kitap"],
 	[-140.0, 60.0, 30.0, 30.0, PLAZA, "bazaar"], [-180.0, -20.0, 24.0, 24.0, PLAZA, "arena"],
 	[-20.0, -51.0, 26.0, 14.0, PLAZA, "oldsoul"]]
 # (7.2's "runway" strip on the z=120 street is gone since 8.3: CityFix deleted it, it's a normal street again)
@@ -87,7 +87,7 @@ const FEATHER := 70.0
 static var blocks: Array = []        # {id, rect: Rect2, c: Vector2, col, row, west: bool, special: String}
 static var buildings: Array = []     # {id, x, z, hw, hd, h (roof height), rect: Rect2 (the walls), block: id / -1, house: bool}
 static var lamp_posts: PackedVector2Array = []
-static var ped_loops: Array = []     # Vector2: the centre of every square a walker circles (people.json "ped": cx, cz)
+static var ped_loops: Array = []     # Vector4: centre + half sizes of every rectangle a walker circles (people.json "ped": cx, cz, hx / hz = PED_LOOP)
 static var spawn := Vector2(-24, -8)
 static var keep_list: Array = []     # every keep-clear circle: [x, z, r, tag]
 static var keep_rects: Array = []    # [Rect2, tag]
@@ -121,12 +121,14 @@ static func _load() -> void:
 	if P is Array:
 		for d in P:
 			if d is Dictionary and d.get("ped") is Dictionary:
-				var c := Vector2(float(d["ped"].get("cx", 0)), float(d["ped"].get("cz", 0)))
+				var c := Vector4(float(d["ped"].get("cx", 0)), float(d["ped"].get("cz", 0)), float(d["ped"].get("hx", PED_LOOP)), float(d["ped"].get("hz", PED_LOOP)))
 				if not ped_loops.has(c): ped_loops.append(c)
 	for i in PX.size():
 		for j in PZ.size():
 			var c := Vector2(PX[i], PZ[j])
 			var r := Rect2(c.x - PLOT_HW, c.y - PLOT_HW, PLOT_HW * 2, PLOT_HW * 2)
+			var nr := Bulvar.block_rect(c.x, c.y)                  # 9.6: the blocks on Capitol Mall, the Capitol's
+			if nr.size.x > 0.0: r = nr
 			if r.position.x < GRID_X0: r = Rect2(GRID_X0, r.position.y, r.end.x - GRID_X0, r.size.y)     # the west column ends at the river bank
 			blocks.append({"id": blocks.size(), "rect": r, "c": r.get_center(), "col": i, "row": j, "west": false, "special": ""})
 	for pz in WEST_PZ:
@@ -147,11 +149,13 @@ static func _load() -> void:
 		for c in baked.get("buildings", []):
 			var x := float(c[0]); var z := float(c[1]); var hw := float(c[2]); var hd := float(c[3])
 			var id := buildings.size()
-			if Sacramento.is_gone(x, z) or Kongre.is_gone(x, z) or CityFix.is_gone(x, z): x = 9000.0; z = 9000.0; hw = .1; hd = .1      # 9.1: cut for the Ziggurat (the ids stay). 9.4.3: the old airport terminal too: its shops floated on the street
+			var mv := Bulvar.moved(x, z)
+			if not mv.is_empty(): x = mv[0]; z = mv[1]; hw = mv[2]; hd = mv[3]      # 9.6: Trader Joe's, the little shop
+			if Sacramento.is_gone(x, z) or Bulvar.is_gone(x, z) or Kongre.is_gone(x, z) or CityFix.is_gone(x, z): x = 9000.0; z = 9000.0; hw = .1; hd = .1      # 9.1: cut for the Ziggurat (the ids stay). 9.4.3: the old airport terminal too: its shops floated on the street
 			var roof := float(c[4])
 			if Kongre.is_old(x, z): var kb := Kongre.BODY; x = kb.get_center().x; z = kb.get_center().y; hw = kb.size.x * .5; hd = kb.size.y * .5; roof = Kongre.ROOF      # 9.2: the new Capitol
 			buildings.append({"id": id, "x": x, "z": z, "hw": hw, "hd": hd, "h": roof, "rect": Rect2(x - hw, z - hd, hw * 2, hd * 2),
-				"block": block_at(x, z), "house": z > 215.0 and x < 400.0 and _is_pad(x, z)})
+				"block": block_at(x, z), "house": z > 215.0 and x < 400.0 and _is_pad(x, z), "noroof": (not mv.is_empty() and x < -90.0) or roof == Kongre.ROOF})
 			for gx in range(int(floor((x - hw) / BG)), int(floor((x + hw) / BG)) + 1):
 				for gz in range(int(floor((z - hd) / BG)), int(floor((z + hd) / BG)) + 1):
 					var k := Vector2i(gx, gz)
@@ -175,6 +179,8 @@ static func surface(x: float, z: float) -> int:
 	if x > 400.0 or z > 470.0: return OTHER
 	if building_at(x, z) >= 0 or Sacramento.inside(x, z) or EskiSehir.inside(x, z) or Kongre.PORT.has_point(Vector2(x, z)): return BUILDING
 	if absf(z) <= BRIDGE["hw"] and x > BRIDGE["x0"] - BRIDGE["ramp"] and x < BRIDGE["x1"] + BRIDGE["ramp"]: return DECK
+	var bv := Bulvar.surf(x, z)                                # 9.6: Capitol Mall and its towers
+	if bv >= 0: return bv
 	if x > RIVER_X0 and x < RIVER_X1: return WATER
 	if (x >= RIVER_X0 - BANK_W and x <= RIVER_X0) or (x >= RIVER_X1 and x <= RIVER_X1 + BANK_W): return BANK
 	if x >= SEA_X: return WATER
@@ -201,6 +207,8 @@ static func _in_plot(x: float, z: float) -> bool:
 	return absf(x - PX[i]) <= PLOT_HW and absf(z - PZ[j]) <= PLOT_HW
 
 static func _on_street(x: float, z: float) -> bool:
+	var bv := Bulvar.surf(x, z)
+	if bv >= 0: return bv == ROAD
 	var lx := roundf(x / 40.0) * 40.0; var lz := roundf(z / 40.0) * 40.0
 	if absf(x - lx) <= ROAD_HW and lx >= ROAD_X[0] and lx <= ROAD_X[-1] and z >= GRID_Z0 and z <= GRID_Z1: return true
 	return absf(z - lz) <= ROAD_HW and lz >= ROAD_Z[0] and lz <= ROAD_Z[-1] and x >= GRID_X0 and x <= GRID_X1
@@ -216,6 +224,7 @@ static func is_walkable(x: float, z: float) -> bool:
 # 7.2's six cars drive the middle five streets (CAR_LINES), 2.2 m either side of the centre line: nothing solid there
 static func has_traffic(x: float, z: float) -> bool:
 	if not _on_street(x, z): return false
+	if Bulvar.surf(x, z) == ROAD: return true
 	for l in CAR_LINES:
 		if absf(x - l) <= ROAD_HW or absf(z - l) <= ROAD_HW: return true
 	return false
@@ -228,11 +237,21 @@ static func in_the_way(x: float, z: float, r := .5) -> bool:
 	ensure()
 	if has_traffic(x, z): return true
 	var m := r + .45
-	for c in ped_loops:
-		var dx := absf(x - c.x); var dz := absf(z - c.y)
-		if dx > PED_LOOP + m or dz > PED_LOOP + m: continue
-		if absf(maxf(dx, dz) - PED_LOOP) <= m: return true
+	for c: Vector4 in ped_loops:
+		var dx := absf(x - c.x) - c.z; var dz := absf(z - c.y) - c.w
+		if dx > m or dz > m: continue
+		if absf(maxf(dx, dz)) <= m: return true
 	return false
+
+# the nearest spot she can stand on: (x, z) itself unless it lies in a building or in the water (9.6: a save from before
+# something was built there puts her beside it)
+static func free_spot(x: float, z: float) -> Vector2:
+	if is_walkable(x, z) or x > 400.0: return Vector2(x, z)
+	for r in range(1, 40):
+		for a in 16:
+			var q := Vector2(x, z) + Vector2.from_angle(TAU * a / 16.0) * float(r)
+			if is_walkable(q.x, q.y) and is_walkable(q.x + .8, q.y) and is_walkable(q.x - .8, q.y) and is_walkable(q.x, q.y + .8) and is_walkable(q.x, q.y - .8) and is_free(q.x, q.y, .5): return q
+	return Vector2(x, z)
 
 static func region_of(x: float, z: float) -> String:
 	if x > 400.0 or z > 470.0: return "other"
@@ -349,6 +368,7 @@ static func is_free(x: float, z: float, r := .5, h := 1.6, y := INF, lo := .25) 
 
 # ---------------------------------------------------------------- blocks and buildings
 static func block_at(x: float, z: float) -> int:
+	if Bulvar.CAP.has_point(Vector2(x, z)): z = -20.0; x = -60.0          # 9.6: two blocks in one
 	if x < RIVER_X0 - BANK_W:
 		for k in WEST_PZ.size():
 			if absf(x - WEST_X) <= 15.0 and absf(z - WEST_PZ[k]) <= PLOT_HW: return PX.size() * PZ.size() + k
@@ -515,7 +535,7 @@ static func _front_face(b: Dictionary) -> int:
 static func roof_slots(rect: Rect2, spacing := 4.0, inset := 1.2) -> Array:
 	var out := []
 	for b in buildings_in(rect):
-		if b["house"]: continue                    # pitched roofs
+		if b["house"] or b["noroof"]: continue     # pitched roofs; a tower stands on it
 		var hw: float = b["hw"] - inset; var hd: float = b["hd"] - inset
 		if hw < 0.0 or hd < 0.0: continue
 		var nx := int(floor(hw * 2.0 / spacing)) + 1; var nz := int(floor(hd * 2.0 / spacing)) + 1
@@ -543,6 +563,7 @@ static func road_slots(rect: Rect2, spacing := 8.0) -> Array:
 		if lz < rect.position.y or lz >= rect.end.y: continue
 		var x := ceilf(maxf(rect.position.x, GRID_X0) / spacing) * spacing
 		while x < minf(rect.end.x, GRID_X1):
+			if lz == 0.0 and x > -192.0 and x < Bulvar.CAP.end.x: x += spacing; continue      # 9.6: the mall paints its own lanes
 			if not _crossing(x, lz) or not ROAD_X.has(roundf(x / 40.0) * 40.0):       # crossings belong to the north-south street
 				out.append({"pos": Vector2(x, lz), "dir": Vector2(1, 0), "yaw": PI * .5, "ns": false, "line": lz,
 					"cross": _crossing(x, lz), "traffic": CAR_LINES.has(lz)})
@@ -561,6 +582,7 @@ static func parking_slots(rect: Rect2, spacing := 6.5, off := 3.1, gap := 3.0) -
 		var p: Vector2 = s["pos"]; var dir: Vector2 = s["dir"]
 		var along: float = p.y if s["ns"] else p.x
 		var nearest := roundf(along / 40.0) * 40.0
+		if s["ns"] and s["line"] <= -80.0 and absf(along) < ROAD_HW + gap + Bulvar.EXT + 3.0: continue      # 9.6: the mall is wider, and a bus is long
 		if absf(along - nearest) < ROAD_HW + gap and (ROAD_Z if s["ns"] else ROAD_X).has(nearest): continue
 		for side: int in [1, -1]:
 			var o: Vector2 = Vector2(-dir.y, dir.x) * side
@@ -717,11 +739,14 @@ static func _fill_keep_clear() -> void:
 	keep_rect(Rect2(-251, -10.5, 74, 21), "bridge")
 	keep_rect(Sacramento.SITE, "sacramento"); keep_rect(Sacramento.ROAD, "sacramento")
 	for r in EskiSehir.KEEP: keep_rect(r, "eskisehir")
-	for t in Kongre.mall_trees(): keep_clear(t[0], t[1], .9, "mall")
+	for t: Vector2 in Bulvar.tree_spots(): keep_clear(t.x, t.y, .9, "mall")
+	for t: Array in Bulvar.TOWERS: keep_rect((t[1] as Rect2).grow(.6), "bulvar"); if str(t[3]) != "": keep_clear((t[1] as Rect2).get_center().x, (t[1] as Rect2).end.y + 1.6 if (t[1] as Rect2).position.y < 0.0 else (t[1] as Rect2).position.y - 1.4, 3.0, "bulvar")
+	for r in Bulvar.lawns(): keep_rect(r, "bulvar")
+	keep_rect(Rect2(-75.5, -15.4, 31, 30.8), "kongre")           # the Capitol, its steps, the paving before them
+	for g in [Rect2(-61.5, -36, 3, 3), Rect2(-61.5, 33, 3, 3), Rect2(-76, 18.5, 3, 3), Rect2(-76, -21.5, 3, 3), Rect2(-47, 18.5, 3, 3), Rect2(-47, -21.5, 3, 3),      # the ways into the gardens
+		Rect2(-61.5, 44, 3, 3), Rect2(-61.5, 73, 3, 3), Rect2(-76, 58.5, 3, 3), Rect2(-47, 58.5, 3, 3)]: keep_rect(g, "kongre")
 	for r in Kongre.lawns(): keep_rect(r, "kongre")
 	keep_rect(Kongre.VIEW, "kongre")                          # 9.4.1: the lawn by the bridge stays low
-	keep_rect(Rect2(-68, 44.3, 16, 2.2), "kongre")               # the pavement at the steps (the name stone, the way in)
-	keep_rect(Rect2(-63, 4.5, 6, 31), "kongre")                  # the walk from the mall to the steps
 
 static func _json(path: String):
 	if not FileAccess.file_exists(path): return null

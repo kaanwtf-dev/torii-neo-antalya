@@ -576,6 +576,7 @@ func respawn_point() -> Vector3:
 			var sp: Dictionary = Missions.me.D["zspawn"][z]
 			var d := Vector2(sp["x"] - global_position.x, sp["z"] - global_position.z).length()
 			if d < best: best = d; p = Vector3(sp["x"], 0, sp["z"])
+	var fs := CityMap.free_spot(p.x, p.z); p.x = fs.x; p.z = fs.y      # 9.6: a building may stand there by now
 	return Vector3(p.x, _ground_y(p.x, p.z) + .05, p.z)
 
 func _ground_y(x: float, z: float) -> float:

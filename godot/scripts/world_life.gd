@@ -37,6 +37,7 @@ func setup(w: Node3D, p: Node3D) -> void:
 	var cut := _strip_baked(w)
 	if cut > 0: print("WorldLife: cut %d frozen sky triangles out of the city" % cut)
 	for i in 6: _car(i)
+	_add_loops()
 	for i in 9: _bird()
 	_blimp()
 	_plane()
@@ -278,9 +279,11 @@ func _cars(dt: float) -> void:
 	var p := player
 	var abroad := p != null and p.global_position.x > 400
 	for c in cars:
+		if c.has("loop"): _loop_car(c, dt, p, abroad); continue
+		if c["ax"] == "x" and c["line"] == 0.0: c["line"] = 40.0 if c["lane"] > 0.0 else -40.0       # 9.6: z 0 ends at the Capitol: three loop cars have it
 		# 8.3: brake for a red light ahead (SignsKit: the stop lines of the lit crossings), pull away on green
 		var want := float(c["sp"])
-		var gap := SignsKit.gap_to_red(c["ax"] == "z", float(c["u"]), float(c["dir"]))
+		var gap := SignsKit.gap_to_red(c["ax"] == "z", float(c["u"]), float(c["dir"]), float(c["line"]))
 		if gap < INF: want = minf(want, sqrt(12.0 * gap))
 		var v := minf(move_toward(float(c.get("v", want)), want, 8.0 * dt), want)
 		c["v"] = v
@@ -297,14 +300,48 @@ func _cars(dt: float) -> void:
 		else:
 			x = float(c["line"]) + float(c["lane"]) * d; z = c["u"]
 			g.rotation.y = 0.0 if d > 0 else PI
+		_drive(c, x, z, v, dt, p, abroad)
+
+# 9.6: round the mall and round the start (Bulvar.LOOPS): right turns only, so red lights only where it goes straight on
+func _loop_car(c: Dictionary, dt: float, p: Node3D, abroad: bool) -> void:
+	var L: Array = c["loop"]; var i: int = c["i"]; var a: Vector2 = L[i]; var b: Vector2 = L[(i + 1) % L.size()]
+	var d := (b - a).normalized(); var l := a.distance_to(b); var ns := absf(d.y) > .5; var u: float = c["u"]
+	var want := float(c["sp"]); var left := l - u
+	if left < 12.0: want = minf(want, 4.5)
+	var at := a + d * u; var sd: float = d.y if ns else d.x
+	var gap := SignsKit.gap_to_red(ns, at.y if ns else at.x, sd, roundf(at.x / 40.0) * 40.0 if ns else INF)
+	if gap < left - 20.0: want = minf(want, sqrt(12.0 * gap))
+	var v := minf(move_toward(float(c.get("v", want)), want, 8.0 * dt), want); c["v"] = v; u += v * dt
+	if u >= l: u -= l; i = (i + 1) % L.size(); c["i"] = i; a = L[i]; b = L[(i + 1) % L.size()]; d = (b - a).normalized(); l = a.distance_to(b)
+	c["u"] = u
+	# the corners are rounded, 3 m either side
+	const R := 3.0
+	var q := a + d * u; var h := d; var prev: Vector2 = (a - (L[(i - 1 + L.size()) % L.size()] as Vector2)).normalized(); var nxt: Vector2 = ((L[(i + 2) % L.size()] as Vector2) - b).normalized()
+	if u < R: var t := .5 + u / R * .5; q = (a - prev * R).lerp(a, t).lerp(a.lerp(a + d * R, t), t); h = prev.lerp(d, t).normalized()
+	elif l - u < R: var t := .5 - (l - u) / R * .5; q = (b - d * R).lerp(b, t).lerp(b.lerp(b + nxt * R, t), t); h = d.lerp(nxt, t).normalized()
+	(c["g"] as Node3D).rotation.y = atan2(h.x, h.y)
+	_drive(c, q.x, q.y, v, dt, p, abroad)
+
+func _add_loops() -> void:
+	var mods := ["sedan", "suv", "hatchback-sports"]
+	for i in Bulvar.LOOPS.size():
+		var g := Node3D.new(); g.name = "MallCar%d" % i; world.add_child(g)
+		var mi := MeshInstance3D.new(); mi.mesh = Kit.model_mesh("kenney_car/" + mods[i], {"size": 4.1}); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; g.add_child(mi)
+		var pts: Array = (Bulvar.LOOPS[i] as Array).map(func(q): return Vector2(q[0], q[1]))
+		cars.append({"g": g, "loop": pts, "i": randi() % 4, "u": randf_range(4.0, 30.0), "ax": "x", "line": 0.0, "lane": 2.2, "dir": 1.0, "sp": randf_range(8.5, 10.5), "v": 0.0,
+			"halos": [_halo(g, Vector3(0, .6, 2.2), Color("fff0b0"), 3.0), _halo(g, Vector3(0, .6, -2.2), Color("ff2d3a"), 2.0)], "honk": 0.0, "gy": 0.0, "gt": 0.0})
+
+# put the car at (x, z), honk at her, hit her
+func _drive(c: Dictionary, x: float, z: float, v: float, dt: float, p: Node3D, abroad: bool) -> void:
+		var g: Node3D = c["g"]
 		c["gt"] = float(c["gt"]) - dt
 		if c["gt"] <= 0.0:
 			c["gt"] = .3; c["gy"] = _ground(x, z, float(c["gy"]))
 		g.position = Vector3(x, float(c["gy"]), z)
 		c["honk"] = float(c["honk"]) - dt
-		if p == null or abroad or bool(p.get("dead")): continue
+		if p == null or abroad or bool(p.get("dead")): return
 		var dx := x - p.global_position.x; var dz := z - p.global_position.z
-		if absf(p.global_position.y - g.position.y) > 2.5: continue        # she's up on a balcony or a roof
+		if absf(p.global_position.y - g.position.y) > 2.5: return        # she's up on a balcony or a roof
 		# NEW: a honk when she's standing in its path
 		var fwd := Vector3(sin(g.rotation.y), 0, cos(g.rotation.y))
 		var to_p := Vector3(-dx, 0, -dz)

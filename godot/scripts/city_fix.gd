@@ -26,7 +26,7 @@ const LAMP_MOVE := [
 	[-110, 5.738, 289, -110, 4.318, 297], [-76, 4.742, 289, -76, 5.186, 281], [-42, 7.274, 289, -42, 6.662, 297], [-8, 6.766, 289, -8, 7.056, 281], [26, 3.73, 289, 26, 3.43, 297],
 	[60, 6.95, 289, 60, 4.218, 281], [94, 9.371, 289, 94, 9.745, 297], [128, 4.911, 289, 128, 3.829, 281], [-144, 3.28, 327, -144, 5.303, 319], [-110, 2.796, 327, -110, 3.906, 319],
 	[-76, 2.362, 327, -76, 4.076, 319], [-42, 3.969, 327, -42, 4.969, 319], [-8, 3.654, 327, -8, 4.497, 319], [26, 1.72, 327, 26, 2.223, 319], [60, 5.384, 327, 60, 5.56, 319],
-	[94, 7.354, 327, 94, 9.456, 319], [128, 3.686, 327, 128, 5.175, 319], [-259, 0.313, -295.6, -268.6, 1.072, -295.6], [-259, 0.976, -286, -265.6, 1.654, -286], [-259, 1.353, -276.4, -262.6, 1.722, -276.4]]
+	[94, 7.354, 327, 94, 9.456, 319], [128, 3.686, 327, 128, 5.175, 319], [-259, 0.313, -295.6, -268.6, 1.072, -295.6], [-259, 0.976, -286, -265.6, 1.654, -286], [-259, 1.353, -276.4, -262.6, 1.722, -276.4]] + Bulvar.LAMPS     # 9.6: the mall is wider
 
 var _world: Node3D
 var _chunks: Array[MeshInstance3D] = []
@@ -80,6 +80,7 @@ func setup(w: Node3D, city: Node3D) -> void:
 	Sacramento.jobs(self)                                     # 9.1: the plot the Ziggurat stands on
 	_run()
 	_lamps_done(lamps_cut)
+	Bulvar.done(self)
 	_airport_done(air)
 	_bridge_done(br)
 	if "--cfinfo" in OS.get_cmdline_user_args():
@@ -294,8 +295,8 @@ static func map_blocks(list: Array) -> Array:
 	if "--cfoff" in OS.get_cmdline_user_args(): return list
 	var out := list.filter(func(b):
 		if is_gone(float(b[0]), float(b[1])): return false
-		return not Sacramento.is_gone(float(b[0]), float(b[1])) and not Kongre.is_gone(float(b[0]), float(b[1])) and not Kongre.is_old(float(b[0]), float(b[1])))
-	for b in Airfield.BLOCKS + Sacramento.BLOCKS + EskiSehir.BLOCKS: out.append(b.duplicate())
+		return not Sacramento.is_gone(float(b[0]), float(b[1])) and not Kongre.is_gone(float(b[0]), float(b[1])) and not Kongre.is_old(float(b[0]), float(b[1])) and not Bulvar.is_gone(float(b[0]), float(b[1])) and Bulvar.moved(float(b[0]), float(b[1])).is_empty())
+	for b in Airfield.BLOCKS + Sacramento.BLOCKS + EskiSehir.BLOCKS + Bulvar.blocks() + [[-50.0, -170.0, 4.5, 3.5]]: out.append(b.duplicate())
 	var kb := Kongre.BODY.get_center(); out.append([kb.x, kb.y, Kongre.BODY.size.x * .5, Kongre.BODY.size.y * .5])
 	return out
 
@@ -567,6 +568,7 @@ func _dev_walk(runs: PackedStringArray) -> void:
 	var hs := get_tree().root.find_children("*", "Hud", true, false)
 	if hs.size(): await get_parent().call("_dev_clear", hs[0])
 	var p := _world.get_node_or_null("Torii") as CharacterBody3D
+	if WorldLife.me: WorldLife.me.cars.clear()                    # (nobody runs her over: this looks for walls)
 	for run in runs:
 		var v := run.split(",")
 		var a := Vector3(float(v[0]), 0, float(v[1])); var to := Vector3(float(v[2]), 0, float(v[3]))
@@ -580,8 +582,12 @@ func _dev_walk(runs: PackedStringArray) -> void:
 		Input.action_press("move_forward")
 		if not bike: Input.action_press("sprint")
 		var t := 0.0; var lo := INF; var hi := -INF; var stuck := 0.0; var last := p.global_position; var ok := false
-		while t < 30.0:
+		while t < 45.0:
 			await get_tree().physics_frame; t += get_physics_process_delta_time()
+			for o in Overlay._open.keys(): Overlay.close(o)                  # (9.6: a card or a call popping up is not a wall)
+			if hs.size() and hs[0].box.visible: hs[0].skip_say()
+			if Cutscene.busy(): Cutscene.me.end(true)
+			p.set("hp", p.get("max_hp")); Input.action_press("move_forward")
 			if bike: p.set("heading", yaw)
 			else: p.set("yaw", yaw)
 			var q := p.global_position
@@ -590,7 +596,9 @@ func _dev_walk(runs: PackedStringArray) -> void:
 			if q.distance_to(last) < .02: stuck += get_physics_process_delta_time()
 			else: stuck = 0.0
 			last = q
-			if stuck > 2.0: break
+			if stuck > 2.0:                                        # what is in the way?
+				for i in p.get_slide_collision_count(): var h := p.get_slide_collision(i); print("CFWALK touches %s at %s" % [(h.get_collider() as Node).get_path(), h.get_position()])
+				break
 		Input.action_release("move_forward"); Input.action_release("sprint")
 		var q := p.global_position
 		print("CFWALK %s %s -> %s: %s at (%.1f, %.2f, %.1f) after %.1fs, y %.2f..%.2f" % ["bike" if bike else "foot", str(Vector2(a.x, a.z)), str(Vector2(to.x, to.z)),

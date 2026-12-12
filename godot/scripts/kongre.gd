@@ -1,25 +1,33 @@
-# KONGRE (9.2): California's State Capitol and Capitol Park. Layout: godot/CITY_KIT.md "Sacramento".
-# The 7.2 Capitol (a white box with five sticks) stood at (-60, 62) with its front to the north. The new one stands on the
-# same spot and looks the same way: over the green (-60, 20) at Capitol Mall (the street z 0 that comes off Tower Bridge).
-#   the building   grey granite ground floor with arches, white upper floors with pilasters, the portico with eight
-#                  columns and its pediment, the drum with its ring of columns, the dark bronze dome, the gold cap + ball
-#   the green      F: the block between the mall and the steps (the 7.2 fountain + YAZI's shrine stay where they were)
-#   the rose garden P: the open block west of it: round beds, arches, a ring path, big old trees with their names on
-#   Capitol Mall   palms + elms on both kerbs, a planted median (flat, no collider: cars and the bike never notice)
+# KONGRE (9.2, moved in 9.6): California's State Capitol and Capitol Park. Layout: godot/CITY_KIT.md "Sacramento".
+# 9.6: it stands across the end of Capitol Mall now (z 0), dome dead centre, facing WEST down the mall at Tower Bridge.
+#   the building   built in its old 9.2 numbers (front to the north at (-60, 60)), then turned, scaled by K and set down by
+#                  _place(): grey granite ground floor with arches, white floors with pilasters, the portico, drum, dome
+#   the park       wraps round it: SG (south: the 7.2 fountain + YAZI's shrine, where they always were), NG (north: the
+#                  bronze bear), and across z 40 the BOOK GARDEN (C, the old Capitol block) + the rose garden (P)
 # Squirrels live in the trees. One node, meshes merged per place; borrows materials + helpers from Sacramento.
 class_name Kongre
 extends Node
 
 static var me: Kongre
 
-const C := Vector2(-60, 60)                                  # the building's block
-const F := Vector2(-60, 20)                                  # the green before it
+const C := Vector2(-60, 60)                                  # the book garden (the Capitol's block until 9.6)
+const F := Vector2(-60, 20)                                  # the fountain in the south garden
+const G := Vector2(-60, -20)                                 # the bear in the north garden
 const P := Vector2(-100, 60)                                 # the rose garden
-const BODY := Rect2(-72.5, 55.0, 25.0, 15.8)                 # the walls (CityMap's building 42 gets this rect)
-const PORT := Rect2(-65.7, 51.6, 11.4, 4.2)                  # the portico
-const ROOF := 12.0
-const DRUM := Vector3(-60, 0, 62.8)
-const QUEST_SPOT := Vector2(-56.5, 47.6)                     # open paving at the foot of the steps (kept clear)
+const SG := Rect2(-73.5, 15.4, 27, 18.1)
+const NG := Rect2(-73.5, -33.5, 27, 18.1)
+const BODY := Rect2(-64.8, -14, 17.7, 28)                    # the walls, in the world (CityMap's building 42 gets this rect)
+const PORT := Rect2(-68.61, -6.39, 4.71, 12.78)              # the portico
+const ROOF := 13.4
+const DRUM := Vector3(-56.06, 0, 0)
+const QUEST_SPOT := Vector2(-73.0, 9.8)                      # open paving beside the steps (kept clear)
+# the building's own plan (9.2's): turned a quarter, K times as big, its (-60, 60) set down at (OX, 0)
+const K := 1.12
+const OX := -59.2
+const BODY0 := Rect2(-72.5, 55.0, 25.0, 15.8)
+const PORT0 := Rect2(-65.7, 51.6, 11.4, 4.2)
+const ROOF0 := 12.0
+const DRUM0 := Vector3(-60, 0, 62.8)
 
 const Y1 := 4.0                                              # top of the granite floor
 const Y2 := 10.0                                             # top of the columns
@@ -46,6 +54,7 @@ static func jobs(fix: CityFix) -> void:
 	fix._job(AABB(Vector3(-55.2, -.1, 13.2), Vector3(1.2, .3, 1.2)), ["Material_2236"])
 	fix._job(AABB(Vector3(-63, 8.4, 39.5), Vector3(14.5, .8, 1)), ["Material_2412"])              # a loose wire hanging across the view of the dome
 	fix._job(AABB(Vector3(-113.95, -.1, 47.4), Vector3(27, 1.2, 25)), ["Material_886", "Material_879", "Material_722", "Material_2262"])
+	Bulvar.jobs(fix)                                          # 9.6: the mall, the Capitol's new ground, the towers' plots
 
 # 9.4.1: two 7.2 blocks at the foot of Tower Bridge hid the dome from the deck (a 22 m tower and the one behind it):
 # cut, a low lawn instead (VIEW; nothing tall may go there). CityMap parks their ids, like Sacramento's
@@ -58,42 +67,30 @@ static func is_gone(x: float, z: float) -> bool:
 
 static func is_old(x: float, z: float) -> bool: return absf(x + 60.0) < .1 and absf(z - 62.0) < .1
 
-# the planted middle of the three park blocks (the 2 m of pavement round them stay the city's)
-static func lawns() -> Array: return [Rect2(C, Vector2.ZERO).grow(13.5), Rect2(F, Vector2.ZERO).grow(13.5), Rect2(P, Vector2.ZERO).grow(13.5)]
+# the planted parts of the park (the 2 m of pavement round them stay the city's)
+static func lawns() -> Array: return [Rect2(C, Vector2.ZERO).grow(13.5), SG, NG, Rect2(P, Vector2.ZERO).grow(13.5)]
 static func in_park(x: float, z: float) -> bool:
 	if VIEW.has_point(Vector2(x, z)): return true
 	for r: Rect2 in lawns():
 		if r.has_point(Vector2(x, z)): return true
 	return false
 
-# the mall's trees: [x, z, elm?], only where nothing else is (asked once by CityMap, which then keeps the spots clear)
-static var _mall: Array = []
-static func mall_trees() -> Array:
-	if not _mall.is_empty(): return _mall
-	var k := 0
-	for cx: float in [-140.0, -100.0, -60.0]:
-		for dx: float in [-10.6, -3.8, 3.8, 10.6]:
-			for z: float in [-5.5, 5.5]:
-				var p := Vector2(cx + dx, z); var elm := absf(dx) < 5.0 and cx != -60.0; var ok := CityMap.is_clear(p.x, p.y, .5)
-				for b in CityMap.buildings:
-					if (b["rect"] as Rect2).grow(2.6 if elm else 1.4).has_point(p): ok = false
-				if ok: _mall.append([p.x, p.y, elm])
-				k += 1
-	return _mall
-
 # ---------------------------------------------------------------- build
 func setup(w: Node3D, sac: Sacramento) -> void:
 	world = w; s = sac; _rng.seed = 92
 	if "--nokon" in OS.get_cmdline_user_args(): return           # dev: without all this (fps baseline)
 	if s.m_flat == null: s._materials()
-	_materials(); _capitol(); _green(); _view_lawn(); _roses(); _mall_build(); _squirrels()
+	_materials(); _capitol(); _forecourt(); _gardens(); _books(); _view_lawn(); _roses()
+	var bul := Bulvar.new(); bul.name = "Bulvar"; add_child(bul); bul.setup(world, s, self); _squirrels()
 	if Sehir.me:
-		Sehir.spot(Vector3(-60, 1, 49), "kongre", "", "meet"); Sehir.spot(Vector3(-64.5, 1, 46.6), "kubbe", "", "meet")
-		Sehir.spot(Vector3(-55.5, 1, 50.6), "sutun", "", "meet"); Sehir.spot(Vector3(-100, 1, 53.4), "gul", "", "meet")
+		Sehir.spot(Vector3(-73.5, 1, -4), "kongre", "", "meet"); Sehir.spot(Vector3(-74, 1, 3), "kubbe", "", "meet")
+		Sehir.spot(Vector3(-70.6, 1, 1), "sutun", "", "meet"); Sehir.spot(Vector3(-100, 1, 53.4), "gul", "", "meet")
 		Sehir.spot(Vector3(-91.5, 1, 60), "sincap", "", "meet"); Sehir.spot(Vector3(-60, 1, 30), "bahce", "", "meet")
+		Sehir.spot(Vector3(-140, 1, 2), "cimen", "", "meet"); Sehir.spot(Vector3(-60, 1, 51), "kitap", "", "meet")
 	s._glow = -1.0; s._glow_tick()
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--cfkon="): _dev_shots(a.substr(8))     # dev: views -> DIR/kon_*.png (start with --at=-60,40,0)
+		if a.begins_with("--cfbul="): bul.dev_shots(a.substr(8))
 
 func _materials() -> void:
 	var i := Sacramento._img(32, 32, Color.WHITE)
@@ -198,8 +195,22 @@ func _column(b: LowPoly, p: Vector3, r: float, h: float, sides := 8, caps := tru
 		b.box(m_stone, p + Vector3(0, h - .08, 0), Vector3(r * 2.9, .16, r * 2.9), WHITE, 0.0, false, 0.0, 0)
 	b.cyl(m_stone, p, r, r * .86, h, sides, WHITE, false, false)
 
+# the finished mesh + its colliders, from the old plan to where it stands now
+func _place(b: LowPoly, nm: String) -> void:
+	var R := Basis(Vector3.UP, PI * .5); var T := Transform3D(R.scaled(Vector3.ONE * K), Vector3(OX, 0, 0)) * Transform3D(Basis(), Vector3(60, 0, -60))
+	var sh := b._shapes.duplicate(); b._shapes.clear()
+	var mi := b.commit(world, nm); mi.transform = T
+	var body := StaticBody3D.new(); body.name = nm + "Solid"
+	for q in sh:
+		var x: Transform3D = q[1]; var g: Shape3D = q[0]
+		if g is BoxShape3D: g.size *= K
+		elif g is CylinderShape3D: g.radius *= K; g.height *= K
+		elif g is ConvexPolygonShape3D: g.points = PackedVector3Array(Array(g.points).map(func(p: Vector3): return p * K))
+		var cs := CollisionShape3D.new(); cs.shape = g; cs.transform = Transform3D(R * x.basis, T * x.origin); body.add_child(cs)
+	world.add_child(body)
+
 func _capitol() -> void:
-	var b := LowPoly.new(); var B := BODY; var x0 := B.position.x; var x1 := B.end.x; var zf := B.position.y; var zb := B.end.y
+	var b := LowPoly.new(); var B := BODY0; var x0 := B.position.x; var x1 := B.end.x; var zf := B.position.y; var zb := B.end.y
 	var bay := B.size.x / 11.0; var zr := zf + .8                # zr: the front wall between the pavilions and the portico
 	var xa := x0 + bay * 2.0; var xb := x1 - bay * 2.0
 	for lv in [[m_base, 0.0, Y1], [m_bay, Y1, Y2]]:
@@ -216,21 +227,21 @@ func _capitol() -> void:
 	ring.call(.16, Y1 - .22, Y1 + .1, Color("d9d6cd"), m_stone)
 	ring.call(.12, Y2, Y2 + .95, WHITE, m_stone)
 	ring.call(.3, Y2 + .95, Y2 + 1.12, Color("cfc6b2"), m_dim); ring.call(.55, Y2 + 1.12, Y2 + 1.34, WHITE, m_stone)
-	ring.call(-.2, Y2 + 1.34, ROOF, Color("eee8d9"), m_dim)
-	_rbox(b, s.m_flat, B.grow_individual(-.7, -1.6, -.7, -.7), ROOF - .1, ROOF + .02, Color("b9bab8"))
+	ring.call(-.2, Y2 + 1.34, ROOF0, Color("eee8d9"), m_dim)
+	_rbox(b, s.m_flat, B.grow_individual(-.7, -1.6, -.7, -.7), ROOF0 - .1, ROOF0 + .02, Color("b9bab8"))
 	for k in 12:
 		var x := x0 + bay * k
-		if x < PORT.position.x - .1 or x > PORT.end.x + .1:
+		if x < PORT0.position.x - .1 or x > PORT0.end.x + .1:
 			var z := zf if (x < xa + .1 or x > xb - .1) else zr
 			b.box(m_stone, Vector3(clampf(x, x0 + .22, x1 - .22), (Y1 + Y2) * .5, z - .08), Vector3(.46, Y2 - Y1, .3), WHITE)
 			b.box(m_stone, Vector3(clampf(x, x0 + .22, x1 - .22), Y2 - .25, z - .12), Vector3(.62, .34, .4), Color("e9e1cc"))
 		b.box(m_stone, Vector3(clampf(x, x0 + .22, x1 - .22), (Y1 + Y2) * .5, zb + .08), Vector3(.46, Y2 - Y1, .3), WHITE)
 	for k in 8:
 		for x: float in [x0 - .08, x1 + .08]: b.box(m_stone, Vector3(x, (Y1 + Y2) * .5, clampf(zf + B.size.y / 7.0 * k, zf + .22, zb - .22)), Vector3(.3, Y2 - Y1, .46), WHITE)
-	s._solid(b, B.grow_individual(0, -.8, 0, 0), 0, ROOF); s._solid(b, Rect2(x0, zf, bay * 2.0, 1), 0, ROOF); s._solid(b, Rect2(xb, zf, bay * 2.0, 1), 0, ROOF)
+	s._solid(b, B.grow_individual(0, -.8, 0, 0), 0, ROOF0); s._solid(b, Rect2(x0, zf, bay * 2.0, 1), 0, ROOF0); s._solid(b, Rect2(xb, zf, bay * 2.0, 1), 0, ROOF0)
 
 	# ---- the portico: granite arches, eight columns (paired at the ends), the pediment
-	var R := PORT; var pz := R.position.y; var cx := C.x
+	var R := PORT0; var pz := R.position.y; var cx := C.x
 	_rbox(b, s.m_conc, R, 0, Y1 - .25, Color("c9c8c5"), true, 32 + 8)
 	b.quad(m_port, Vector3(R.end.x, .9, pz), Vector3(R.position.x, .9, pz), Vector3(R.position.x, Y1 - .25, pz), Vector3(R.end.x, Y1 - .25, pz), Vector3(0, 0, -1), Color.WHITE, Rect2(0, .012, 1, .985))
 	_rbox(b, m_stone, R.grow_individual(.2, .2, .2, 0), Y1 - .25, Y1 + .1, Color("e3e0d6"), false, 0)
@@ -268,13 +279,14 @@ func _capitol() -> void:
 	var ramp := ConvexPolygonShape3D.new(); var rp := PackedVector3Array()
 	for x: float in [cx - 6.6, cx + 6.6]: rp.append_array([Vector3(x, 0, 48.6), Vector3(x, .9, 50.7), Vector3(x, .9, 51.7), Vector3(x, 0, 51.7)])
 	ramp.points = rp; b._shapes.append([ramp, Transform3D()])
-	b.commit(world, "Capitol")
+	b.box(s.m_conc, Vector3(cx, .12, 60.2), Vector3(26.0, .24, 21.4), Color("cfcabf"))                  # a plinth round the walls
+	_place(b, "Capitol")
 
 	# ---- the attic, the statues on it, the drum, the dome
-	var d := DRUM; var at := Rect2(cx - 6.7, 56.3, 13.4, 13.2)
-	_rbox(b, m_stone, at, ROOF - .2, ROOF + 1.1, Color("f0eadb"), true, 32); _rbox(b, m_stone, at.grow(.2), ROOF + 1.1, ROOF + 1.32, WHITE, false, 0)
+	var d := DRUM0; var at := Rect2(cx - 6.7, 56.3, 13.4, 13.2)
+	_rbox(b, m_stone, at, ROOF0 - .2, ROOF0 + 1.1, Color("f0eadb"), true, 32); _rbox(b, m_stone, at.grow(.2), ROOF0 + 1.1, ROOF0 + 1.32, WHITE, false, 0)
 	for sx: float in [-1.0, 1.0]:                                # riders on rearing horses
-		var h := Vector3(cx + sx * 6.0, ROOF + 1.32, 57.0); var sc := Color("fffaf0")
+		var h := Vector3(cx + sx * 6.0, ROOF0 + 1.32, 57.0); var sc := Color("fffaf0")
 		b.box(m_stone, h + Vector3(0, .15, 0), Vector3(1.5, .3, .9), WHITE)
 		b.beam(m_stone, h + Vector3(sx * -.5, .75, 0), h + Vector3(sx * .4, 1.2, 0), .42, .42, sc); b.beam(m_stone, h + Vector3(sx * .35, 1.15, 0), h + Vector3(sx * .62, 1.75, 0), .26, .28, sc)
 		b.beam(m_stone, h + Vector3(sx * .6, 1.72, 0), h + Vector3(sx * .92, 1.58, 0), .2, .2, sc)
@@ -282,7 +294,7 @@ func _capitol() -> void:
 			b.beam(m_stone, h + Vector3(sx * -.5, .3, q), h + Vector3(sx * -.42, .8, q), .14, .14, sc); b.beam(m_stone, h + Vector3(sx * .4, 1.05, q), h + Vector3(sx * .85, .95, q), .12, .12, sc)
 		b.beam(m_stone, h + Vector3(sx * -.1, 1.1, 0), h + Vector3(sx * -.16, 1.8, 0), .3, .34, sc); b.box(m_stone, h + Vector3(sx * -.17, 1.95, 0), Vector3(.22, .24, .22), sc)
 		b.beam(m_stone, h + Vector3(sx * -.1, 1.65, 0), h + Vector3(sx * .55, 1.95, .1), .1, .1, sc)
-	var y := ROOF + 1.32
+	var y := ROOF0 + 1.32
 	_ring(b, m_stone, d + Vector3.UP * y, 5.25, 5.05, 2.2, 24, 8, Color("f4efe2")); y += 2.2
 	b.cyl(m_stone, d + Vector3.UP * y, 5.3, 5.3, .28, 24, WHITE); y += .28
 	_ring(b, m_drum, d + Vector3.UP * y, 3.75, 3.75, 3.7, 20, 20, Color("e4dfd2"))
@@ -312,22 +324,20 @@ func _capitol() -> void:
 	_under_ring(b, d + Vector3.UP * y, .1, 1.02, Color("b9b09d")); b.cyl(m_stone, d + Vector3.UP * y, 1.02, 1.1, .28, 10, WHITE); y += .28
 	for q in [[.92, .84, .35], [.84, .58, .4], [.58, .2, .35], [.14, .12, .3], [.2, .4, .16], [.4, .4, .2], [.4, .12, .24]]:      # the gold cap and the ball
 		b.cyl(m_gold, d + Vector3.UP * y, q[0], q[1], q[2], 10, Color("c99a35") if y < 31.0 else Color("f2c445")); y += q[2]
-	for c in [[5.3, ROOF + 1.3, ROOF + 7.5], [4.1, ROOF + 7.5, ROOF + 14.0], [2.6, ROOF + 14.0, ROOF + 17.5]]:
+	for c in [[5.3, ROOF0 + 1.3, ROOF0 + 7.5], [4.1, ROOF0 + 7.5, ROOF0 + 14.0], [2.6, ROOF0 + 14.0, ROOF0 + 17.5]]:
 		var cs := CylinderShape3D.new(); cs.radius = c[0]; cs.height = c[2] - c[1]; b._shapes.append([cs, Transform3D(Basis(), d + Vector3.UP * (c[1] + c[2]) * .5)])
-	b.commit(world, "CapitolDome")
+	_place(b, "CapitolDome")
 
-	# ---- the ground round it: lawn, the square at the steps, flags, evergreens, palms behind
-	s._top(b, Rect2(C, Vector2.ZERO).grow(13.5), .06, LAWN, m_leaf, 3.0)
-	s._top(b, Rect2(cx - 7.2, 45.4, 14.4, 3.6), .085, PAVE, s.m_pave, 3.6); s._top(b, Rect2(-73.5, 46.5, 27, 1.5), .08, PAVE, s.m_pave, 3.0)
-	b.box(s.m_conc, Vector3(cx, .12, 60.2), Vector3(26.4, .24, 23.0 - 1.4), Color("cfcabf"))                                    # a plinth round the walls
-	for x: float in [-71.8, -48.2]: _cone(b, x, 53.5, 6.4, Color("3f6b41"))
-	for x: float in [-72.6, -66.2, -53.8, -47.4]: _palm(b, x, 73.2, 13.6)
-	for x: float in [-69.4, -60.0, -50.6]: _orange(b, x, 73.1)
-	for x: float in [-70.6, -49.0]: s._bench(b, x, 49.4, PI)
-	for x: float in [-67.8, -52.2]: s._lamp(b, x, 46.0)
-	b.commit(world, "CapitolGround")
-	_flag(Vector3(-68.6, 0, 48.6), true); _flag(Vector3(-51.4, 0, 48.6), false)
-	_stone(Vector3(-65.2, 0, 46.2), "KONGRE BİNASI · 1874", 4.6)
+
+# the paving before the steps: the name stone, two flags, evergreens, benches, lamps; everything looks down the mall
+func _forecourt() -> void:
+	var b := LowPoly.new(); var W := -PI * .5
+	s._top(b, Rect2(-75.4, -14.6, 10.8, 29.2), .085, PAVE, s.m_pave, 3.6)
+	for z: float in [-12.3, 12.3]: _cone(b, -67.2, z, 6.4, Color("3f6b41"))
+	for z: float in [-9.0, 9.0]: s._bench(b, -67.4, z, W); s._lamp(b, -70.2, z * .9 + signf(z) * 2.2)
+	b.commit(world, "CapitolFront")
+	_flag(Vector3(-70.4, 0, -13.4), true, W); _flag(Vector3(-70.4, 0, 13.4), false, W)
+	_stone(Vector3(-73.6, 0, -9.9), "KONGRE BİNASI · 1874", 3.6, W)
 
 func _under_ring(b: LowPoly, c: Vector3, r0: float, r1: float, col: Color) -> void:
 	for k in 20:
@@ -335,9 +345,9 @@ func _under_ring(b: LowPoly, c: Vector3, r0: float, r1: float, col: Color) -> vo
 		b.quad(m_dim, c + d0 * r0, c + d1 * r0, c + d1 * r1, c + d0 * r1, Vector3.DOWN, col)
 
 # a low name stone facing the mall
-func _stone(p: Vector3, text: String, w: float) -> void:
-	var b := LowPoly.new(); b.box(s.m_conc, p + Vector3(0, .4, 0), Vector3(w + .4, .8, .5), Color("cfcabf"), 0.0, true, .25); b.commit(world, "KonStone")
-	s._sign(text, p + Vector3(0, .18, -.27), PI, w, {"px": 16, "bold": true, "fg": Color("4a3b2a"), "bg": Color("e9e2d2"), "thick": .05, "night": true})
+func _stone(p: Vector3, text: String, w: float, yaw := PI) -> void:
+	var b := LowPoly.new(); b.box(s.m_conc, p + Vector3(0, .4, 0), Vector3(w + .4, .8, .5), Color("cfcabf"), yaw, true, .25); b.commit(world, "KonStone")
+	s._sign(text, p + Vector3(sin(yaw) * .27, .18, cos(yaw) * .27), yaw, w, {"px": 16, "bold": true, "fg": Color("4a3b2a"), "bg": Color("e9e2d2"), "thick": .05, "night": true})
 
 # 9.4.3: the city of Antalya's own flag (our own little emblem, not the municipality's logo): the fluted minaret (Yivli
 # Minare) between the sun and the Taurus mountains, over the sea, on white. text = with ANTALYA on the sea
@@ -360,7 +370,7 @@ static func antalya_img(text := true) -> Image:
 		i.blend_rect(t, Rect2i(Vector2i.ZERO, t.get_size()), Vector2i(48 - t.get_width() / 2, 56 - t.get_height() / 2))
 	return i
 
-func _flag(p: Vector3, city: bool) -> void:
+func _flag(p: Vector3, city: bool, yaw := PI) -> void:
 	var b := LowPoly.new()
 	b.cyl(s.m_flat, p, .07, .045, 9.0, 6, Color("e6e6e6"), true); b.cyl(m_gold, p + Vector3.UP * 9.0, .1, .04, .2, 6, Color("f2c445"))
 	var i := Sacramento._img(48, 32, Color("f6f3ea"))
@@ -375,7 +385,7 @@ func _flag(p: Vector3, city: bool) -> void:
 	var m := LowPoly.tex_mat(ImageTexture.create_from_image(i), false, true); m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX; m.metallic_specular = 0.0
 	for k in 3:
 		var za := sin(k * 1.5) * .16; var zb := sin((k + 1) * 1.5) * .16; var xa := .06 + k * .85; var xb := xa + .85
-		b.quad(m, p + Vector3(-xa, 7.1, za), p + Vector3(-xb, 7.1, zb), p + Vector3(-xb, 8.8, zb), p + Vector3(-xa, 8.8, za), Vector3(0, 0, -1), Color.WHITE, Rect2(k / 3.0, 0, 1.0 / 3.0, 1))
+		var R := Basis(Vector3.UP, yaw); b.quad(m, p + R * Vector3(xa, 7.1, -za), p + R * Vector3(xb, 7.1, -zb), p + R * Vector3(xb, 8.8, -zb), p + R * Vector3(xa, 8.8, -za), R * Vector3(0, 0, 1), Color.WHITE, Rect2(k / 3.0, 0, 1.0 / 3.0, 1))
 	var mi := b.commit(world, "KonFlag"); mi.visibility_range_end = 200.0
 	if Sehir.me and city: Sehir.spot(p + Vector3.UP, "bayrak", "", "meet")
 
@@ -492,27 +502,81 @@ func _view_lawn() -> void:
 	for sx: float in [-1.0, 1.0]: _bed(b, Rect2(c.x + sx * 4.4 - 2.2, VIEW.end.y - 1.9, 4.4, 1.2), tul, 14); s._bench(b, c.x + sx * 4.4, c.y + 1.7, PI)
 	b.commit(world, "BridgeLawn")
 
-# F: the green between the mall and the steps
-func _green() -> void:
-	var b := LowPoly.new(); var o := F
-	s._top(b, Rect2(o, Vector2.ZERO).grow(13.5), .06, LAWN, m_leaf, 3.0)
-	s._top(b, Rect2(o.x - 2.9, o.y - 15.4, 5.8, 30.8), .09, PAVE, s.m_pave, 2.9)
-	s._top(b, Rect2(o.x - 13.5, o.y - 1.2, 27, 2.4), .08, PAVE, s.m_pave, 2.4)
-	_disc(b, o, 6.2, .1, PAVE); _disc(b, Vector2(-70, 28), 3.6, .09, PAVE)
-	_ribbon(b, _curve(o + Vector2(-13.5, -11), o + Vector2(-9, -3.5), o + Vector2(-4, -4)), 1.7); _ribbon(b, _curve(o + Vector2(13.5, -11), o + Vector2(9, -3.5), o + Vector2(4, -4)), 1.7)
-	_ribbon(b, _curve(o + Vector2(13.5, 11), o + Vector2(9, 3.5), o + Vector2(4, 4)), 1.7); _ribbon(b, _curve(o + Vector2(-7.6, 6.2), o + Vector2(-5, 5.6), o + Vector2(-4, 4)), 1.7)
-	var tul := [Color("ff5a6a"), Color("ffd35a"), Color("ffffff"), Color("ff8ac0")]
-	for sx: float in [-1.0, 1.0]:
-		for zz in [[-13.2, 5.6], [7.4, 5.8]]: _bed(b, Rect2(o.x + sx * 3.75 - .65, o.y + zz[0], 1.3, zz[1]), tul, 16)
-		for dz: float in [-12.0, -8.6, 8.6, 12.0]: _palm(b, o.x + sx * 3.75, o.y + dz, 11.5 + _rng.randf_range(-.6, .9))
-		for dz: float in [-14.4, 14.4]: s._lamp(b, o.x + sx * 3.75, o.y + dz)
-	_cedar(b, -70.2, 10.4, 14.0); _cedar(b, -49.6, 10.2, 13.2); _oak(b, -49.6, 23.8 + 1.6, 9.0, Color("cf9a3a")); _magnolia(b, -52.2, 31.4, 6.2); _orange(b, -72.3, 22.8); _orange(b, -47.6, 31.8)
-	for a: float in [PI * .25, PI * .75, -PI * .25, -PI * .75]:         # benches round the fountain, looking at it
-		var p := o + Vector2(sin(a), cos(a)) * 5.4; s._bench(b, p.x, p.y, a + PI)
-	for p: Vector2 in [Vector2(-66.6, 17.6), Vector2(-53.4, 22.4)]: s._lamp(b, p.x, p.y)
-	b.commit(world, "CapitolGreen")
-	_label(-67.6, 13.6, PI * .25, "sedir", "SEDİR", "cedar"); _label(-54.2, 30.0, -PI * .5, "manolya", "MANOLYA", "magnolia")
-	_label(-64.9, 8.9, -PI * .75, "palmiye", "PALMİYE", "palm")
+# the gardens on both sides of the building, the same plan mirrored: a walk in from the mall's kerb, a round square, a walk out
+func _gardens() -> void:
+	var b := LowPoly.new(); var tul := [Color("ff5a6a"), Color("ffd35a"), Color("ffffff"), Color("ff8ac0")]
+	for o: Vector2 in [F, G]:
+		var sg := signf(o.y); var r := SG if sg > 0.0 else NG
+		s._top(b, r, .06, LAWN, m_leaf, 3.0)
+		s._top(b, Rect2(-75.5, o.y - 1.3, 31, 2.6), .08, PAVE, s.m_pave, 2.6); s._top(b, Rect2(o.x - 1.3, minf(o.y, sg * 35.5), 2.6, 15.5), .085, PAVE, s.m_pave, 2.6)
+		_disc(b, o, 4.6, .1, PAVE)
+		for sx: float in [-1.0, 1.0]:
+			_bed(b, Rect2(o.x + sx * 2.2 - .5, o.y + sg * 9.6 - 2.5, 1.0, 5.0), tul, 14)
+			for dz: float in [-2.3, 2.3]: _palm(b, o.x + sx * 12.2, o.y + dz, 11.0 + _rng.randf_range(-.6, .9))
+			s._lamp(b, o.x + sx * 8.0, o.y + sg * 2.0)
+		for a: float in [PI * .25, PI * .75, -PI * .25, -PI * .75]:         # benches round the middle, looking at it
+			if sg > 0.0 and absf(a) > 1.6 or sg < 0.0 and absf(a) < 1.6: continue
+			var p := o + Vector2(sin(a), cos(a)) * 5.4; s._bench(b, p.x, p.y, a + PI)
+	_disc(b, Vector2(-70, 28), 3.6, .09, PAVE)
+	_cedar(b, -49.4, 30.6, 13.2); _oak(b, -50.2, 16.6, 7.6, Color("cf9a3a")); _magnolia(b, -54.6, 27.2, 6.2); _orange(b, -65.2, 32.2); _orange(b, -71.6, 22.8 + .6)
+	_cedar(b, -49.8, -30.6, 14.0); _magnolia(b, -71.2, -31.2, 6.2); s._redwood(b, -64.6, -31.6, 13.0); _homes.append(Vector3(-64.6, .35, -31.6)); _oak(b, -50.2, -16.6, 7.6, Color("5f8f45")); _orange(b, -71.6, -23.6); _orange(b, -54.4, -27.0)
+	# the bear: California's, in bronze, on a granite block
+	var B := Vector3(G.x, 0, G.y); var br := Color("7a5230"); var f := s.m_flat
+	b.box(s.m_conc, B + Vector3(0, .5, 0), Vector3(3.4, 1.0, 1.7), Color("b9b8b6"), 0.0, true, .25, 0)
+	b.box(f, B + Vector3(.1, 1.95, 0), Vector3(1.9, .85, .85), br, 0.0, true, 0.0, 0); b.box(f, B + Vector3(-.45, 2.32, 0), Vector3(.8, .4, .74), br.lightened(.06), 0.0, false, 0.0, 0)
+	b.box(f, B + Vector3(-1.15, 2.2, 0), Vector3(.7, .62, .6), br.lightened(.04), 0.0, false, 0.0, 0); b.box(f, B + Vector3(-1.6, 2.08, 0), Vector3(.36, .3, .32), br.lightened(.14), 0.0, false, 0.0, 0)
+	for z: float in [-.24, .24]: b.box(f, B + Vector3(-1.0, 2.58, z), Vector3(.14, .2, .18), br, 0.0, false, 0.0, 0)
+	for q in [[-.62, .27], [-.5, -.27], [.8, .27], [.95, -.27]]: b.box(f, B + Vector3(q[0], 1.28, q[1]), Vector3(.34, .62, .3), br.darkened(.1), 0.0, false, 0.0, 0)
+	b.commit(world, "CapitolGardens")
+	_label(-52.2, 29.4, -PI * .25, "sedir", "SEDİR", "cedar"); _label(-57.2, 29.0, -PI * .5, "manolya", "MANOLYA", "magnolia")
+	_label(-70.6, 18.6, -PI * .5, "palmiye", "PALMİYE", "palm"); _label(-60.0, -22.6, PI, "ayi", "AYI", "bear")
+
+# C: the book garden, where the Capitol stood until 9.6: an open-air reading room. A big stone book in the middle, shelves in
+# a ring round it, tables to read at, a little tea stall, old trees in the corners
+func _books() -> void:
+	var b := LowPoly.new(); var o := C; var f := s.m_flat; var wood := Color("a8713f"); var woodd := Color("7c5230")
+	s._top(b, Rect2(o, Vector2.ZERO).grow(13.5), .06, LAWN, m_leaf, 3.0); _disc(b, o, 8.6, .09, PAVE)
+	for d: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]: _ribbon(b, PackedVector2Array([o + d * 8.2, o + d * 15.4]), 2.6, .085)
+	# the open book
+	b.box(s.m_conc, Vector3(o.x, .45, o.y), Vector3(3.6, .9, 2.4), Color("cfcabf"), 0.0, true, .25, 0)
+	for sg: float in [-1.0, 1.0]:
+		var u := Vector3(sg * .95, .3, 0); var c := Vector3(o.x, 1.12, o.y) + u * .85; var nn := Vector3(-sg * .3, .95, 0).normalized()
+		b.beam(f, Vector3(o.x, 1.0, o.y), Vector3(o.x, 1.0, o.y) + u * 1.75, 2.0, .12, Color("b5292f")) ; b.beam(f, Vector3(o.x, 1.14, o.y), Vector3(o.x, 1.14, o.y) + u * 1.65, 1.8, .16, Color("fbf6e6"))
+		for q in 6:
+			var m := c + Vector3(0, .115, -.62 + q * .25); var h := u * (.6 if q % 3 != 2 else .4)
+			b.quad(f, m - h + Vector3(0, 0, .04), m + h + Vector3(0, 0, .04), m + h - Vector3(0, 0, .04), m - h - Vector3(0, 0, .04), nn, Color("6b6560"))
+	# eight shelves of books, open to the middle
+	var books := [Color("d8503c"), Color("3c6ea8"), Color("e8a23c"), Color("4f8a5c"), Color("8a5aa0"), Color("f0e6d0"), Color("2f8f9a")]
+	for q in 8:
+		var a := PI * .125 + q * PI * .25; var d := Vector3(sin(a), 0, cos(a)); var r := Vector3(d.z, 0, -d.x); var at := Vector3(o.x, .08, o.y) + d * 7.4; var yaw := a
+		b.box(f, at + d * .2 + Vector3.UP * .95, Vector3(2.2, 1.9, .06), woodd, yaw, false, 0.0, 0)
+		for sg: float in [-1.0, 1.0]: b.box(f, at + r * sg * 1.1 + Vector3.UP * .95, Vector3(.08, 1.9, .46), wood, yaw)
+		for y: float in [.12, .72, 1.32, 1.94]: b.box(f, at + Vector3.UP * y, Vector3(2.28, .07, .5), wood, yaw, false, 0.0, 0)
+		for y: float in [.16, .76, 1.36]:
+			var x := -.98
+			while x < .95:
+				var w := _rng.randf_range(.09, .17); var h := _rng.randf_range(.32, .46)
+				if _rng.randf() > .12: b.box(f, at + r * (x + w * .5) + Vector3.UP * (y + h * .5), Vector3(w - .015, h, .3), books[_rng.randi() % books.size()], yaw)
+				x += w
+		b.box(f, at + Vector3.UP * 2.05, Vector3(2.5, .1, .8), Color("5f9a8c"), yaw, false, 0.0, 0); b.shape_box(at + Vector3.UP * 1.0, Vector3(2.3, 2.0, .5), yaw)
+	# reading tables with four stools, under the shelves' ring
+	for a: float in [0.0, PI * .5, PI, PI * 1.5]:
+		var p := o + Vector2(sin(a + PI * .25), cos(a + PI * .25)) * 4.2; var P3 := Vector3(p.x, .09, p.y)
+		b.cyl(f, P3, .1, .08, .74, 6, Color("3d4148"), false, false); b.cyl(f, P3 + Vector3.UP * .72, .62, .62, .07, 10, wood, false); b.box(f, P3 + Vector3(.12, .82, 0), Vector3(.34, .05, .24), books[int(a)], a + .4)
+		var cs := CylinderShape3D.new(); cs.radius = .55; cs.height = .8; b._shapes.append([cs, Transform3D(Basis(), P3 + Vector3.UP * .4)])
+		for q in 3: var d2 := Vector3(cos(a + q * TAU / 3.0), 0, sin(a + q * TAU / 3.0)) * 1.0; b.cyl(f, P3 + d2, .2, .22, .44, 7, Color("d8a05a"))
+	# the corners: trees, lamps, benches; the tea stall on the street side
+	_oak(b, o.x - 11.0, o.y + 11.0, 9.5, Color("5f8f45")); _oak(b, o.x + 11.0, o.y + 11.0, 9.0, Color("d8a33c")); _magnolia(b, o.x + 11.2, o.y - 10.6, 6.0); _cedar(b, o.x - 11.2, o.y - 10.8, 11.5)
+	for sg: float in [-1.0, 1.0]: s._lamp(b, o.x + sg * 2.2, o.y - 11.6); s._lamp(b, o.x + sg * 2.2, o.y + 11.6); s._bench(b, o.x + sg * 11.6, o.y + 4.4, -sg * PI * .5); s._bench(b, o.x + sg * 11.6, o.y - 4.4, -sg * PI * .5)
+	var t := Vector3(o.x + 5.6, .06, o.y - 11.2)
+	b.box(f, t + Vector3.UP * .5, Vector3(2.6, 1.0, 1.0), Color("b5292f"), 0.0, true); b.box(f, t + Vector3.UP * 1.03, Vector3(2.8, .08, 1.2), Color("f3e9d2"), 0.0, false, 0.0, 0)
+	for x: float in [-1.25, 1.25]: b.box(f, t + Vector3(x, 1.2, .5), Vector3(.08, 2.4, .08), woodd)
+	for q in 6: b.beam(f, t + Vector3(-1.25 + q * .5, 2.5, .6), t + Vector3(-1.25 + q * .5, 2.2, -.9), .5, .05, Color("b5292f") if q % 2 else Color("fbf6e6"))
+	for x: float in [-.7, -.4, -.1]: b.cyl(f, t + Vector3(x, 1.07, -.1), .07, .09, .16, 6, Color("a8321e"))
+	b.cyl(f, t + Vector3(.7, 1.07, 0), .2, .14, .5, 8, Color("d9b25a"))                                          # the samovar
+	b.commit(world, "BookGarden")
+	_stone(Vector3(o.x - 5.4, 0, o.y - 12.4), "KİTAP BAHÇESİ · BOOK GARDEN", 5.0)
+	s._sign("ÇAY", t + Vector3(0, .25, -.56), PI, 1.1, {"px": 16, "bold": true, "fg": Color("fff6e0"), "bg": Color("b5292f"), "thick": .04, "night": true})
 
 # P: the rose garden
 func _roses() -> void:
@@ -562,20 +626,6 @@ func _roses() -> void:
 	_label(o.x - 9.4, o.y - 9.0, PI * .25, "sekoya", "SEKOYA", "redwood"); _label(o.x + 8.2, o.y + 5.0, PI * .5, "akcaagac", "AKÇAAĞAÇ", "maple")
 	_label(o.x + 1.9, o.y - 9.0, PI, "gul", "GÜL BAHÇESİ", "rose garden")
 
-func _mall_build() -> void:
-	var b := LowPoly.new()
-	for t in mall_trees():
-		if t[2]: _elm(b, t[0], t[1])
-		else: _palm(b, t[0], t[1], 11.0 + _rng.randf_range(-.8, .8))
-		b.box(s.m_flat, Vector3(t[0], .07, t[1]), Vector3(1.2, .1, 1.2), Color("7a5f48"))
-	for g in [[-176.0, -167.5], [-152.0, -128.0], [-112.0, -88.0], [-72.0, -48.0]]:
-		var x0: float = g[0]; var x1: float = g[1]
-		_rbox(b, s.m_flat, Rect2(x0, -.75, x1 - x0, 1.5), .03, .11, Color("cfcabf")); _rbox(b, m_leaf, Rect2(x0 + .15, -.6, x1 - x0 - .3, 1.2), .05, .15, LAWN)
-		var x := x0 + .6
-		while x < x1 - .4:
-			b.box(s.m_flat, Vector3(x, .2, _rng.randf_range(-.42, .42)), Vector3(.2, .2, .2), [Color("ffd35a"), Color("ff6a7a"), Color("ffffff")][_rng.randi() % 3], x); x += .62
-	b.commit(world, "CapitolMall")
-
 # ---------------------------------------------------------------- squirrels: hop about under their tree, run up it when she comes
 func _squirrels() -> void:
 	var b := LowPoly.new(); var f := s.m_flat; var c := Color("a0622f"); var hold := Node3D.new(); world.add_child(hold)
@@ -585,7 +635,7 @@ func _squirrels() -> void:
 	b.beam(f, Vector3(0, .14, -.14), Vector3(0, .34, -.26), .12, .12, Color("b87840")); b.beam(f, Vector3(0, .32, -.25), Vector3(0, .48, -.16), .15, .13, Color("c88a50"))
 	var mi := b.commit(hold, "Squirrel"); var mesh := mi.mesh; hold.queue_free()
 	for n in 8:
-		var h: Vector3 = _homes[(n * 5 + 3) % _homes.size()] if n > 3 else _homes[[6, 0, 1, 2][n] % _homes.size()]
+		var h: Vector3 = _homes[(n * 5 + 3) % _homes.size()] if n > 3 else _homes[[1, 3, 2, 4][n] % _homes.size()]
 		var q := MeshInstance3D.new(); q.mesh = mesh; q.visibility_range_end = 45.0; q.scale = Vector3.ONE * 1.35; world.add_child(q)
 		var g := Vector2(h.x + 1.5, h.z + .5); q.position = Vector3(g.x, .07, g.y)
 		_sq.append({"n": q, "h": h, "p": g, "to": g, "t": _rng.randf_range(.5, 3.0), "y": 0.0, "up": false})
@@ -598,7 +648,7 @@ func _process(dt: float) -> void:
 	var t := world.get_node_or_null("Torii") as Node3D
 	if t == null: return
 	var her := Vector2(t.global_position.x, t.global_position.z)
-	if her.distance_to(Vector2(-78, 42)) > 75.0: return
+	if her.distance_to(Vector2(-76, 26)) > 92.0: return
 	for q: Dictionary in _sq:
 		var h: Vector3 = q["h"]; var tree := Vector2(h.x, h.z); var p: Vector2 = q["p"]; var n: MeshInstance3D = q["n"]
 		var near := her.distance_to(tree) < 5.0 or her.distance_to(p) < 4.0
@@ -622,7 +672,7 @@ func _hop(q: Dictionary, to: Vector2, v: float, d: float) -> void:
 	var n: MeshInstance3D = q["n"]; n.position = Vector3(p.x, .07 + absf(sin(p.distance_to(to) * 5.0)) * .14, p.y)
 	n.basis = Basis(Vector3.UP, atan2(dir.x, dir.y)).scaled(Vector3.ONE * 1.35)
 
-func _exit_tree() -> void: me = null; _mall = []
+func _exit_tree() -> void: me = null
 
 # ---------------------------------------------------------------- dev: [name, camera, target, hour]
 func _dev_shots(dir: String) -> void:

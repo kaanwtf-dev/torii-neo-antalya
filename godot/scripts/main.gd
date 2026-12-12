@@ -185,7 +185,7 @@ func _ready() -> void:
 			print("PROBE ", " ".join(out)); get_tree().quit(); return
 	if "--savecheck" in OS.get_cmdline_user_args():      # dev: load + repair + resume, write it, report, quit
 		SaveBridge.write()
-		print("SAVECHECK ", JSON.stringify({"gate": m.gate, "loaded_from": SaveBridge.loaded_from}))
+		print("SAVECHECK ", JSON.stringify({"gate": m.gate, "loaded_from": SaveBridge.loaded_from, "at": [snappedf(p.global_position.x, .1), snappedf(p.global_position.z, .1)]}))
 		get_tree().quit(); return
 	if loaded:                              # 7.2's applySave() / loadGame() messages
 		hud.toast("💾 Progress restored — level %d, %d Turkish words known 🇹🇷" % [SaveBridge.get_i("lvl", 1), (SaveBridge.data.get("words", []) as Array).size()], 7.0)

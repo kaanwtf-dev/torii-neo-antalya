@@ -29,7 +29,7 @@
 		{"id": "liv", "name": "Liverpool", "shapes": [["rect", 562, -338, 638, -262]], "at": [600, -300], "camps": [0.7, 0.8],
 			"day": {"home": {"wisp": 1}, "wander": {"wisp": 1}, "rare": {"wisp": 1}}},
 
-		{"id": "park", "name": "Capitol Park and the city park", "shapes": [["block", -60, 20], ["block", -60, 60], ["block", -100, 60], ["block", 20, -60]], "at": [-84, 44], "per": 2, "camps": [0.6, 0.8],
+		{"id": "park", "name": "Capitol Park and the city park", "shapes": [["rect", -76, -36, -44, 36], ["block", -60, 60], ["block", -100, 60], ["block", 20, -60]], "at": [-84, 44], "per": 2, "camps": [0.6, 0.8],
 			"day": {"home": {"imp": 3, "witch": 2}, "wander": {"cat": 3, "zombie": 2, "okuz": 1}, "rare": {"ghost": 2, "skeleton": 1}},
 			"night": {"home": {"ghost": 3, "skeleton": 3, "witch": 1}, "wander": {"imp": 2, "cat": 1, "zombie": 1}, "rare": {"jinn": 2, "mummy": 1}}},
 		{"id": "carsi", "name": "Grand Bazaar", "shapes": [["block", -140, 60]], "at": [-140, 40], "per": 2, "camps": [0.8, 0.9],
@@ -38,7 +38,7 @@
 		{"id": "eski", "name": "Old Sacramento", "shapes": [["rect", -201, -126, -160, -2]], "at": [-188, -82], "per": 2, "camps": [0.5, 0.75],
 			"day": {"home": {"skeleton": 3, "ghost": 2, "cat": 2}, "wander": {"imp": 3, "zombie": 1}, "rare": {"mummy": 2, "driver": 1}},
 			"night": {"home": {"ghost": 3, "skeleton": 3}, "wander": {"cat": 2, "keko": 1, "imp": 1}, "rare": {"mummy": 2, "jinn": 1}}},
-		{"id": "ofis", "name": "Capitol Mall and the offices", "shapes": [["rect", -160, -44, -42, 40]], "at": [-100, -18], "per": 2, "camps": [0.6, 0.65],
+		{"id": "ofis", "name": "Capitol Mall and the offices", "shapes": [["rect", -160, -76, -42, 40]], "at": [-100, -12.5], "per": 2, "camps": [0.6, 0.65],
 			"day": {"home": {"zombie": 1}, "wander": {"imp": 3, "thot": 2, "cat": 1}, "rare": {"mummy": 3, "driver": 2, "vergi": 2}},
 			"night": {"home": {"zombie": 5, "ghost": 1}, "wander": {"imp": 2, "cat": 2, "skeleton": 1}, "rare": {"mummy": 3, "vergi": 2}}},
 		{"id": "hava", "name": "The airport", "shapes": [["rect", -170, 156, -44.5, 212]], "at": [-96, 164], "per": 2, "camps": [0.6, 0.7],

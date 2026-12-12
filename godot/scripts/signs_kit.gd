@@ -154,7 +154,7 @@ static func right_of(t: Vector2) -> Vector2: return Vector2(-t.y, t.x)
 
 # where the post for traffic travelling `t` into the crossing `c` stands (on the kerb to its right, before the crossing)
 static func approach_pos(c: Vector2, t: Vector2, back := POLE_BACK) -> Vector2:
-	return c + right_of(t) * POLE_IN - t * back
+	return c + right_of(t) * (POLE_IN + Bulvar.wide(c, t)) - t * (back + Bulvar.back(c, t))      # 9.6: the mall is wider
 
 static func is_lit(c: Vector2) -> bool:
 	return CityMap.CAR_LINES.has(c.x) and CityMap.CAR_LINES.has(c.y)
@@ -178,13 +178,13 @@ static func walk(ns: bool, t := -1.0) -> bool:
 
 # A car on the axis `ns` at `along` (its x or z) driving `dir` (+1 / -1): metres it may still go before the stop
 # line of a crossing ahead that is not green (INF = drive on). Amber when it's too close to stop: drive on.
-static func gap_to_red(ns: bool, along: float, dir: float) -> float:
+static func gap_to_red(ns: bool, along: float, dir: float, line := INF) -> float:
 	if not _ok(): return INF                          # no lights in this game (props off)
 	var s := state(ns)
 	if s == 2: return INF
 	var best := INF
 	for c in CityMap.CAR_LINES:
-		var g: float = (float(c) - dir * STOP_AT - along) * dir
+		var g: float = (float(c) - dir * (STOP_AT + (Bulvar.back(Vector2(line, c), Vector2(0, dir)) if ns and line < INF else 0.0)) - along) * dir
 		if g >= -.3 and g < best: best = g
 	if best == INF or best > 45.0: return INF
 	if s == 1 and best < 4.0: return INF
