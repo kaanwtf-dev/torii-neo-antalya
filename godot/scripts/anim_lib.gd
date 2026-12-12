@@ -34,6 +34,7 @@ static var _rigs := {}              # rig key -> {"rest": {...}, name: Clip}
 static func ready() -> bool:
 	if not _tried:
 		_tried = true
+		if "--noclips" in OS.get_cmdline_user_args(): return false        # dev: the coded poses, to compare
 		var j = JSON.parse_string(FileAccess.get_file_as_string(PATH)) if FileAccess.file_exists(PATH) else null
 		if j is Dictionary and j.has("clips"): _raw = j; _ok = true
 		else: push_warning("AnimLib: no clips, the coded poses stay")

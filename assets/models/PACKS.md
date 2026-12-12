@@ -16,3 +16,4 @@ Re-fetch: `https://opengameart.org/sites/default/files/<file>`, unzip into `asse
 | quaternius_animals | Animal Pack Vol.2 by @Quaternius.zip | FBX/OBJ/blend (animated) | cat, dog, wolf, eagle, piranha |
 | quaternius_monsters | Animated Monster Pack by @Quaternius.zip | FBX/OBJ/blend (animated) | bat, dragon, skeleton, slime |
 | quaternius_furniture | Furniture Pack by @Quaternius.zip | FBX/OBJ/blend | 23 pieces of furniture |
+| quaternius_ual | quaternius.itch.io/universal-animation-library and -2, the free [Standard] zips (2026-12-11) | GLB | 85 motion clips, CC0; only UAL1_Standard.glb + UAL2_Standard.glb kept. Baked by `tools/anim/bake_ual.py` |

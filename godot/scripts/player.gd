@@ -864,7 +864,6 @@ func _pose(dt: float, ground: float) -> void:
 		if not air: pose.aim(pitch)                        # after cast: the lean stays on while she shoots
 	if _flinch_t > 0:
 		_flinch_t -= dt; pose.flinch(1.0 - _flinch_t / .3)
-	if _grip: _grip.basis = Basis(pose.weapon_q())
 	_model_xf(dt)
 
 # nobody around to fight: she may fidget while she stands
@@ -895,7 +894,9 @@ func _model_xf(dt: float) -> void:
 	if _sq < .999: b = b.scaled(Vector3(1.0 + (1.0 - _sq) * .5, _sq, 1.0 + (1.0 - _sq) * .5))
 	var P := Vector3(0, piv, 0)
 	model.transform = Transform3D(b, P - b * P)
-	if pose: pose.braids(dt, t, on_bike)
+	if pose:
+		pose.braids(dt, t, on_bike)
+		if _grip: _grip.basis = Basis(pose.weapon_q())
 
 # curbs, ramp lips and steps up to 45 cm: she steps up onto them instead of stopping dead (7.2 used a height
 # map and never had edges; the exported city has real ones, like the lip at the foot of Tower Bridge)

@@ -1018,7 +1018,11 @@ func _process(dt: float) -> void:
 	if cay: cay.visible = state in ["squat", "idle"]
 	_plate_update()
 
+var _adt := 0.0
 func _animate(dt: float) -> void:
+	_adt += dt                                        # 9.0: 15 poses a second, like everyone else
+	if _adt < .064: return
+	dt = _adt; _adt = 0.0
 	var hv := Vector2(velocity.x, velocity.z).length()
 	var mv := clampf(hv / maxf(1.0, sp), 0.0, 1.0)
 	gp += dt * (sp * 1.1 + 1.5) * (.3 + mv)

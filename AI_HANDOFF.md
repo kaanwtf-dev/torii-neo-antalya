@@ -6,6 +6,19 @@ Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on to
 
 ## Current state (2026-12-11)
 
+- **ALPHA 9.0 · HAREKET is on `build/next` = `main`** (published as a release). Stage 4 animations. Motion clips =
+  Quaternius Universal Animation Library 1 + 2 Standard (CC0; sources in `assets/models/packs/quaternius_ual/`, not in git,
+  see PACKS.md) baked by `tools/anim/bake_ual.py` into `godot/assets/anim/ual.json` (41 clips, 15 poses/s, 167 KB, body-part
+  turns away from a T-pose; right-handed strikes mirrored because her weapon arm is +x). `scripts/anim_lib.gd` (AnimLib)
+  fits a clip to a rig once (torii / npc_male / npc_female; monsters on those bases too) and caches it. No AnimationTree:
+  `ToriiPose` plays them: `base(name, sec, dt, fade)` = body layer with a stepped cross-fade, `clip(name, sec, upper)` = on
+  top with `w`; all old helpers (arm, head, body...) still layer over it. update() -> `_move` (jog / sprint matched to ground
+  speed, strafe twist, backwards, jump / fall / land, idle fidgets via `fidget_ok`), combo / heavy / block / flinch / cast /
+  roll / dance have clip versions; kicks, ledge, bike IK, tumble stay coded. Weapon grip = `weapon_q()` on player `_grip`.
+  Rigs got 3 bones (`pel`, `ft_m`, `ft_p`; `tools/anim/rig_extra.py`, run it again after re-exporting a glb, else the
+  coded poses come back). NPCs (`Npc._steps/_clip_idle/_sit`) are `lazy`. Enemy `_clip_pose` + `ATK_CLIP`; all monsters
+  step at 15/s. Bandit: trot, gallop, sit, sniff. Dev: `--animshots=DIR` (film strips in game), `--noclips` (coded poses),
+  `tools/anim/strip.gd` (strips without the game). FPS at the spawn: 184-194 with clips, 150-168 without.
 - **ALPHA 8.12 · SANAT is on `build/next` = `main`** (published as a release). Mood + art. Grit: `kinds/46_grit.gd`
   (grit_ground corners/kerbs, grit_wall torn posters + readable Sehir tags + stickers, grit_pole; `weight()` = 1.5 Old
   Soul, 1 downtown, .4 Midtown). sky.gd: `dusk` 0..1 (17:18-20:18) = dome bands on the sun's side, warm sun, violet
@@ -198,6 +211,8 @@ Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on to
 - Never put Torii's real photo (`assets/screenshots/torii face.jpg`) in git — it's ignored on purpose.
 
 ## Log
+- 2026-12-11 Claude (builder): **9.0 HAREKET shipped**: motion clips for Torii, NPCs, people-shaped monsters; Bandit's
+  trot / sit. Boot close/reload clean, --animshots strips and --bike --close checked, headless --brawl clean.
 - 2026-12-11 Claude (builder): **8.12 SANAT shipped**: grit, warm dusk, painted sky, FILM. Boot close/reload clean,
   noon / dusk / night shots checked, FPS compared with 8.11 in the same spots.
 - 2026-12-11 Claude (builder): **8.11 HOCA shipped**: the goblin teacher (hoca.gd). Boot close/reload clean,
@@ -430,7 +445,7 @@ Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on to
   `npc_male.glb` (1,380 tris), `npc_female.glb` (1,632 tris), `male_base/0-5.png`, `female_base/0-5.png`.
   Previews: `tools/npc_model/compare_npc_bases.png`, `compare_npc_outfits.png`. Not in Godot yet (next step:
   spawn 7.2's peds + named NPCs on these bases; remove the baked tavla "statues" from the city).
-- 2026-10-27 Claude: committed everything to `main` as 6f60d95 (not pushed). Kaan's decision: ONE version
+- 2026-10-27 Claude: committed everything to `main` as 6f60d95 (pushed since). Kaan's decision: ONE version
   from now on = Godot; no HTML work; web export last and maybe never (desktop build may ship — then her
   browser save needs an import step).
 - 2026-10-27 Claude: **mission 1 + her save in Godot.** `scripts/save_bridge.gd` (`SaveBridge`): reads `torii_save`

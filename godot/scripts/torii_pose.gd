@@ -94,6 +94,7 @@ var _fid := -1
 var _fid_t := 0.0
 var _air := 0.0
 var _land := 9.0
+var _hard := .5                    # how deep the knees give when she lands
 var _gait := "jog"
 
 static func grip() -> Quaternion: return Quaternion(Vector3.DOWN, Vector3(.42, 0, .9).normalized())
@@ -165,7 +166,7 @@ func _move(dt: float, t: float, moving: bool, spd: float, air: bool, vy: float) 
 		if vy > .5: base("jump", lerpf(.72, .3, clampf(vy / 7.4, 0.0, 1.0)), dt, .07)
 		else: base("fall", t, dt, .16)
 		return
-	if _air > .25 and not moving: _land = 0.0
+	if _air > .25 and not moving: _land = 0.0; _hard = .95 if _air > 1.05 else .5
 	_air = 0.0
 	if moving:
 		_land = 9.0; _still = 0.0; _fid = -1
@@ -185,7 +186,8 @@ func _move(dt: float, t: float, moving: bool, spd: float, air: bool, vy: float) 
 	_tw = 0.0
 	if _land < .5:
 		_land += dt
-		base("land", .2 + _land * 1.9, dt, .05)
+		base("idle", t, dt, .05)
+		w = _hard * (1.0 - smoothstep(.2, .5, _land)); clip("land", .25 + _land * 1.6); w = 1.0
 		return
 	_still += dt
 	base("idle", t, dt, .2)
@@ -238,7 +240,7 @@ func get_dt() -> float: return sk.get_process_delta_time() if sk.is_inside_tree(
 
 # undo what only the clips touch (the bike pose sets the old bones itself)
 func _plain() -> void:
-	_cur = ""; hand_q = Quaternion.IDENTITY
+	_cur = ""; hand_w = 0.0
 	if _rig == "": return
 	for n in ["pel", "ft_m", "ft_p"]: sk.set_bone_pose_rotation(b[n], Quaternion.IDENTITY)
 	for s in [-1, 1]: sk.set_bone_pose_position(b["leg_" + _side(s)], _lrest[s])
