@@ -155,6 +155,7 @@ func render() -> void:
 		"cards": _cards()
 		"nazar": _nazar()
 		"quests": _quests()
+		"words": _words_tab()
 		_: _stats()
 	scroll.scroll_vertical = 0
 	# 🔠 TEXT SIZE (UiScale): everything scales; the tabs grow less so they stay on one line, the list gets shorter
@@ -331,6 +332,24 @@ func _quests() -> void:
 	var q = SaveBridge.data.get("q")
 	if q is Dictionary and not q.is_empty() and not qs:
 		_rich(body, "\n[color=#9a94a8]Side quests started: %d — talk to people with a gold [b]![/b] over their heads.[/color]" % q.size(), 13, 840)
+
+# 8.5 📚 SÖZLÜK: every word she has met, weakest first, with its review stars (Review's Leitner boxes); click = hear it
+func _words_tab() -> void:
+	var rows := Review.book_rows()
+	var m := rows.filter(func(r): return r[3] >= 5).size()
+	_rich(body, "[b]📚 SÖZLÜK · your word book[/b] — [color=#ffd66b]%d[/color] words met · [color=#ffd66b]%d[/color] with ★★★★★ · next 🧠 INT at %d\n[color=#9a94a8]Weakest first. Click a word to hear it. Words come back as quick questions; every right answer adds a star.[/color]" % [
+		rows.size(), m, (m / 10 + 1) * 10], 14, 840)
+	var tip := _card(body, GOLD, 840)
+	_rich(tip, Review.unit_tip(), 14, 810)
+	if rows.is_empty():
+		_rich(body, "[color=#9a94a8]No words yet — read signs (📖 E · OKU), do lessons and talk to people.[/color]", 14, 840); return
+	var g := _grid(3)
+	for r in rows:
+		var col: Color = PINK if r[3] <= 1 else (CYAN if r[3] <= 3 else GOLD)
+		var tr: String = r[0]
+		var b := _btn("%s %s · %s\n%s" % [r[2], tr, r[1], Review.stars(r[3])], func(): Tts.say(tr), col, 13)
+		b.custom_minimum_size = Vector2(272, 0); b.clip_text = true; b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		g.add_child(b)
 
 func _stats() -> void:
 	var p = player

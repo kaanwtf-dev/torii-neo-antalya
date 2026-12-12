@@ -38,6 +38,7 @@ var pool: Array = []
 var pages: Array = []
 var qskip: Button
 var hbtn: Button
+var again: Button              # 8.5: 🔊 AGAIN on a listening question (Review)
 var _hinted := false
 const HINT_COST := 15         # lira per hint (food is 25-80₺, the coin toss stakes 40₺)
 var _run := 0                 # bumps every quiz, so a stale feedback timer can't touch the next one
@@ -71,6 +72,11 @@ func _ready() -> void:
 	hbtn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	hbtn.add_theme_font_size_override("font_size", 14); hbtn.add_theme_color_override("font_color", Color("ffd66b"))
 	hbtn.pressed.connect(use_hint); v.add_child(hbtn)
+	again = Button.new(); again.focus_mode = Control.FOCUS_NONE; again.visible = false; again.text = "🔊 TEKRAR · AGAIN"
+	again.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	again.add_theme_font_size_override("font_size", 15); again.add_theme_color_override("font_color", Color("7bf7ff"))
+	again.pressed.connect(func(): if cur.has("say"): Tts.say(str(cur["say"])))
+	v.add_child(again); v.move_child(again, hbtn.get_index())
 	feed = RichTextLabel.new(); feed.bbcode_enabled = true; feed.fit_content = true; feed.custom_minimum_size = Vector2(700, 0)
 	feed.add_theme_font_size_override("normal_font_size", 17); feed.add_theme_font_size_override("bold_font_size", 17); v.add_child(feed)
 	cont = _lab(v, 13, Color("7bf7ff")); cont.text = "[E] continue"; cont.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -154,6 +160,7 @@ func _reset() -> void:
 	for c in prog.get_children(): c.queue_free()
 	opts.visible = false; fill.visible = false; order_box.visible = false; cont.visible = false
 	feed.text = ""; hint.text = ""; hbtn.visible = false
+	if again: again.visible = false
 
 func _dots() -> void:
 	for c in prog.get_children(): c.queue_free()
@@ -197,6 +204,7 @@ func _next() -> void:
 	_hinted = false; hbtn.visible = true; hbtn.disabled = false
 	hbtn.text = "💡 İPUCU · HINT — %d₺  (you have %d₺)   [H]" % [HINT_COST, SaveBridge.get_i("lira")]
 	if cur.has("say"): Tts.say(cur["say"])
+	again.visible = cur.get("listen", false) == true
 
 func _draw_order() -> void:
 	for c in slot.get_children(): c.queue_free()
@@ -243,7 +251,7 @@ func _finish(ok: bool, correct: String) -> void:
 		if randf() < .35: Bus.emit_ev("sfx", {"name": "chuckle"})
 	else:
 		Bus.emit_ev("sfx", {"name": "no"})
-		if Fx.me: Fx.me.flash("hurt")
+		if Fx.me and not cur.get("review", false): Fx.me.flash("hurt")
 		feed.text = "[color=#ff4d6d]Wrong ❌[/color] Answer: [b]%s[/b]" % correct
 		if cur.get("expl", "") != "": feed.text += "\n[color=#8ff2ff]%s[/color]" % cur["expl"]
 	answered.emit(ok, cur)
@@ -269,7 +277,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		elif opts.visible and e.keycode >= KEY_1 and e.keycode <= KEY_4:
 			var i: int = e.keycode - KEY_1
-			if i < opts.get_child_count(): _pick(i)
+			if i < opts.get_child_count() and i < (cur.get("opts", []) as Array).size(): _pick(i)
 			get_viewport().set_input_as_handled()
 
 # 💡 İPUCU: one paid hint per question. Multiple choice: all but one wrong answer fade out (with only two

@@ -6,6 +6,13 @@ Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on to
 
 ## Current state (2026-12-10)
 
+- **8.5 turkish (build/8.5):** `godot/scripts/review.gd` (class Review, child of main after Sehir): Leitner boxes in
+  save `srs` {tr: [box, due]} (+ `srsi`, `rvset` 0/1/2 default 1, `wotd`; all defaulted), a one-question review at calm
+  moments (meaning / saying / 🔊 listening with quiz_ui's AGAIN button), E small talk with ordinary passers-by
+  (last in main._interact), word of the day on the title, unit tips, 📚 SÖZLÜK bag tab (items.json INVTABS "words"),
+  soft gold labels on signs she can read (sehir.gd `_show_known`), PAUSE → 🔁 WORD REVIEW. Any vocab answer moves
+  the box (`q.srs` in lessons._on_answer); a review never costs HP. Plan + rules: godot/TURKCE.md "Teaching
+  methods". Dev: `--totitle --reviewtest=DIR`. No new key.
 - **8.5 encounters (build/8.5):** `godot/scripts/encounters.gd` (class Encounters, child of main, E via main._interact,
   prompt via Menus.PROMPTERS). A director picks ONE event near her every so often (hours, area: Midtown/downtown more,
   per-event cooldowns, a gap after each; not in fights/dialogs/cutscenes or boss/zone/deliver/choice mission steps; no

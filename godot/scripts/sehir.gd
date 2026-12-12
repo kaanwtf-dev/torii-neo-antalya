@@ -338,17 +338,24 @@ func _process(dt: float) -> void:
 	var tp := torii.global_position
 	var c0 := Vector2i(floori(tp.x / CELL), floori(tp.z / CELL))
 	var best := {}; var bd := READ_R
+	var known := {}; var kd := READ_R          # 8.5: the nearest sign whose word she knows (shown softly, no E)
 	var gone := []                  # spots whose node was freed (a kit cell unloaded): dropped, so they don't pile up
 	for cx in range(c0.x - 1, c0.x + 2):
 		for cz in range(c0.y - 1, c0.y + 2):
 			for s in _spots.get(Vector2i(cx, cz), []):
-				if _done.has(s["k"]): continue
+				var is_sign: bool = s["how"] != "meet"
+				if _done.has(s["k"]) and not is_sign: continue
 				var p = _spot_pos(s)
 				if p == null: gone.append([Vector2i(cx, cz), s]); continue
 				var d := Vector2(p.x - tp.x, p.z - tp.z).length()
 				if d > MEET_R: continue
 				var e := w(str(s["id"]))
-				if e.is_empty() or _words().has(str(e["tr"])): _done[s["k"]] = true; continue
+				if e.is_empty(): _done[s["k"]] = true; continue
+				if _words().has(str(e["tr"])):
+					_done[s["k"]] = true
+					if is_sign and d < kd: known = s; kd = d
+					continue
+				if _done.has(s["k"]): continue
 				if s["how"] == "meet":
 					if _teach(str(s["id"]), p, false, str(s["text"])): _done[s["k"]] = true
 				elif d < bd: best = s; bd = d
@@ -356,6 +363,7 @@ func _process(dt: float) -> void:
 		(_spots[g[0]] as Array).erase(g[1]); _keys.erase(g[1]["k"])
 	_cur = best
 	var show: bool = not _cur.is_empty() and torii.get("on_bike") != true and not _e_taken() and _calm() and not _fight()
+	_show_known(known if not show and torii.get("on_bike") != true and _calm() else {})
 	if not show:
 		if _prompt: _prompt.visible = false
 		return
@@ -365,6 +373,21 @@ func _process(dt: float) -> void:
 	var q: Vector3 = _spot_pos(_cur)
 	_prompt.global_position = Vector3(q.x, maxf(q.y + .7, tp.y + 2.3), q.z)
 	_prompt.visible = true
+
+# 8.5 context labels: standing at a sign she can already read, its word floats softly over it ("fırın · bakery")
+var _known_lbl: Label3D
+func _show_known(s: Dictionary) -> void:
+	if s.is_empty():
+		if _known_lbl: _known_lbl.visible = false
+		return
+	var e := w(str(s["id"]))
+	if _known_lbl == null:
+		_known_lbl = Shops.sign3d("", Color("ffd66b"), 30); _known_lbl.no_depth_test = true; _known_lbl.modulate.a = .85
+		torii.get_parent().add_child(_known_lbl)
+	_known_lbl.text = "%s · %s" % [e["tr"], e["en"]]
+	var q: Vector3 = _spot_pos(s)
+	_known_lbl.global_position = Vector3(q.x, maxf(q.y + .6, torii.global_position.y + 2.1), q.z)
+	_known_lbl.visible = true
 
 # E would do something else here: main._unhandled_input mounts the parked bike within 2.6 m (the same test), and a
 # kit prop with its own E prompt wins in main._interact. Then no 📖 prompt, so two E prompts never compete.

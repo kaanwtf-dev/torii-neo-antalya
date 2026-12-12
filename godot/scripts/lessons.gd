@@ -191,10 +191,11 @@ func _on_answer(ok: bool, q: Dictionary) -> void:
 	var key: String = str(entry.get("text", "")) + "|" + " ".join(q.get("words", []))
 	var plain := Rich.plain(key)
 	var missed: Array = SaveBridge.data["missed"] if SaveBridge.data.get("missed") is Array else []
+	if q.get("srs") is String: Review.mark(q["srs"], ok)        # 8.5: the word's Leitner box
 	if ok:
 		xp(15)
 		missed = missed.filter(func(m): return not (m is Dictionary and Rich.plain(str(m.get("k", ""))) == plain))
-	else:
+	elif not q.get("review", false):                           # a review never hurts
 		torii.hp = max(5, torii.hp - 6); torii.hp_changed.emit(torii.hp, torii.max_hp)
 		if not missed.any(func(m): return m is Dictionary and Rich.plain(str(m.get("k", ""))) == plain):
 			missed.append({"k": key, "q": entry})
@@ -212,6 +213,7 @@ func teach(tr: String, card := {}) -> void:
 			if x["tr"] == tr: w = x; break
 	if w == null: return
 	words.append(tr); SaveBridge.data["words"] = words
+	Review.met(tr)
 	hud.toast("%s  %s = %s 🇹🇷" % [w["e"], String(w["en"]).to_upper(), w["tr"]], 7.5)
 	Tts.say(w["tr"]); xp(3)
 	new_words += 1
@@ -227,9 +229,11 @@ func _vocab_q(pool: Array) -> Dictionary:
 		if not dis.has(c): dis.append(c)
 	var en := randf() < .5
 	var o := [target] + dis
-	return {"kind": "mc", "vis": target["e"], "say": target["tr"], "a": 0,
+	var q := {"kind": "mc", "vis": target["e"], "a": 0, "srs": str(target["tr"]),
 		"text": ("How do you say \"[b]%s[/b]\" in Turkish?" % target["en"]) if en else ("What does \"[b]%s[/b]\" mean?" % target["tr"]),
 		"opts": o.map(func(x): return x["tr"] if en else x["en"])}
+	if not en: q["say"] = target["tr"]          # 8.5: "how do you say X?" no longer reads the answer out
+	return q
 
 func _vocab_quiz() -> void:
 	var learned: Array = data["WORDS"].filter(func(w): return _words().has(w["tr"]))

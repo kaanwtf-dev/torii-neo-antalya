@@ -159,6 +159,10 @@ func title() -> void:
 		c.custom_minimum_size = Vector2(230, 0)
 	var n := _btn(row, "NEW GAME ▶", _ask_new.bind(has_save), CYAN, 22, has_save)
 	n.custom_minimum_size = Vector2(230, 0)
+	var wl := Review.wotd_line()                   # 8.5: ☀️ word of the day (spoken once a day)
+	if wl != "":
+		var wp := _panel(GOLD); v.add_child(wp); _rich(wp, wl, 16, Color("e8e4f8"), 720)
+		get_tree().create_timer(1.2).timeout.connect(Review.wotd_save_say)
 	_rich(v, "[center]Kaan is waiting for you ❤ · Bandit is ready 🐶[/center]", 15, GOLD, 700)
 	_rich(v, "[center][color=#8a7fb0]%s[/color][/center]" % GAME_VER, 12, Color.WHITE, 700)
 
@@ -209,7 +213,7 @@ func _wipe() -> void:
 		return
 	f.store_string(raw); f.close()
 	var keep := {}
-	for k in ["musVol", "sfxVol", "voiceOn", "musicOn", "shades", "gGfx", "gGlow", "gGrade", "gPatch", "gFs"]:
+	for k in ["musVol", "sfxVol", "voiceOn", "musicOn", "shades", "gGfx", "gGlow", "gGrade", "gPatch", "gFs", "rvset"]:
 		if SaveBridge.data.has(k): keep[k] = SaveBridge.data[k]
 	for k in ["gView", "gManual"]:         # Quality's VIEW + "she picked it herself"
 		if SaveBridge.data.has(k): keep[k] = SaveBridge.data[k]
@@ -285,7 +289,9 @@ func open_pause() -> void:
 		_opt_text(), CYAN, 15)
 	_opt_btns["shades"] = _btn(r2, "", func(): set_shades(not _shades_on()); _opt_text(), CYAN, 15)
 	_opt_btns["fs"] = _btn(r2, "", func(): toggle_fullscreen(); _opt_text(), CYAN, 15)
-	_opt_btns["text"] = _btn(_row(v), "", _cycle_fs, CYAN, 15)
+	var r5 := _row(v)
+	_opt_btns["text"] = _btn(r5, "", _cycle_fs, CYAN, 15)
+	_opt_btns["review"] = _btn(r5, "", func(): Review.cycle_level(); _opt_text(), CYAN, 15)     # 8.5
 	UiScale.apply(_fs_prev)
 	var r3 := _row(v)
 	_btn(r3, "📘 REHBER · GUIDE", func(): open_guide(true), GOLD, 15)
@@ -329,6 +335,7 @@ func _opt_text() -> void:
 	_opt_btns["voice"].text = "🔊 MONSTER VOICES: %s" % ("ON" if Audio.me == null or Audio.me.voice_on else "OFF")
 	_opt_btns["shades"].text = "🕶 SHADES: %s" % ("ON" if _shades_on() else "OFF")
 	_opt_btns["fs"].text = "⛶ FULLSCREEN [X]"
+	if _opt_btns.has("review"): _opt_btns["review"].text = Review.level_label()
 	if _opt_btns.has("text"): _opt_btns["text"].text = "🔠 YAZI BOYUTU · TEXT SIZE: %s" % UiScale.label()
 
 func _flag(k: String) -> bool: return SaveBridge.data.get(k, false) == true
@@ -498,6 +505,7 @@ func _guide_list() -> Array:
 		"Out in the city: the three [b]trickster gods[/b] bet 40₺ on a coin toss, [b]fountains[/b] heal you, [b]simit carts[/b] sell simit, and the [b]DJ decks[/b] at Club Holo are yours."],
 		"x": ["Missions done: [b]%d / 20[/b]%s" % [mini(20, SaveBridge.get_i("next")), " · 🌴 FREE PLAY" if SaveBridge.data.get("done") == true else ""]]})
 	out.append(Sehir.guide())             # 📖 reading the city (8.3)
+	out.append(Review.guide())            # 🔁 remembering words (8.5)
 	out.append({"id": "saves", "ic": "💾", "n": "Saving", "t": "KAYIT · SAVING", "l": [
 		"The game saves by itself, all the time. [b]💾 SAVE & LOAD[/b] on this pause menu gives you a file to keep somewhere safe.",
 		"Same save as the browser game: bring it over with that file, and take it back the same way.",
