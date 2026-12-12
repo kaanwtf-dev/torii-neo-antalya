@@ -1,5 +1,7 @@
 # Paint Torii with the sheet itself: project its front / back / side views onto the mesh (blended by
 # which way each surface faces) and bake that into one PS1 texture on her UVs.
+# 8.5: the head side close-up is 3/4-ish, so its eye + mouth land on the sides of her head. The shipped texture had those
+# side-facing cheek texels (front half of the head) filled with flat skin afterwards; redo that after any re-bake.
 import bpy, math
 K = 2.2/455
 SHEET_W, SHEET_H = 1448, 1086

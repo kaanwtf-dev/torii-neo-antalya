@@ -138,7 +138,10 @@ func _ready() -> void:
 				if sysn: (sysn as Node).process_mode = Node.PROCESS_MODE_DISABLED
 			for n in get_tree().root.find_children("*", "Label3D", true, false): (n as Label3D).visible = false
 			var ic := Camera3D.new(); ic.fov = 27; p.add_child(ic)
-			ic.position = Vector3(0, 1.98, -1.95); ic.look_at(p.to_global(Vector3(0, 1.86, 0))); ic.make_current()
+			ic.position = Vector3(0, 1.98, -1.95)
+			if "--iconside=1" in OS.get_cmdline_user_args(): ic.position = Vector3(1.95, 1.98, 0)    # dev: her face from either side
+			elif "--iconside=-1" in OS.get_cmdline_user_args(): ic.position = Vector3(-1.95, 1.98, 0)
+			ic.look_at(p.to_global(Vector3(0, 1.86, 0))); ic.make_current()
 			for _i in 6: await get_tree().process_frame
 			await RenderingServer.frame_post_draw
 			var img := p.get_viewport().get_texture().get_image()
