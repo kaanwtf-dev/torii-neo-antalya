@@ -245,6 +245,20 @@ func setup(w: Node3D, p: Node3D, h: Hud) -> void:
 	D = JSON.parse_string(FileAccess.get_file_as_string("res://assets/side/tavla.json"))
 	ui = TavlaUI.new(); ui.name = "TavlaUI"; add_child(ui); ui.setup(self)
 	for N in D["TVNPC"]: tables.append(_table(N))
+	for a in OS.get_cmdline_user_args():   # dev: --tvshot=PATH[,id[,kind]] = a match vs id with a taunt card up, saved as PATH
+		if a.begins_with("--tvshot="): _tvshot(a.substr(9).split(","))
+
+func _tvshot(v: PackedStringArray) -> void:
+	await get_tree().create_timer(4.0).timeout
+	var id := v[1] if v.size() > 1 else "kaan"
+	var les := Lessons.me; Lessons.me = null          # no pre-game quiz in the shot
+	for N in D["TVNPC"]:
+		if N["id"] == id: ui.begin(N, 3, 0)
+	await get_tree().create_timer(1.5).timeout
+	Lessons.me = les
+	ui.taunt = {}; ui.say_taunt(v[2] if v.size() > 2 else "theyHit")
+	await get_tree().create_timer(.8).timeout
+	get_viewport().get_texture().get_image().save_png(v[0]); print("TVSHOT ", v[0])
 
 static var _board_tex: ImageTexture
 static func board_tex() -> ImageTexture:
