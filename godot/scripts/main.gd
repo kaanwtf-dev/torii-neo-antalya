@@ -123,6 +123,7 @@ func _ready() -> void:
 	var sac := Sacramento.new(); sac.name = "Sacramento"; add_child(sac); sac.setup(world, hud)      # 9.1: Ziggurat, CalSTRS, Kaan's office
 	var kon := Kongre.new(); kon.name = "Kongre"; add_child(kon); kon.setup(world, sac)              # 9.2: the Capitol, its park, Capitol Mall
 	var old := EskiSehir.new(); old.name = "EskiSehir"; add_child(old); old.setup(world, sac, hud)   # 9.3: Old Sacramento, the riverboat
+	var car := Carsi.new(); car.name = "Carsi"; add_child(car); car.setup(world, p, hud)               # 9.7: K Caddesi, the arena, the cathedral, the market, the tram
 	var tar := Tarih.new(); tar.name = "Tarih"; add_child(tar); tar.setup(world, p, hud)              # 9.4: the history plaques
 	var inter := Interactables.new(); inter.name = "Interactables"; add_child(inter); inter.setup(world, p, hud)
 	# first-time cards for the new moves (combo, roll, block, lock-on, skills, wheel, bag)
@@ -260,13 +261,13 @@ func _dev_quittest(mode: String) -> void:
 # dev runs (autoplay, lesson test, screenshots) never stop at the BRING YOUR SAVE screen
 func _dev() -> bool:
 	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--autoplay=") or a == "--lessontest" or a.begins_with("--shot=") or a == "--fps" or a == "--savecheck" or a == "--godkey" or a == "--fxtest" or a.begins_with("--probe=") or a.begins_with("--brawl=") or a.begins_with("--iconshot=") or a.begins_with("--aerial=") or a.begins_with("--cf") or a.begins_with("--sehir") or a.begins_with("--tarih") or a.begins_with("--encshot=") or a == "--enctest" or a == "--bonktest" or a.begins_with("--kekoshots=") or a == "--goblintest" or a == "--roadcheck" or a.begins_with("--streetwalk") or a == "--regioncheck" or a.begins_with("--faceshots=") or a.begins_with("--gobshots=") or a.begins_with("--animshots="): return true
+		if a.begins_with("--autoplay=") or a == "--lessontest" or a.begins_with("--shot=") or a == "--fps" or a == "--savecheck" or a == "--godkey" or a == "--fxtest" or a.begins_with("--probe=") or a.begins_with("--brawl=") or a.begins_with("--iconshot=") or a.begins_with("--aerial=") or a.begins_with("--cf") or a.begins_with("--sehir") or a.begins_with("--tarih") or a.begins_with("--encshot=") or a == "--enctest" or a == "--bonktest" or a.begins_with("--kekoshots=") or a == "--goblintest" or a == "--roadcheck" or a == "--tramcheck" or a.begins_with("--streetwalk") or a == "--regioncheck" or a.begins_with("--faceshots=") or a.begins_with("--gobshots=") or a.begins_with("--animshots="): return true
 	return false
 
 # dev checks that need a calm city: no roaming monsters walking into the shot / test
 func _quiet_dev() -> bool:
 	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--shot=") or a in ["--nospawn", "--lessontest", "--fxtest", "--godkey", "--savecheck", "--fps"] or a.begins_with("--probe=") or a.begins_with("--iconshot=") or a.begins_with("--aerial=") or a.begins_with("--cf") or a.begins_with("--sehir") or a.begins_with("--tarih") or a.begins_with("--encshot=") or a == "--enctest" or a == "--bonktest" or a.begins_with("--kekoshots=") or a == "--goblintest" or a == "--roadcheck" or a.begins_with("--streetwalk") or a.begins_with("--faceshots=") or a.begins_with("--gobshots=") or a.begins_with("--animshots="): return true
+		if a.begins_with("--shot=") or a in ["--nospawn", "--lessontest", "--fxtest", "--godkey", "--savecheck", "--fps"] or a.begins_with("--probe=") or a.begins_with("--iconshot=") or a.begins_with("--aerial=") or a.begins_with("--cf") or a.begins_with("--sehir") or a.begins_with("--tarih") or a.begins_with("--encshot=") or a == "--enctest" or a == "--bonktest" or a.begins_with("--kekoshots=") or a == "--goblintest" or a == "--roadcheck" or a == "--tramcheck" or a.begins_with("--streetwalk") or a.begins_with("--faceshots=") or a.begins_with("--gobshots=") or a.begins_with("--animshots="): return true
 	return false
 
 # 7.2's interact(): ONE E, first taker wins, in 7.2's order. The bike (player.gd) comes first, and the
@@ -289,6 +290,7 @@ func _interact(p: Node3D) -> bool:
 	if Shops.me and Shops.me.try_interact(p): return true               # Five Sips / Kuyumcu Zeynep
 	if Tutors.me and Tutors.me.try_soul(p): return true                 # Old Soul
 	if Tavla.me and Tavla.me.try_interact(p): return true               # the tavla tables
+	if Carsi.me and Carsi.me.try_interact(p): return true               # 9.7: the tram, the ticket machine
 	if Sacramento.me and Sacramento.me.try_interact(p): return true     # 9.1: Kaan's office door at the Ziggurat
 	if Tarih.me and Tarih.me.try_interact(p): return true               # 9.4: a history plaque
 	if Interactables.me and Interactables.me.try_josh(p): return true   # Josh in Stockton

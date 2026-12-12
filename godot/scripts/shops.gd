@@ -297,7 +297,7 @@ func drop_item(kind: String, at: Vector3, cb: Callable, at_y := false) -> Node3D
 		var sz: Vector3 = {"cocktail": Vector3(.22, .4, .22), "bone": Vector3(.6, .12, .14), "sayfa": Vector3(.36, .46, .02)}.get(kind, Vector3(.3, .3, .3))
 		var mi := Npc._box(n, sz, Vector3.ZERO, col)
 		var mat: StandardMaterial3D = mi.material_override; mat.emission_enabled = true; mat.emission = col; mat.emission_energy_multiplier = .4
-	var s := sign3d({"cocktail": "🍹", "bone": "🦴", "sayfa": "📄", "shell": "🐚", "ampul": "💡", "simit": "🥯"}.get(kind, "✨"), Color.WHITE, 48)
+	var s := sign3d({"cocktail": "🍹", "bone": "🦴", "sayfa": "📄", "shell": "🐚", "ampul": "💡", "simit": "🥯", "domates": "🧺"}.get(kind, "✨"), Color.WHITE, 48)
 	s.position.y = .9; n.add_child(s)
 	n.position = Vector3(at.x, (at.y if at_y else ground_y(at.x, at.z)) + .7, at.z)
 	items.append({"node": n, "kind": kind, "cb": cb})

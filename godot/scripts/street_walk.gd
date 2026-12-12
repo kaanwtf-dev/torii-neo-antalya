@@ -20,6 +20,7 @@ static func calm(m: Node) -> void:             # --nospawn does the same in a no
 	if Encounters.me: Encounters.me.process_mode = Node.PROCESS_MODE_DISABLED
 	for n in m.get_tree().root.find_children("*", "LootGoblin", true, false): n.process_mode = Node.PROCESS_MODE_DISABLED
 	for e in m.get_tree().get_nodes_in_group("enemies"): e.queue_free()
+	if Carsi.me and Carsi.me.tram: Carsi.me.process_mode = Node.PROCESS_MODE_DISABLED; Carsi.me.tram.position = Vector3(-164, -40, -200)      # (put away: it moves)
 	if WorldLife.me:
 		for c in WorldLife.me.cars:
 			if c is Dictionary and c.get("g") is Node3D: c["g"].visible = false
@@ -51,7 +52,7 @@ static func routes() -> Array:
 	for x: float in X:
 		var zs := [CityMap.grid_z0(x) + 1.0] + Z + [CityMap.GRID_Z1 - 1.0]
 		for i in zs.size() - 1: for s: float in [0.0, -1.0, 1.0]:
-			var side := s * (3.2 if CityMap.CAR_LINES.has(x) and zs[i] > -170.0 else 1.4)
+			var side := s * (3.2 if CityMap.CAR_LINES.has(x) and zs[i] > -200.0 else 1.4)
 			if zs[i + 1] - zs[i] > 3.0: o.append(["x%d" % x, "road", [Vector2(x + side, zs[i]), Vector2(x + side, zs[i + 1])]])
 	for z: float in Z:
 		var xs := [CityMap.GRID_X0 + 1.0] + X + [CityMap.GRID_X1 - 1.0]
@@ -60,9 +61,11 @@ static func routes() -> Array:
 			if z == 0.0 and xs[i] < -40.0: side = 6.6 * s if s != 0.0 else 8.6      # the mall: its two roadways
 			if z == 0.0 and (xs[i] < -190.0 or xs[i] == -80.0): continue                 # the bridge / the Capitol: below
 			o.append(["z%d" % z, "road", [Vector2(xs[i], z + side), Vector2(xs[i + 1], z + side)]])
+	for z: float in [-197.6, -202.5]: for i in X.size() + 1: var a: float = (CityMap.GRID_X0 + 1.0 if i == 0 else X[i - 1]); var e: float = (CityMap.GRID_X1 - 1.0 if i == X.size() else X[i]); o.append(["k caddesi", "pave", [Vector2(a, z), Vector2(e, z)]])
+	o.append(["rails", "road", [Vector2(-190, -200), Vector2(97, -200)]])
 	for b in CityMap.blocks:
 		var r: Rect2 = (b["rect"] as Rect2).grow(-1.05)
-		if r.size.x < 5.0 or b["id"] in [3, 64]: continue            # Old Sacramento (its own route) and the Ziggurat stand there
+		if r.size.x < 5.0 or b["west"] and r.has_point(Vector2(-256, -60)) or r.has_point(Vector2(-180, -60)): continue            # Old Sacramento (its own route) and the Ziggurat stand there
 		o.append(["block %d" % b["id"], "pave", [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y), r.position]])
 	for s: float in [0.0, -3.2, 3.2]: o.append(["bridge", "path", [Vector2(-174, s), Vector2(-254, s)]])
 	o.append(["old sac", "path", [Vector2(-188.5, -42), Vector2(-188.5, -78), Vector2(-199, -62.8), Vector2(-199, -100), Vector2(-199, -13), Vector2(-189, -10)]])
@@ -207,8 +210,8 @@ const ALLOW := [["canopy_tree", "canopy_tree"], ["brick_", "brick_"], ["vic_", "
 	["[📜]", "Old"], ["AirfieldSock", "AirfieldSockPole"], ["KaanDoor", "Zig"], ["KonFlag", "Capitol"], ["Nav", ""], ["MissionMarker", ""],      # on their wall / pole; markers
 	["seated", ""], ["bead", ""], ["Bulvar_", "MallTrees"], ["city/", "city/"],
 	["nature_", "city/chunk_0_1 Material_44"], ["nature_rock", ""], ["nature_fishing", "city/"], ["dressing_upper", "canopy_tree"],       # leaves in leaves, rocks in a hill, a line over the water
-	["nature_umbrella", "city/chunk_1_3 Material_44"], ["Swings", "city/"], ["node", "Capitol"], ["node", "RoseGarden"], ["node", "MallTrees"], ["node", "Bulvar_belediye"], ["walker", ""], ["fatcat", "city/"], ["cleo", "city/"], ["terrace", ""], ["label", ""]]                # people on their chairs; nazars float; leaves over the low wings
-const AIR := ["node(1 meshes, ArrayMesh, ffffff)", "pickup", "Material_10", "Cylinder", "bead", "AirfieldSock", "kusum", "terrace", "KonStone", "[📜]", "kit_solid"]      # float by design / stand on their own sunk foot (lettering: checked on the shots)
+	["nature_umbrella", "city/chunk_1_3 Material_44"], ["Swings", "city/"], ["node", "Capitol"], ["node", "RoseGarden"], ["node", "MallTrees"], ["node", "Bulvar_belediye"], ["walker", ""], ["pickup", "signs_"], ["fatcat", "city/"], ["cleo", "city/"], ["terrace", ""], ["label", ""]]                # people on their chairs; nazars float; leaves over the low wings
+const AIR := ["Mural", "node(1 meshes, ArrayMesh, ffffff)", "pickup", "Material_10", "Cylinder", "bead", "AirfieldSock", "kusum", "terrace", "KonStone", "[📜]", "kit_solid"]      # float by design / stand on their own sunk foot (lettering: checked on the shots)
 const SKIP := ["surfaces_", "grit_", "life_", "nature_grass", "nature_wild", "nature_reed", "coast_", "bustle_walk", "bustle_bike", "air_"]
 static var _tri: PackedVector3Array; static var _own: PackedInt32Array; static var _grid := {}
 static var owners: Array = []
@@ -381,7 +384,7 @@ static func _islands() -> void:
 	var n := 0
 	for r in box:
 		var b: AABB = box[r]
-		if b.position.y < .3 or b.position.y > 25.0 or b.size.length() > 30.0 or b.position.x < -330.0 or b.position.x > 100.0 or b.position.z < -240.0: continue
+		if b.position.y < .3 or b.position.y > 25.0 or b.size.length() > 30.0 or b.position.x < -330.0 or b.position.x > 100.0 or b.position.z < -246.0: continue
 		n += 1
 		var c := b.get_center()
 		if CityMap.surface(c.x, c.z) in [CityMap.GRASS, CityMap.BANK, CityMap.DECK, CityMap.WATER]:

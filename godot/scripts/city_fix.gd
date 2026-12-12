@@ -220,7 +220,7 @@ static func lamp_posts(list: Array) -> Array:
 		for m in LAMP_MOVE:
 			if absf(x - m[0]) < .1 and absf(z - m[2]) < .1: out.append([m[3], m[4], m[5]]); moved = true; break
 		if not moved: out.append(lp)
-	return out
+	return out + Carsi.lamps()                                 # 9.7
 
 static func _hd(p: Vector3, x: float, z: float) -> float: return Vector2(p.x - x, p.z - z).length()
 
@@ -304,7 +304,7 @@ static func map_blocks(list: Array) -> Array:
 	var out := list.filter(func(b):
 		if is_gone(float(b[0]), float(b[1])): return false
 		return not Sacramento.is_gone(float(b[0]), float(b[1])) and not Kongre.is_gone(float(b[0]), float(b[1])) and not Kongre.is_old(float(b[0]), float(b[1])) and not Bulvar.is_gone(float(b[0]), float(b[1])) and Bulvar.moved(float(b[0]), float(b[1])).is_empty())
-	for b in Airfield.BLOCKS + Sacramento.BLOCKS + EskiSehir.BLOCKS + Bulvar.blocks() + [[-50.0, -170.0, 4.5, 3.5]]: out.append(b.duplicate())
+	for b in Airfield.BLOCKS + Sacramento.BLOCKS + EskiSehir.BLOCKS + Bulvar.blocks() + Carsi.blocks() + [[-50.0, -170.0, 4.5, 3.5]]: out.append(b.duplicate())
 	var kb := Kongre.BODY.get_center(); out.append([kb.x, kb.y, Kongre.BODY.size.x * .5, Kongre.BODY.size.y * .5])
 	return out
 

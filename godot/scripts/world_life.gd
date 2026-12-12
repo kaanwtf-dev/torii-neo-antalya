@@ -290,7 +290,8 @@ func _cars(dt: float) -> void:
 		c["u"] = float(c["u"]) + v * float(c["dir"]) * dt
 		var hi := 92.0 if c["ax"] == "x" else 150.0
 		if c["u"] > hi: c["u"] = hi; c["dir"] = -1.0
-		if c["u"] < -195.0: c["u"] = -195.0; c["dir"] = 1.0
+		var lo := -195.0 if c["ax"] == "x" else -188.0      # (9.7: K Caddesi is for walkers and the tram)
+		if c["u"] < lo: c["u"] = lo; c["dir"] = 1.0
 		var g: Node3D = c["g"]
 		var d: float = c["dir"]
 		var x: float; var z: float

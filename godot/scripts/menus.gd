@@ -631,7 +631,7 @@ func _process(dt: float) -> void:
 
 # setPrompt's picks, in 7.2's order: vendors, quest givers, tutors, tavla, Kaan, the gods / fountains / simit
 # / DJ, chests, the bike. Looked up by class name so a system that isn't wired yet just doesn't speak.
-const PROMPTERS := ["Shops", "Quests", "Encounters", "Tutors", "Tavla", "Hotspots", "Sacramento", "Tarih", "Interactables", "Missions", "Items"]
+const PROMPTERS := ["Shops", "Quests", "Encounters", "Tutors", "Tavla", "Hotspots", "Carsi", "Sacramento", "Tarih", "Interactables", "Missions", "Items"]
 static var _cls := {}
 static func _sys(cname: String) -> Object:
 	if _cls.is_empty():

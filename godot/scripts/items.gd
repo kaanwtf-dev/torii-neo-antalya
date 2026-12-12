@@ -500,8 +500,10 @@ func _wet(x: float, z: float) -> bool:
 # a street-level dry spot near (x, z): roofs and water don't count (7.2 shoved things out of buildings)
 # 9.7: no pickup half in a wall, in a house of Midtown (built later by Props) or in a landmark
 func _open(x: float, z: float) -> bool:
-	if Midtown.has(x, z) and Midtown.lots().any(func(l): return (l["rect"] as Rect2).grow(.6).has_point(Vector2(x, z))): return false
+	var bl := CityMap.block_at(x, z)
+	if Midtown.has(x, z) and bl >= 0 and (CityMap.blocks[bl]["rect"] as Rect2).grow(-2.2).has_point(Vector2(x, z)): return false
 	for d: Vector2 in [Vector2.ZERO, Vector2(.8, 0), Vector2(-.8, 0), Vector2(0, .8), Vector2(0, -.8)]: if CityMap.surface(x + d.x, z + d.y) in [CityMap.BUILDING, CityMap.ROAD]: return false
+	if Kongre.PORT.grow(4.0).has_point(Vector2(x, z)): return false          # (its steps and handrails)
 	return CityMap.is_free(x, z, .5, 1.4)
 
 func _taken_spot(at: Vector3) -> bool:
@@ -514,7 +516,7 @@ func _street(x: float, z: float, spread := 0.0) -> Vector3:
 		var px := x + (randf_range(-r, r) if r > 0 else 0.0)
 		var pz := z + (randf_range(-r, r) if r > 0 else 0.0)
 		var y := _ground(px, pz)
-		if y < 1.6 and not _wet(px, pz) and (spread <= 0.0 and i == 0 or _open(px, pz)): return Vector3(px, y, pz)
+		if y < 1.6 and not _wet(px, pz) and _open(px, pz): return Vector3(px, y, pz)
 	return Vector3(x, _ground(x, z), z)
 
 func spawn_pickup(type: String, at: Vector3, respawn := 100.0, mission := false) -> Dictionary:

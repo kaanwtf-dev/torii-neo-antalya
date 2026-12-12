@@ -102,7 +102,7 @@ static func _reach(P: Props) -> int:
 		var c: Vector2i = go.pop_back()
 		for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
 			var n := c + d
-			if seen.has(n) or n.x < -199 or n.x > 128 or n.y < -195 or n.y > 200: continue
+			if seen.has(n) or n.x < -199 or n.x > 128 or n.y < -244 or n.y > 200: continue
 			q.transform = Transform3D(Basis(), Vector3(n.x, 1.1, n.y))
 			if w.intersect_shape(q, 4).any(func(h): return h["collider"] is StaticBody3D): continue
 			seen[n] = true; go.append(n)
@@ -130,7 +130,7 @@ static func _reach(P: Props) -> int:
 	for e in Interactables.SIMIT + Interactables.FOUNTAINS + Spawner.STINK_SPOTS: add.call("E thing", e[0], e[1])
 	var bad := 0; var n2 := 0
 	for e in T:
-		if e[1] < -197.0 or e[1] > 127.0 or e[2] < -194.0 or e[2] > 199.0: continue
+		if e[1] < -197.0 or e[1] > 127.0 or e[2] < -243.0 or e[2] > 199.0: continue
 		n2 += 1; var ok := false
 		for dx in range(-3, 4): for dz in range(-3, 4):
 			var c := Vector2i(roundi(e[1]) + dx, roundi(e[2]) + dz)
@@ -147,6 +147,7 @@ static func _city(P: Props, all: Array) -> int:
 	for b in CityMap.buildings: if b["x"] < 400.0 and b["id"] != 42: R.append(["bld%d" % b["id"], b["rect"]])
 	for t in Bulvar.TOWERS: R.append([t[0], t[1]])
 	R.append(["kongre", Kongre.BODY]); R.append(["kongre_door", Kongre.PORT]); R.append(["zig", Sacramento.ZIG]); R.append(["calstrs", Sacramento.CAL]); R.append(["garage", Sacramento.POD])
+	for t in Carsi.solids(): R.append(t)
 	for q in EskiSehir.BLOCKS + Airfield.BLOCKS: R.append(["old_air", Rect2(q[0] - q[2], q[1] - q[3], q[2] * 2.0, q[3] * 2.0)])
 	var say := func(w: String) -> void: print("ROADCHECK ", w)
 	for i in R.size():
@@ -160,6 +161,7 @@ static func _city(P: Props, all: Array) -> int:
 	var T := []                                      # [kind, at, radius]
 	for h: Vector3 in Kongre.me._homes: T.append(["TREE", Vector2(h.x, h.z), h.y])
 	for h: Vector3 in Bulvar.me.trees: T.append(["TREE", Vector2(h.x, h.z), h.y])
+	for h: Vector3 in Carsi.me.trees: T.append(["TREE", Vector2(h.x, h.z), h.y])
 	for l in CityMap.lamp_posts: if l.y < 205.0 and l.x < 400.0: T.append(["LAMP", l, .14])
 	for i in T.size():
 		var p: Vector2 = T[i][1]; var why := ""
@@ -184,7 +186,7 @@ static func _streets(P: Props) -> int:
 	var q := PhysicsShapeQueryParameters3D.new(); q.shape = sh; q.collision_mask = 0xFFFFFFFF
 	var seen := {}; var bad := 0
 	for x in range(-250, 100):
-		for z in range(-196, 157):
+		for z in range(-244, 157):
 			var s := CityMap.surface(x + .5, z + .5)
 			if s != CityMap.ROAD and s != CityMap.DECK: continue
 			if s == CityMap.ROAD and not (CityMap.is_road(x - .2, z + .5) and CityMap.is_road(x + 1.2, z + .5) and CityMap.is_road(x + .5, z - .2) and CityMap.is_road(x + .5, z + 1.2)): continue

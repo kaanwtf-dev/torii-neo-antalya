@@ -79,6 +79,8 @@ const HINTS := [
 	["Nehrin yanında çok kedi var. Balık istiyorlar.", "There are many cats by the river. They want fish.", "nehir", "cat"],
 	["Geceleri limandan sesler geliyor. Kim var orada?", "At night there are sounds from the marina. Who is there?", "nehir", "ghost"],
 	["Midtown'da kötü şoförler var. Yolda dikkat et!", "There are bad drivers in Midtown. Be careful on the road!", "orta", "driver"],
+	["Yeni pazarda kediler balık çalıyor. Dikkat et!", "At the new market the cats are stealing fish. Be careful!", "kcad", "cat"],
+	["Gece sinemada kimse yok ama film var. Hayaletler izliyor!", "At night nobody is in the cinema, but there is a film. The ghosts are watching!", "kcad", "ghost"],
 	["Tapınakların orada cadılar var. Çay içme!", "There are witches by the shrines. Don't drink the tea!", "tapinak", "witch"],
 ]
 var _hinted := {}           # passer-by instance id -> true: one piece of gossip each

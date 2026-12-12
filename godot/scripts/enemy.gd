@@ -641,7 +641,7 @@ func _physics_process(dt: float) -> void:
 			if st_t <= 0 or d > 26.0: _set_state("chase")
 		"chase":
 			_hurt_t -= dt
-			if camp and (her_down or d > float(Spawner.N["leash"]) or (_hurt_t <= 0 and _flat(global_position, home) > float(Spawner.N["leash_home"]))): _set_state("leash", 12.0)
+			if camp and (her_down or maxf(d, _flat(global_position, torii.global_position)) > float(Spawner.N["leash"]) or (_hurt_t <= 0 and _flat(global_position, home) > float(Spawner.N["leash_home"]))): _set_state("leash", 12.0)
 			elif her_down or (d > aggro * 1.6 and not flags.has("boss")): noticed = false; _set_state("idle")
 			else:
 				move = _chase(dir, d, spd, dt)
@@ -1024,6 +1024,7 @@ func _keko_block() -> void:                    # stand in her way and talk trash
 
 func _keko_hit() -> void:                      # the first hit: "Abi, gel!" — the crew comes, maybe a friend runs in
 	for e in _crew():
+		if e.camp and _flat(e.global_position, torii.global_position) > float(Spawner.N["leash"]): continue      # 9.7: too far off to hear it (he used to be sent after her again and again)
 		if e.state in ["squat", "block", "idle", "notice", "leash"] and (e.noticed or not street or Spawner.slot()): e.noticed = true; e._set_state("chase")
 	if _called: return
 	_called = true

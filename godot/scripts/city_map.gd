@@ -38,12 +38,12 @@ const SURF_NAME := ["road", "sidewalk", "apron", "building", "park", "plaza", "s
 const ROAD_HW := 4.5                 # half a street: asphalt runs 4.5 m either side of the centre line
 const PLOT_HW := 15.5                # half a block (31 x 31 m of sidewalk)
 const PX := [-180.0, -140.0, -100.0, -60.0, -20.0, 20.0, 60.0]                       # block centres, x
-const PZ := [-180.0, -140.0, -100.0, -60.0, -20.0, 20.0, 60.0, 100.0, 140.0]         # block centres, z
+const PZ := [-220.0, -180.0, -140.0, -100.0, -60.0, -20.0, 20.0, 60.0, 100.0, 140.0]         # block centres, z
 const ROAD_X := [-160.0, -120.0, -80.0, -40.0, 0.0, 40.0, 80.0]                      # streets running north-south (x = const)
-const ROAD_Z := [-160.0, -120.0, -80.0, -40.0, 0.0, 40.0, 80.0, 120.0]               # streets running east-west (z = const)
+const ROAD_Z := [-240.0, -160.0, -120.0, -80.0, -40.0, 0.0, 40.0, 80.0, 120.0]               # streets running east-west (z = const). 9.7: z -200 is K Caddesi, no cars (Carsi)
 const GRID_X0 := -193.0              # the streets' extent (west: the river bank; east: the boardwalk rail)
 const GRID_X1 := 99.0
-const GRID_Z0 := -195.5
+const GRID_Z0 := -244.5               # (9.7: the new quarter; it was -195.5)
 const GRID_Z1 := 155.5
 const CITY_X0 := -250.0              # the old city's ground plane (dead flat, y = 0)
 const CITY_X1 := 170.0
@@ -161,6 +161,14 @@ static func _load() -> void:
 					var k := Vector2i(gx, gz)
 					if not _bgrid.has(k): _bgrid[k] = []
 					(_bgrid[k] as Array).append(id)
+	for c in Carsi.baked():                                     # 9.7: the new quarter's houses (the arena and the cathedral: Carsi.inside)
+		var id := buildings.size(); var x: float = c[0]; var z: float = c[1]
+		buildings.append({"id": id, "x": x, "z": z, "hw": c[2], "hd": c[3], "h": c[4], "rect": Rect2(x - c[2], z - c[3], c[2] * 2, c[3] * 2), "block": block_at(x, z), "house": false, "noroof": false})
+		for gx in range(int(floor((x - c[2]) / BG)), int(floor((x + c[2]) / BG)) + 1):
+			for gz in range(int(floor((z - c[3]) / BG)), int(floor((z + c[3]) / BG)) + 1):
+				var k := Vector2i(gx, gz)
+				if not _bgrid.has(k): _bgrid[k] = []
+				(_bgrid[k] as Array).append(id)
 	var data = _json("res://assets/city/city_data.json")
 	if data is Dictionary:
 		for lp in CityFix.lamp_posts(data.get("lampPosts", [])): lamp_posts.append(Vector2(lp[0], lp[2]))   # 8.3: 6 gone, 30 moved
@@ -180,6 +188,7 @@ static func surface(x: float, z: float) -> int:
 	if building_at(x, z) >= 0 or Sacramento.inside(x, z) or EskiSehir.inside(x, z) or Kongre.PORT.has_point(Vector2(x, z)): return BUILDING
 	if absf(z) <= BRIDGE["hw"] and x > BRIDGE["x0"] - BRIDGE["ramp"] and x < BRIDGE["x1"] + BRIDGE["ramp"]: return DECK
 	var bv := Bulvar.surf(x, z)                                # 9.6: Capitol Mall and its towers
+	if bv < 0: bv = Carsi.surf(x, z)                           # 9.7: K Caddesi and the new quarter
 	if bv >= 0: return bv
 	if x > RIVER_X0 and x < RIVER_X1: return WATER
 	if (x >= RIVER_X0 - BANK_W and x <= RIVER_X0) or (x >= RIVER_X1 and x <= RIVER_X1 + BANK_W): return BANK
@@ -202,12 +211,13 @@ static func surface(x: float, z: float) -> int:
 	return ROAD if _on_street(x, z) else APRON
 
 static func _in_plot(x: float, z: float) -> bool:
-	var i := int(floor((x + 200.0) / 40.0)); var j := int(floor((z + 200.0) / 40.0))
+	var i := int(floor((x + 200.0) / 40.0)); var j := int(floor((z + 240.0) / 40.0))
 	if i < 0 or i >= PX.size() or j < 0 or j >= PZ.size(): return false
 	return absf(x - PX[i]) <= PLOT_HW and absf(z - PZ[j]) <= PLOT_HW
 
 static func _on_street(x: float, z: float) -> bool:
 	var bv := Bulvar.surf(x, z)
+	if bv < 0: bv = Carsi.surf(x, z)
 	if bv >= 0: return bv == ROAD
 	var lx := roundf(x / 40.0) * 40.0; var lz := roundf(z / 40.0) * 40.0
 	if absf(x - lx) <= ROAD_HW and lx >= ROAD_X[0] and lx <= ROAD_X[-1] and z >= GRID_Z0 and z <= GRID_Z1: return true
@@ -228,7 +238,7 @@ static func is_walkable(x: float, z: float) -> bool:
 
 # 7.2's six cars drive the middle five streets (CAR_LINES), 2.2 m either side of the centre line: nothing solid there
 static func has_traffic(x: float, z: float) -> bool:
-	if not _on_street(x, z): return false
+	if not _on_street(x, z) or z < -196.0: return false          # (9.7: no car turns into the new quarter)
 	if Bulvar.surf(x, z) == ROAD: return true
 	for l in CAR_LINES:
 		if absf(x - l) <= ROAD_HW or absf(z - l) <= ROAD_HW: return true
@@ -266,6 +276,7 @@ static func region_of(x: float, z: float) -> String:
 	if x >= BEACH_X0: return "beach"
 	if x < RIVER_X0 - BANK_W: return "westbank"
 	if x <= RIVER_X1 + BANK_W: return "riverside"
+	if Carsi.GREEN.has_point(Vector2(x, z)): return "park"
 	for s in SPECIAL:
 		if s[4] == PARK and absf(x - s[0]) <= s[2] * .5 and absf(z - s[1]) <= s[3] * .5: return "park"
 	return "downtown"
@@ -379,7 +390,7 @@ static func block_at(x: float, z: float) -> int:
 			if absf(x - WEST_X) <= 15.0 and absf(z - WEST_PZ[k]) <= PLOT_HW: return PX.size() * PZ.size() + k
 		return -1
 	if not _in_plot(x, z): return -1
-	return int(floor((x + 200.0) / 40.0)) * PZ.size() + int(floor((z + 200.0) / 40.0))
+	return int(floor((x + 200.0) / 40.0)) * PZ.size() + int(floor((z + 240.0) / 40.0))
 
 static func blocks_in(rect: Rect2) -> Array:
 	ensure()

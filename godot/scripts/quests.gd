@@ -327,6 +327,7 @@ func _unhandled_input(e: InputEvent) -> void:
 func _begin(st: Dictionary) -> void:
 	r = {}
 	if st.has("kaan"): _kaan_on(st["kaan"])
+	if st["t"] == "tram" and Carsi.me: Carsi.me.last_off = ""
 	match st["t"]:
 		"kill":
 			qa["left"] = int(st["n"])
@@ -352,6 +353,11 @@ func _begin(st: Dictionary) -> void:
 		"drill": r = {"asked": false, "cool": 0.0, "n": 0}
 		"dance": _dance_start(st)
 		"choice": r = {"asked": false, "cool": 0.0}; Shops.tip("choice", TIPS["choice"][0], TIPS["choice"][1])
+	if st.has("npc"): r["who"] = _guest(Vector3(st["npc"][0], 0, st["npc"][1]), st["npc"][2], st["npc"][3], int(st["npc"][4]))      # 9.7: somebody who is only there for this step
+
+func _guest(at: Vector3, yaw: float, kind: String, img: int) -> Npc:
+	var n := Npc.new(); world.add_child(n); n.setup(kind, "res://assets/npc/%s_%d.png" % [kind, img], 1.0, torii, 505)
+	Npc.all.erase(n); n.mode = "puppet"; n.position = Vector3(at.x, Shops.ground_y(at.x, at.z), at.z); n.rotation.y = yaw; return n
 
 func _boss_died(_e, st: Dictionary) -> void:
 	if cur_step() == st: next_step()
@@ -377,6 +383,9 @@ func _tick(st: Dictionary, dt: float) -> void:
 		"choice": _choice(st, dt)
 		"drill": _drill(st, dt)
 		"dance": _dance(st, dt)
+		"tram":
+			if Carsi.me and Carsi.me.last_off == st["stop"]: next_step()
+			elif Carsi.me and Carsi.me.last_off != "": Carsi.me.last_off = ""; hud.toast("🚋 [b]Yanlış durak![/b] (Wrong stop!) Get on again.", 3.5)
 
 func target() -> Variant:
 	var st := cur_step()
@@ -444,6 +453,7 @@ func _step_hud(st: Dictionary) -> String:
 			return "📦 %s⏱ %.1fs" % [("%d/%d · " % [r["i"] + 1, r["stops"].size()]) if r["stops"].size() > 1 else "", maxf(0.0, r["time"] - r["t"])]
 		"photo": return "📸 %d/%d · press T when it's on screen" % [r.get("n", 0), int(st["n"])]
 		"drill": return "📘 %d/%d" % [r.get("n", 0), int(st["n"])]
+		"tram": return "🚋 " + Carsi.me.hint() if Carsi.me else ""
 		"dance": return "💃 %d / %ds" % [int(r.get("t", 0.0)), int(st["secs"])] if r.get("t", 0.0) > 0.0 else ""
 		"choice": return "💬 answer %s in Turkish" % st.get("whoShort", st.get("who", ""))
 	return ""
@@ -567,8 +577,9 @@ func _chase(st: Dictionary, dt: float) -> void:
 
 # ---- escort (STEP.escort) ----
 func _escort_start(st: Dictionary) -> void:
-	var g := Npc.critter("cat") if st.get("mk") == "cat" else Node3D.new()
-	world.add_child(g); g.global_position = Vector3(st["from"][0], Shops.ground_y(st["from"][0], st["from"][1]), st["from"][1])
+	var g: Node3D = _guest(Vector3(st["from"][0], 0, st["from"][1]), 0.0, "male", 0) if st.get("mk") == "leo" else (Npc.critter("cat") if st.get("mk") == "cat" else Node3D.new())
+	if not g.is_inside_tree(): world.add_child(g)
+	g.global_position = Vector3(st["from"][0], Shops.ground_y(st["from"][0], st["from"][1]), st["from"][1])
 	r = {"i": 0, "hp": float(st.get("hp", 100)), "max": float(st.get("hp", 100)), "wave": 0, "wt": 5.0, "who": g, "path": st.get("path", [st.get("to")]), "t": 0.0, "say": 0.0}
 	hud.banner("🛡 %s\n[font_size=18]%s[/font_size]" % [st.get("bn", "KORUMA · ESCORT"), _bb(st["lab"])])
 	Shops.tip("escort", TIPS["escort"][0], TIPS["escort"][1])
@@ -583,8 +594,9 @@ func _escort(st: Dictionary, dt: float) -> void:
 	var moving := pd < 14 and to.length() > .8
 	if moving:
 		g.global_position += to.normalized() * float(st.get("sp", 3.4)) * dt; g.rotation.y = atan2(to.x, to.z)
-	Npc.critter_anim(g, r["t"], moving)
-	g.global_position.y = Shops.ground_y(g.global_position.x, g.global_position.z) + (absf(sin(r["t"] * 8)) * .05 if moving else 0.0)
+	if g is Npc: g.puppet_speed = float(st.get("sp", 3.4)) if moving else 0.0
+	else: Npc.critter_anim(g, r["t"], moving)
+	g.global_position.y = Shops.ground_y(g.global_position.x, g.global_position.z) + (absf(sin(r["t"] * 8)) * .05 if moving and not g is Npc else 0.0)
 	r["say"] -= dt
 	if not moving and pd >= 14 and r["say"] <= 0 and Fx.me:
 		r["say"] = 4.0; Fx.me.label(g.global_position + Vector3(0, 1.4, 0), st.get("wait", "⏳ …"), Color("ffe9fb"), 1.6, true)

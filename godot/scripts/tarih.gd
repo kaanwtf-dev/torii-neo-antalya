@@ -10,7 +10,8 @@ extends Node
 
 const R := 2.4
 const REWARD := {"lira": 500, "int": 1, "gear": {"b": "zincir", "r": "cap+1", "rmax": 3, "lv": 0, "n": "1849 Altın Kolye"}, "teach": ["tarih"]}
-const NEW_QUESTS := ["mola", "altin", "parti", "sincap", "odev"]
+const REWARD2 := {"lira": 250, "bag": {"cay": 2}, "teach": ["kule"]}        # 9.7: the six of the new quarter and the mall
+const NEW_QUESTS := ["mola", "altin", "parti", "sincap", "odev", "tramvay", "pazar", "yol"]
 static var me: Tarih
 static var _data: Array = []
 
@@ -96,13 +97,14 @@ func read(d: Dictionary) -> void:
 		if not fresh: return
 		Shops.xp(15); Shops.teach(str(d["word"]))
 		hud.toast("📜 TARİH %d / %d" % [F.size(), data().size()], 3.0)
-		if F.size() == data().size(): _all()
+		var st := int(d.get("set", 1))                                  # 9.7: two sets, a reward each; whoever had the first 13 keeps that one
+		if data().all(func(q): return int(q.get("set", 1)) != st or F.has(q["id"])): _all(st)
 		elif F.size() == 1: Shops.tip("tarih", "📜 HISTORY PLAQUES · TARİH", ["There are [b]%d[/b] of these bronze plaques around Tower Bridge, the old town, the Ziggurat and the Capitol. Each one is a true story about Sacramento, in Turkish and English." % data().size(),
 			"Read them all for a reward. The ones you found are in your bag: [b]I[/b] → 📚 words → [b]📜 TARİH[/b]. It also tells you where the others are."]))
 
-func _all() -> void:
-	hud.banner("📜 TARİHÇİ! · HISTORIAN!\n[font_size=18]You read every history plaque[/font_size]"); Shops.sfx("fanfare")
-	if Quests.me: Quests.me._reward(REWARD)
+func _all(st := 1) -> void:
+	hud.banner("📜 TARİHÇİ! · HISTORIAN!\n[font_size=18]%s[/font_size]" % ("You read every plaque of the old town and the river" if st == 1 else "You read every plaque of the new quarter")); Shops.sfx("fanfare")
+	if Quests.me: Quests.me._reward(REWARD if st == 1 else REWARD2)
 	Shops.xp(300); SaveBridge.write()
 	if torii.get("dance_t") != null: torii.set("dance_t", 2.0)
 
@@ -117,7 +119,7 @@ static func page(ui: InventoryUI, body: Node) -> void:
 
 static func guide() -> Dictionary:
 	return {"id": "tarih", "ic": "📜", "n": "History plaques", "t": "TARİH · HISTORY", "l": [
-		"Bronze plaques at Tower Bridge, the old town, the riverboat, the Ziggurat, CalSTRS and the Capitol tell the [b]true history of Sacramento[/b]: short Turkish, with English. Stand at one and press [b]E[/b].",
+		"Bronze plaques at Tower Bridge, Capitol Mall, K Caddesi, the old town, the riverboat, the Ziggurat, CalSTRS and the Capitol tell the [b]true history of Sacramento[/b]: short Turkish, with English. Stand at one and press [b]E[/b].",
 		"Find all of them for a reward. Your bag ([b]I[/b] → 📚 words → 📜 TARİH) keeps the ones you read and says where the others stand."],
 		"x": ["Read: [b]%d[/b] of %d." % [found().size(), data().size()]]}
 
@@ -202,6 +204,7 @@ func _dev_check() -> void:
 			if st["t"] == "photo":
 				for o in Q.r["tg"]: if not Q.r["shot"].has(o) and Q.r["n"] < int(st["n"]): Q.r["shot"].append(o); Q.r["n"] += 1
 				Q.next_step(); continue
+			if st["t"] == "tram": Carsi.me.last_off = st["stop"]; continue      # (the ride itself: --tramcheck)
 			var tg = Q.target()
 			if tg is Vector3: _go(Vector3(tg.x, tg.y, tg.z))
 		var ok := Q._done(id) == 1 and SaveBridge.get_i("lira") > lira and not is_instance_valid(Q.kaan_out)
@@ -221,7 +224,7 @@ func _dev_check() -> void:
 		await get_tree().process_frame
 		if Overlay.any(): hud.skip_say()
 	var sv = JSON.parse_string(SaveBridge._read(SaveBridge.KEY))
-	var fin: bool = SaveBridge.get_i("lira") - l0 >= 500 and sv is Dictionary and sv.get("tarih", []).size() == data().size()
+	var fin: bool = SaveBridge.get_i("lira") - l0 >= 750 and sv is Dictionary and sv.get("tarih", []).size() == data().size()
 	if not fin: bad += 1
 	_say("%s plaques %d/%d reward +%d lira, saved %s" % ["ok " if fin else "BAD", found().size(), data().size(), SaveBridge.get_i("lira") - l0, sv.get("tarih", []).size()])
 	_say("done bad=%d" % bad); Engine.time_scale = 1.0
