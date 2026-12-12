@@ -25,7 +25,7 @@ const PINK := Color("ff5fa2")
 const CYAN := Color("7bf7ff")
 const GOLD := Color("ffd66b")
 const PURP := Color("b06bff")
-var GAME_VER := "ALPHA 8.11 · HOCA"
+var GAME_VER := "ALPHA 8.12 · SANAT"
 var PATCHES: Array = []
 var _gpatches := 0                     # how many of PATCHES are Godot notes (shown in full)
 var torii: CharacterBody3D
@@ -214,7 +214,7 @@ func _wipe() -> void:
 		return
 	f.store_string(raw); f.close()
 	var keep := {}
-	for k in ["musVol", "sfxVol", "voiceOn", "musicOn", "shades", "gGfx", "gGlow", "gGrade", "gPatch", "gFs", "rvset"]:
+	for k in ["musVol", "sfxVol", "voiceOn", "musicOn", "shades", "gGfx", "gGlow", "gGrade", "gFilm", "gPatch", "gFs", "rvset"]:
 		if SaveBridge.data.has(k): keep[k] = SaveBridge.data[k]
 	for k in ["gView", "gManual"]:         # Quality's VIEW + "she picked it herself"
 		if SaveBridge.data.has(k): keep[k] = SaveBridge.data[k]
@@ -286,7 +286,10 @@ func open_pause() -> void:
 	if SkyCycle.me:
 		_opt_btns["grade"] = _btn(r1, "", func(): SkyCycle.me.toggle_grade(); SaveBridge.write(); _opt_text(), CYAN, 15)
 	if Quality.me:                         # VIEW distance (Quality's gView; the auto governor shortens it on a slow Mac)
-		_opt_btns["view"] = _btn(_row(v), "", func(): Quality.me.cycle_view(); _opt_text(), CYAN, 15)
+		var rv := _row(v)
+		_opt_btns["view"] = _btn(rv, "", func(): Quality.me.cycle_view(); _opt_text(), CYAN, 15)
+		if SkyCycle.me:                    # 8.12 FILM: grain + gentle vignette + PS1 banding (gFilm, default on)
+			_opt_btns["film"] = _btn(rv, "", func(): SkyCycle.me.toggle_film(); SaveBridge.write(); _opt_text(), CYAN, 15)
 	var r2 := _row(v)
 	_opt_btns["voice"] = _btn(r2, "", func():
 		if Audio.me: Audio.me.set_voice(not Audio.me.voice_on)
@@ -338,6 +341,7 @@ func _opt_text() -> void:
 	_opt_btns["glow"].text = "✨ NEON GLOW: %s" % ("ON" if _glow_on() else "OFF")
 	if SkyCycle.me and _opt_btns.has("grade"): _opt_btns["grade"].text = SkyCycle.me.grade_label()
 	if Quality.me and _opt_btns.has("view"): _opt_btns["view"].text = Quality.me.view_label()
+	if SkyCycle.me and _opt_btns.has("film"): _opt_btns["film"].text = SkyCycle.me.film_label()
 	_opt_btns["voice"].text = "🔊 MONSTER VOICES: %s" % ("ON" if Audio.me == null or Audio.me.voice_on else "OFF")
 	_opt_btns["shades"].text = "🕶 SHADES: %s" % ("ON" if _shades_on() else "OFF")
 	_opt_btns["fs"].text = "⛶ FULLSCREEN [X]"

@@ -53,6 +53,16 @@ static func _set_night(on: bool) -> void:
 		var tm: StandardMaterial3D = _text_mats[k]
 		if tm.has_meta("night"): tm.emission_energy_multiplier = NIGHT_GLOW if on else 0.0
 
+# 8.12 SANAT: the neon signs wake up a little before night (SkyCycle at dusk). Only the glow, not Kit.night.
+static func dusk_glow(k: float) -> void:
+	if night: return
+	var e := NIGHT_GLOW * clampf(k, 0.0, 1.0)
+	var m = _mats.get("night")
+	if m is StandardMaterial3D: (m as StandardMaterial3D).emission_energy_multiplier = e
+	for t in _text_mats:
+		var tm: StandardMaterial3D = _text_mats[t]
+		if tm.has_meta("night"): tm.emission_energy_multiplier = e
+
 static func drop() -> void:
 	_img = null; _tex = null; _dirty = false; _tiles.clear(); _used = PackedByteArray()
 	_mats.clear(); _texts.clear(); _text_mats.clear(); _scenes.clear(); _meshes.clear()

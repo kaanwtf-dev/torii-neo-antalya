@@ -6,6 +6,13 @@ Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on to
 
 ## Current state (2026-12-11)
 
+- **ALPHA 8.12 · SANAT is on `build/next` = `main`** (published as a release). Mood + art. Grit: `kinds/46_grit.gd`
+  (grit_ground corners/kerbs, grit_wall torn posters + readable Sehir tags + stickers, grit_pole; `weight()` = 1.5 Old
+  Soul, 1 downtown, .4 Midtown). sky.gd: `dusk` 0..1 (17:18-20:18) = dome bands on the sun's side, warm sun, violet
+  ambient, thinner fog; windows / halos / `Kit.dusk_glow` wake from 17:36 (Bus "night" timing unchanged). Painted clouds
+  live in the dome shader (`cloud_n` tiling map from `_cloud_noise`, 3 tones tinted per hour, cover follows wx_grey);
+  the old billboard puffs are gone. 📼 FILM in the PS1 pass (grain, vignette, 22-step banding; save `gFilm`, default on,
+  PAUSE settings). FPS same as 8.11 at the spawn and Midtown.
 - **ALPHA 8.11 · HOCA is on `build/next` = `main`** (published as a release). The goblin teacher: `scripts/hoca.gd`
   (HocaGoblin) — after any wrong quiz/review/lesson answer, once calm, a corner card (code-drawn goblin: glasses, tweed,
   cigarette + plain red/white pack, smoke) asks "Bunu biraz daha öğrenmek ister misin?" EVET [Y]/HAYIR [N]/click. EVET =
@@ -191,6 +198,8 @@ Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on to
 - Never put Torii's real photo (`assets/screenshots/torii face.jpg`) in git — it's ignored on purpose.
 
 ## Log
+- 2026-12-11 Claude (builder): **8.12 SANAT shipped**: grit, warm dusk, painted sky, FILM. Boot close/reload clean,
+  noon / dusk / night shots checked, FPS compared with 8.11 in the same spots.
 - 2026-12-11 Claude (builder): **8.11 HOCA shipped**: the goblin teacher (hoca.gd). Boot close/reload clean,
   --hocashots checked (prompt, lesson, quiz with a re-queued miss, Aferin, backoff after two no's).
 - 2026-12-11 Claude (builder): **8.10 KEKO shipped**: keko street-tough crews (squat, block + trash talk, tespih whip,
@@ -276,13 +285,13 @@ Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on to
   `--brawl=25 --tslog --brawllvl` (headless + windowed 1280): no TSLOG, level-up dance 5.1-5.2 s real time. Updater end
   to end with the EXPORTED app + a 9.9 test pack on 127.0.0.1: panel, download + sha256, relaunch into 9.9, save intact
   (lvl 5, 18 words), next plain start runs 9.9. Then a clean 8.2 export (godot/build/, test pack removed, godot.json
-  back to 8.2) and tools/app_base.* committed. Shots: tools/shots/82_*.png. Not pushed.
+  back to 8.2) and tools/app_base.* committed. Shots: tools/shots/82_*.png. (Since shipped.)
 - 2026-11-11 Claude (integrator): **ALPHA 8.2 · GENİŞ merged on `build/8.2`** — wf82/updater, story, side, menus, hud, all
   clean merges (no conflicts; both sides had already done each other's cross-file asks: version line + SAVE & LOAD in the real
   bottom-right). Kaan's note "slow mo starts randomly, not during weapon selection": Bandit's bites, ally hits and burn/poison
   kills no longer freeze time (enemy.gd `last_src`, fx.gd `_hers`); a hit-stop that is running when the weapon wheel opens no
   longer resets the wheel's .2. Version + patch notes + export_presets 8.2. Checks: boot check clean, windowed --continue
-  shots at 960x720 and 1280x720, --brawl=20 --tslog no TSLOG. Not pushed, not on main; the 8.2 app zip still has to be built
+  shots at 960x720 and 1280x720, --brawl=20 --tslog no TSLOG. (Since merged and shipped.) At the time the 8.2 app zip still has to be built
   (export_mac.sh, which writes tools/app_base.* to commit with it).
 - 2026-11-11 Claude (wf82/updater): **in-game updater** (see Current state). Proven against the EXPORTED app with a 9.9 test
   pack on a local server: download + sha256 → restart → `GAME_VER ALPHA 9.9 · TEST`, same save (lvl 5, 18 words); the next

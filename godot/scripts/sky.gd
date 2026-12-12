@@ -77,8 +77,8 @@ var _moon_halo: MeshInstance3D
 var _sun_disc: MeshInstance3D
 var _sun_halo: MeshInstance3D
 var _nebula: Array = []
-var _clouds: Array = []           # {m, ox, oz, sp}
-var _cloud_mat: StandardMaterial3D
+var dusk := 0.0                  # 8.12: 0..1 over the 17:30-20:00 window (warm sun, sky bands, early neon)
+var _neon_dusk := -1.0
 var _shoot: MeshInstance3D
 var _shoot_mat: StandardMaterial3D
 var _shoot_t := 6.0
@@ -148,6 +148,7 @@ uniform float grade = 1.0;
 uniform float scan = 1.0;
 uniform float dawn = 0.0;
 uniform float pastel = 1.0;
+uniform float film = 1.0;
 float b2(vec2 a){ a = floor(a); return fract(a.x / 2.0 + a.y * a.y * 0.75); }
 float b4(vec2 a){ return b2(0.5 * a) * 0.25 + b2(a); }
 void fragment(){
@@ -164,12 +165,24 @@ void fragment(){
 		g = mix(g, p, soft * 0.55);
 		c = mix(c, g, pastel);
 	}
-	// PlayStation 15-bit colour through a 4x4 ordered dither, per 3D pixel
-	if (dither_on > 0.5) {
-		vec2 px = floor(UV / TEXTURE_PIXEL_SIZE);
-		float d = (b4(px) - 0.47) / 31.0;
-		c = floor(clamp(c + d, 0.0, 1.0) * 31.0 + 0.5) / 31.0;
+	// 8.12 FILM: a light grain per 3D pixel (moves 24 times a second, even and soft: no dark specks)
+	vec2 px = floor(UV / TEXTURE_PIXEL_SIZE);
+	if (film > 0.0) {
+		float n = fract(sin(dot(px + floor(TIME * 24.0) * vec2(17.0, 31.0), vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
+		float lum = dot(c, vec3(0.299, 0.587, 0.114));
+		c += n * 0.026 * film * (0.55 + 0.45 * (1.0 - lum));
 	}
+	// PlayStation 15-bit colour through a 4x4 ordered dither, per 3D pixel (8.12: FILM bands it a little more, 22 steps)
+	float lv = mix(31.0, 22.0, film);
+	if (dither_on > 0.5) {
+		float d = (b4(px) - 0.47) / lv;
+		c = floor(clamp(c + d, 0.0, 1.0) * lv + 0.5) / lv;
+	} else if (film > 0.0) {
+		c = floor(clamp(c, 0.0, 1.0) * 26.0 + 0.5) / 26.0;
+	}
+	// 8.12 FILM: a very gentle vignette, day and night (the NIGHT GRADE one below stays as it was)
+	float fv = smoothstep(0.5, 1.1, length((UV - 0.5) * vec2(1.6, 1.4)));
+	c = mix(c, c * vec3(0.8, 0.76, 0.86), fv * 0.5 * film);
 	// #grade: vignette, blue hour up top, sodium warmth at street level
 	vec2 cc = vec2(0.5, 0.44);
 	vec2 q = (UV - cc) / vec2(0.5, 0.56);
@@ -224,11 +237,40 @@ func _build_sky() -> void:
 	sh.code = """shader_type spatial;
 render_mode unshaded, fog_disabled, cull_front, shadows_disabled;
 uniform vec3 zen; uniform vec3 up; uniform vec3 hor; uniform vec3 fogc;
+uniform float dusk = 0.0; uniform vec2 sun_xz = vec2(-1.0, 0.0);
+uniform sampler2D cloud_n : repeat_enable, filter_linear;
+uniform vec3 cloud_lit = vec3(1.0); uniform vec3 cloud_mid = vec3(0.9); uniform vec3 cloud_low = vec3(0.7);
+uniform float cloud_a = 0.9; uniform float cloud_cover = 0.5;
 varying vec3 d;
 void vertex(){ d = VERTEX; }
 void fragment(){
 	float s = acos(clamp(normalize(d).y, -1.0, 1.0)) / 3.14159;   // 0 top, .5 horizon, 1 straight down
 	vec3 c = s < 0.38 ? mix(zen, up, s / 0.38) : (s < 0.5 ? mix(up, hor, (s - 0.38) / 0.12) : mix(hor, fogc, clamp((s - 0.5) / 0.06, 0.0, 1.0)));
+	// 8.12 warm neon dusk: violet, pink and orange bands, brightest on the sun's side, soft painted edges
+	if (dusk > 0.0 && s < 0.53) {
+		float side = dot(normalize(d.xz + vec2(0.0001)), normalize(sun_xz)) * 0.5 + 0.5;
+		vec3 b = mix(vec3(0.42, 0.3, 0.66), vec3(0.94, 0.45, 0.6), smoothstep(0.22, 0.36, s));
+		b = mix(b, vec3(1.0, 0.6, 0.32), smoothstep(0.38, 0.47, s));
+		b = mix(b, vec3(1.0, 0.78, 0.5), smoothstep(0.47, 0.5, s) * side);
+		float a = smoothstep(0.1, 0.3, s) * dusk * (0.35 + 0.6 * side);
+		c = mix(c, b, a * 0.75);
+	}
+	// 8.12 painted clouds: one flat layer of cloud shapes overhead, seen in perspective, three flat tones (shadowed
+	// belly, body, lit top) with soft brushed edges; drifts slowly. cloud_n: r = big shapes, g = brushy edge
+	if (s < 0.495) {
+		vec3 n = normalize(d);
+		vec2 q = n.xz / (n.y + 0.16) * 0.17;
+		vec2 w = vec2(TIME * 0.0011, TIME * 0.0005);
+		float e = (texture(cloud_n, q * 2.3 + w * 1.6).g - 0.5) * 0.22;
+		float h = texture(cloud_n, q + w).r + e;
+		float hu = texture(cloud_n, q * 0.93 + w).r + e * 0.6;      // the same cloud a little higher up in the sky
+		float t = 1.0 - cloud_cover;
+		float a = smoothstep(t, t + 0.05, h) * smoothstep(0.495, 0.46, s) * cloud_a;
+		float lit = h - hu + e * 0.35;
+		vec3 k = mix(cloud_low, cloud_mid, smoothstep(-0.05, -0.02, lit));
+		k = mix(k, cloud_lit, smoothstep(0.015, 0.045, lit));
+		c = mix(c, k, a);
+	}
 	ALBEDO = c;
 }
 """
@@ -263,18 +305,7 @@ void fragment(){
 		nb.material_override = nm
 		nb.position = Vector3(0, 120 + i * 40, -330 + i * 24); nb.rotation.z = (i - 1) * .13
 		_sky.add_child(nb); _nebula.append(nb)
-	# 12 clouds: soft purple puffs drifting with her (in the world, not the dome)
-	_cloud_mat = _unlit(Color(1, 1, 1, .5), true)
-	_cloud_mat.albedo_texture = _cloud_tex(); _cloud_mat.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
-	_cloud_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
-	for i in 12:
-		var q := QuadMesh.new(); q.size = Vector2(rng.randf_range(70, 150), rng.randf_range(24, 44))
-		var c := MeshInstance3D.new(); c.mesh = q; c.material_override = _cloud_mat
-		c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var a := rng.randf_range(0, TAU); var r := rng.randf_range(40, 150)
-		c.position.y = rng.randf_range(62, 118)
-		world.add_child(c)
-		_clouds.append({"m": c, "ox": cos(a) * r, "oz": sin(a) * r, "sp": rng.randf_range(1.2, 3.6)})
+	_dome_mat.set_shader_parameter("cloud_n", _cloud_noise())
 	# the shooting star
 	var bm := BoxMesh.new(); bm.size = Vector3(.35, .35, 9)
 	_shoot_mat = _unlit(Color(1, 1, 1, .9), true)
@@ -288,23 +319,17 @@ func _billboard(size: float, col: Color, tex: Texture2D, add: bool) -> MeshInsta
 	var mi := MeshInstance3D.new(); mi.mesh = q; mi.material_override = m
 	return mi
 
-# 7.2's cloudTex: 26 soft blobs on a 128x64 canvas (fixed seed, so every run looks the same)
-func _cloud_tex() -> ImageTexture:
-	var w := 64; var h := 32
-	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
-	img.fill(Color(0, 0, 0, 0))
-	var rng := RandomNumberGenerator.new(); rng.seed = 26
-	var acc := PackedFloat32Array(); acc.resize(w * h)
-	for i in 26:
-		var cx := rng.randf_range(7, w - 7); var cy := rng.randf_range(9, h - 5); var r := rng.randf_range(3.5, 8.5)
-		for y in h:
-			for x in w:
-				var dd := Vector2(x - cx, y - cy).length() / r
-				if dd < 1.0: acc[y * w + x] = maxf(acc[y * w + x], .5 * (1.0 - dd))
-	for y in h:
-		for x in w:
-			var a := acc[y * w + x]
-			if a > 0: img.set_pixel(x, y, Color(.75, .67, .88, minf(1.0, a * 1.6)))
+# 8.12 painted clouds: the tiling shape map the dome shader reads (r = big shapes, g = the brushy edge; fixed
+# seeds: every run looks the same). Each channel is stretched to 0..1 by get_seamless_image's normalize.
+func _cloud_noise() -> ImageTexture:
+	var chans := []
+	for v in [[812, .018, 2], [33, .045, 2]]:
+		var n := FastNoiseLite.new(); n.seed = v[0]; n.frequency = v[1]
+		n.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH; n.fractal_octaves = v[2]
+		chans.append(n.get_seamless_image(128, 128))
+	var img := Image.create(128, 128, false, Image.FORMAT_RGB8)
+	for y in 128:
+		for x in 128: img.set_pixel(x, y, Color((chans[0] as Image).get_pixel(x, y).r, (chans[1] as Image).get_pixel(x, y).r, 0))
 	return ImageTexture.create_from_image(img)
 
 # ---------------------------------------------------------------- 8.5 matte: no shine anywhere
@@ -476,6 +501,7 @@ func _tick(force: bool) -> void:
 	_last_h = h
 	var st := day_state(h); _st = st
 	var k: float = st["neon"]; neon = k
+	dusk = smoothstep(17.3, 18.3, h) * (1.0 - smoothstep(19.7, 20.3, h)) * (1.0 - wx_grey) * (1.0 - dawn_mix)
 	# sky dome: DAYK by day, the approved blue hour by night
 	var fogc: Color = (st["fog"] as Color).lerp(NIGHT_FOG, k).lerp(FOG_DAWN, dawn_mix * .5)
 	var upc: Color = (st["up"] as Color).lerp(NIGHT_UP, k * .6)
@@ -485,42 +511,51 @@ func _tick(force: bool) -> void:
 	_dome_mat.set_shader_parameter("up", upc)
 	_dome_mat.set_shader_parameter("hor", (st["hor"] as Color).lerp(wxg, wx_grey * .6))
 	_dome_mat.set_shader_parameter("fogc", fogc)
+	_dome_mat.set_shader_parameter("dusk", dusk)
 	if env:
 		env.background_color = fogc
 		env.fog_light_color = fogc
-		env.fog_density = maxf(lerpf(DAY_FOG_D, NIGHT_FOG_D, k * k), fog_min) + wx_fog     # k²: dusk stays clear
+		env.fog_density = maxf(lerpf(DAY_FOG_D, NIGHT_FOG_D, k * k) * (1.0 - .35 * dusk), fog_min) + wx_fog     # k²: dusk stays clear (8.12: clearer still, haze only far)
 		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-		env.ambient_light_color = (st["hemiS"] as Color).lerp(st["hemiG"], .35)
+		env.ambient_light_color = (st["hemiS"] as Color).lerp(st["hemiG"], .35).lerp(Color("8a70b0"), .22 * dusk)   # 8.12: a violet fill opposite the warm sun
 		env.ambient_light_energy = float(st["hemiI"]) * .88 * (1.0 - .3 * wx_dim)       # 8.5: was 1.05, lifted the shadows
 	# sun and moon ride the same arc, half a day apart
 	var v := sun_vec(h)
 	_sun_disc.position = v * 380; _sun_halo.position = _sun_disc.position
 	_sun_disc.visible = v.y > -.12; _sun_halo.visible = _sun_disc.visible
+	_dome_mat.set_shader_parameter("sun_xz", Vector2(v.x, v.z))
 	_moon.position = -v * 380; _moon_halo.position = _moon.position
 	_moon.visible = -v.y > -.12; _moon_halo.visible = _moon.visible
 	_aim(sun, Vector3(v.x, maxf(.06, v.y), v.z))
-	sun.light_color = st["sunC"]; sun.light_energy = maxf(0.0, st["sunI"]) * (1.0 - .6 * wx_dim); sun.visible = sun.light_energy > .01
+	sun.light_color = (st["sunC"] as Color).lerp(Color("ff9454"), .45 * dusk)       # 8.12: a warm rim on the west faces at dusk
+	sun.light_energy = maxf(0.0, st["sunI"]) * (1.0 - .6 * wx_dim) * (1.0 + .4 * dusk); sun.visible = sun.light_energy > .01
 	_aim(moon_l, Vector3(-v.x, maxf(.35, -v.y), -v.z))
 	moon_l.light_color = MOON_COL; moon_l.light_energy = MOON_E * k; moon_l.visible = k > .02
 	_star_mat.albedo_color.a = clampf(k * 1.15 - .15, 0.0, 1.0) * (1.0 - wx_grey)
 	_star_mat.point_size = 1.6 + 1.1 * wx_stars
 	for i in _nebula.size(): (_nebula[i].material_override as StandardMaterial3D).albedo_color.a = .07 * (.35 + .65 * k) * (1.0 - wx_grey) * (1.0 + 1.6 * wx_stars)
-	_cloud_mat.albedo_color = Color(1, .97, .98).lerp(Color(1, 1, 1), k)
-	_cloud_mat.albedo_color.a = .5
+	# the painted clouds: lit top / body / belly, by the hour
+	for c in [["cloud_lit", Color("fffaf0"), Color("ffc890"), Color("4a4f7c")], ["cloud_mid", Color("e2e6f2"), Color("f08a86"), Color("353a64")],
+			["cloud_low", Color("b4bcdc"), Color("a868a0"), Color("272b50")]]:
+		_dome_mat.set_shader_parameter(c[0], (c[1] as Color).lerp(c[2], dusk).lerp(c[3], k * (1.0 - dusk * .7)).lerp(wxg, wx_grey * .6))
+	_dome_mat.set_shader_parameter("cloud_a", .9 - .3 * k)
+	_dome_mat.set_shader_parameter("cloud_cover", .42 + .2 * wx_grey)
 	# neon, lamps and lit windows only after dark
-	for m in _win_mats: (m as BaseMaterial3D).emission_energy_multiplier = k
+	var early := smoothstep(17.6, 18.8, h) * (1.0 if h > 12.0 else 0.0) * .75      # 8.12: neon wakes up a little earlier
+	for m in _win_mats: (m as BaseMaterial3D).emission_energy_multiplier = maxf(k, early)
 	if _pool_mat: _pool_mat.albedo_color.a = .6 * LAMP_SOFT * k
 	if _cone_mat: _cone_mat.albedo_color.a = .07 * k
 	for i in lamps.size():
 		if is_instance_valid(lamps[i]): lamps[i].light_energy = float(_lamp_e[i]) * k
-	if _halo_mat: _halo_mat.albedo_color.a = .85 * k
-	if _halo_mm: _halo_mm.visible = glow_on() and k > .03
+	if _halo_mat: _halo_mat.albedo_color.a = .85 * maxf(k, early * .8)
+	if _halo_mm: _halo_mm.visible = glow_on() and maxf(k, early) > .03
 	# the grade has no business being strong at noon
 	if ps1:
 		var g := 1.0 if grade_on() else 0.0
 		ps1.set_shader_parameter("dither_on", g)
 		ps1.set_shader_parameter("grade", g * (.18 + .82 * k))
 		ps1.set_shader_parameter("scan", g * (.25 + .75 * k))
+		ps1.set_shader_parameter("film", 1.0 if film_on() else 0.0)
 	# night starts / ends (with a little hysteresis so dusk doesn't flicker it)
 	var was := night
 	if night and k < .45: night = false
@@ -528,6 +563,9 @@ func _tick(force: bool) -> void:
 	if night != was or not _sent:
 		_sent = true
 		Bus.emit_ev("night", {"on": night})
+	if not night and absf(early - _neon_dusk) > .02:
+		_neon_dusk = early; Kit.dusk_glow(early)
+	elif night: _neon_dusk = -1.0
 
 func _aim(l: DirectionalLight3D, to_light: Vector3) -> void:
 	var d := -to_light.normalized()
@@ -540,11 +578,6 @@ func _follow(dt: float) -> void:
 	var cp := cam.global_position
 	_sky.global_position = Vector3(cp.x, 0, cp.z)
 	_sky.scale = Vector3.ONE * maxf(.25, cam.far * .92 / 420.0)
-	for c in _clouds:
-		c["ox"] = float(c["ox"]) + float(c["sp"]) * dt
-		if c["ox"] > 170.0: c["ox"] = -170.0
-		var m: MeshInstance3D = c["m"]
-		m.global_position = Vector3(cp.x + float(c["ox"]), m.global_position.y, cp.z + float(c["oz"]))
 	# shooting stars, only once it's properly dark
 	_shoot_t -= dt
 	if _shoot_t <= 0 and not _shoot.visible and neon > .6:
@@ -571,6 +604,14 @@ func toggle_grade() -> String:
 	Bus.emit_ev("gfx", {"grade": grade_on()})
 	return grade_label()
 func grade_label() -> String: return "🎞 NIGHT GRADE: " + ("ON" if grade_on() else "OFF")
+
+# 8.12 FILM (save `gFilm`, default on): the light grain, the gentle vignette and the PS1 colour banding
+func film_on() -> bool: return SaveBridge.data.get("gFilm", true) != false
+func toggle_film() -> String:
+	SaveBridge.data["gFilm"] = not film_on()
+	_tick(true)
+	return film_label()
+func film_label() -> String: return "📼 FILM: " + ("ON" if film_on() else "OFF")
 
 # what the HUD clock can show: "14:05 · öğle · midday ☀️"
 func clock_text() -> String:
