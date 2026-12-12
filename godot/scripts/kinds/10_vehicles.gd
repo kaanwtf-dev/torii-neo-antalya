@@ -45,19 +45,19 @@ const BIKE := ["c8493f", "2f9e9a", "f0c24a", "efefea", "6f8fd6"]
 
 static func register() -> void:
 	var cache := {}                               # Kenney bodies read once per model while the meshes are built
-	Props.register("vehicles_bus", {
+	Props.register("vehicles_bus", {"road": true,
 		"build": func(): return _bus_variants(cache), "place": _bus_spots,
 		"r": 1.6, "free_r": 1.0, "dist": 150.0, "density": 1.0, "regions": ["downtown"],
 		"collider": {"box": Vector3(2.55, 2.85, 10.4)}})
-	Props.register("vehicles_dolmus", {
+	Props.register("vehicles_dolmus", {"road": true,
 		"build": func(): return _dolmus_variants(), "place": _dolmus_spots,
 		"r": 1.6, "free_r": 1.0, "dist": 150.0, "density": 1.0, "regions": ["downtown"],
 		"collider": {"box": Vector3(2.1, 2.5, 6.0)}})
-	Props.register("vehicles_truck", {
+	Props.register("vehicles_truck", {"road": true,
 		"build": func(): return _truck_variants(cache), "place": _truck_spots,
 		"r": 1.6, "free_r": 1.0, "dist": 90.0, "density": [1.0, .85, .7], "regions": ["downtown"],
 		"collider": {"box": Vector3(2.2, 2.45, 6.0)}})
-	Props.register("vehicles_car", {
+	Props.register("vehicles_car", {"road": true,
 		"build": func(): return _car_variants(cache), "place": _car_spots,
 		"r": 1.6, "free_r": .9, "dist": 90.0, "density": [1.0, .8, .6], "regions": ["downtown"],
 		"collider": {"box": Vector3(1.9, 1.45, 4.3)}})
@@ -65,10 +65,10 @@ static func register() -> void:
 		"build": _durak_mesh, "place": _durak_spots,
 		"r": .3, "dist": 90.0, "density": 1.0, "regions": ["downtown"],
 		"collider": {"cyl": Vector2(.08, 2.6)}})
-	Props.register("vehicles_moto", {
+	Props.register("vehicles_moto", {"road": true,
 		"build": _moto_variants, "place": _moto_spots,
 		"r": .9, "free_r": .5, "dist": 50.0, "density": [1.0, .75, .5], "regions": ["downtown", "beach"]})
-	Props.register("vehicles_bikes", {
+	Props.register("vehicles_bikes", {"solid": true,
 		"build": _bike_variants, "place": _bike_spots,
 		"r": 1.1, "free_r": .6, "dist": 50.0, "density": [1.0, .75, .5], "regions": ["downtown", "park", "beach"]})
 	_traffic(cache)

@@ -53,11 +53,11 @@ static func register() -> void:
 		"r": .9, "free_r": .3, "free_h": 2.2, "dist": 90.0, "density": [1.0, .8, .6],
 		"regions": ["downtown", "park", "suburbs", "westbank"],
 		"collider": {"cyl": Vector2(.14, 1.6)}})
-	Props.register("nature_bush", {
+	Props.register("nature_bush", {"solid": true,
 		"build": _bush_meshes, "place": _bush_spots,
 		"r": .7, "free_r": .45, "free_h": 1.0, "dist": 90.0, "density": [1.0, .8, .6],
 		"regions": ["park", "riverside"]})
-	Props.register("nature_bed", {
+	Props.register("nature_bed", {"solid": true,
 		"build": _bed_meshes, "place": _bed_spots,
 		"r": 1.3, "free_r": .8, "free_h": .8, "dist": 90.0, "density": 1.0, "regions": ["park"]})
 	Props.register("nature_bougain", {

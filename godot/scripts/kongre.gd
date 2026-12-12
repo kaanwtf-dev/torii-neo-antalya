@@ -339,17 +339,32 @@ func _stone(p: Vector3, text: String, w: float) -> void:
 	var b := LowPoly.new(); b.box(s.m_conc, p + Vector3(0, .4, 0), Vector3(w + .4, .8, .5), Color("cfcabf"), 0.0, true, .25); b.commit(world, "KonStone")
 	s._sign(text, p + Vector3(0, .18, -.27), PI, w, {"px": 16, "bold": true, "fg": Color("4a3b2a"), "bg": Color("e9e2d2"), "thick": .05, "night": true})
 
-func _flag(p: Vector3, tr: bool) -> void:
+# 9.4.3: the city of Antalya's own flag (our own little emblem, not the municipality's logo): the fluted minaret (Yivli
+# Minare) between the sun and the Taurus mountains, over the sea, on white. text = with ANTALYA on the sea
+static func antalya_img(text := true) -> Image:
+	var i := Sacramento._img(96, 64, Color("fbfaf5"))
+	var sea := Color("12a5b5"); var brick := Color("b5573a"); var dark := Color("8c3f2a")
+	Kit.p_circle(i, 27, 22, 10.5, Color("f5a623")); Kit.p_circle(i, 27, 22, 8.0, Color("ffc94a"))
+	for k: Array in [[62, 15], [74, 22], [86, 13]]:                # the mountains behind the bay
+		for y in range(43 - int(k[1]), 43):
+			var w: int = y - (43 - int(k[1])); i.fill_rect(Rect2i(int(k[0]) - w, y, w * 2 + 1, 1).intersection(Rect2i(0, 0, 96, 64)), Color("9cc9d6") if k[1] != 22 else Color("7fb6c8"))
+	i.fill_rect(Rect2i(0, 43, 96, 21), sea)
+	for x in 96:                                                  # two lines of waves
+		i.fill_rect(Rect2i(x, 42 + int(roundf(1.4 * sin(x * .52))), 1, 4), sea); i.fill_rect(Rect2i(x, 47 + int(roundf(1.2 * sin(x * .52 + 1.6))), 1, 1), Color("bfeaf0"))
+	i.fill_rect(Rect2i(41, 34, 14, 10), brick); i.fill_rect(Rect2i(41, 34, 14, 1), dark)      # the square base
+	i.fill_rect(Rect2i(43, 13, 10, 21), brick); for x: int in [45, 48, 51]: i.fill_rect(Rect2i(x - 1, 13, 1, 21), dark)      # the flutes
+	i.fill_rect(Rect2i(41, 11, 14, 2), dark); i.fill_rect(Rect2i(45, 7, 6, 4), brick)         # the balcony, the top
+	for k in 5: i.fill_rect(Rect2i(45 + k / 2, 6 - k, 6 - (k / 2) * 2, 1), Color("3c6470"))
+	if text:
+		var t := Kit.text_image("ANTALYA", {"px": 16, "bold": true, "fg": Color.WHITE, "pad": 0}); t = t.get_region(t.get_used_rect())
+		i.blend_rect(t, Rect2i(Vector2i.ZERO, t.get_size()), Vector2i(48 - t.get_width() / 2, 56 - t.get_height() / 2))
+	return i
+
+func _flag(p: Vector3, city: bool) -> void:
 	var b := LowPoly.new()
 	b.cyl(s.m_flat, p, .07, .045, 9.0, 6, Color("e6e6e6"), true); b.cyl(m_gold, p + Vector3.UP * 9.0, .1, .04, .2, 6, Color("f2c445"))
-	var i := Sacramento._img(48, 32, Color("d8222f") if tr else Color("f6f3ea"))
-	if tr:                                                       # Turkey: the crescent and the star
-		for yy in 32:
-			for xx in 48:
-				var q := Vector2(xx + .5, yy + .5)
-				if q.distance_to(Vector2(18, 16)) < 8.2 and q.distance_to(Vector2(20.4, 16)) > 6.6: i.set_pixel(xx, yy, Color.WHITE)
-				var v := q - Vector2(29.5, 16); var a := fposmod(v.angle() + PI, TAU / 5.0) - TAU / 10.0
-				if v.length() < 4.4 - 4.0 * absf(a): i.set_pixel(xx, yy, Color.WHITE)
+	var i := Sacramento._img(48, 32, Color("f6f3ea"))
+	if city: i = antalya_img()
 	else:                                                        # California: star, bear, red stripe
 		i.fill_rect(Rect2i(0, 27, 48, 5), Color("b5292f")); i.fill_rect(Rect2i(8, 4, 2, 6), Color("b5292f")); i.fill_rect(Rect2i(6, 6, 6, 2), Color("b5292f"))
 		var br := Color("7a4a2c")
@@ -362,7 +377,7 @@ func _flag(p: Vector3, tr: bool) -> void:
 		var za := sin(k * 1.5) * .16; var zb := sin((k + 1) * 1.5) * .16; var xa := .06 + k * .85; var xb := xa + .85
 		b.quad(m, p + Vector3(-xa, 7.1, za), p + Vector3(-xb, 7.1, zb), p + Vector3(-xb, 8.8, zb), p + Vector3(-xa, 8.8, za), Vector3(0, 0, -1), Color.WHITE, Rect2(k / 3.0, 0, 1.0 / 3.0, 1))
 	var mi := b.commit(world, "KonFlag"); mi.visibility_range_end = 200.0
-	if Sehir.me and tr: Sehir.spot(p + Vector3.UP, "bayrak", "", "meet")
+	if Sehir.me and city: Sehir.spot(p + Vector3.UP, "bayrak", "", "meet")
 
 # ---------------------------------------------------------------- trees (trunk colliders only)
 func _trunk(b: LowPoly, x: float, z: float, r: float, h: float, col: Color, top := .55) -> void:

@@ -33,7 +33,7 @@ static func register() -> void:
 	Props.register("dressing_shop", {
 		"build": _meshes, "place": _spots,
 		"r": 1.8, "dist": 90.0, "density": [1.0, 1.0, .8], "regions": D.REGIONS,
-		"free_off": .7, "free_r": .5, "free_h": 3.2})    # nothing of the real city (kiosks, benches, neon) in front of it
+		"free_off": .7, "free_r": .5, "free_h": 3.2, "solid": true, "front": Vector2(1.8, .42)})    # nothing of the real city (kiosks, benches, neon) in front of it
 
 # ---------------------------------------------------------------- where
 static func _spots(rect: Rect2, _rng: RandomNumberGenerator, _cell: Vector2i) -> Array:
@@ -41,6 +41,7 @@ static func _spots(rect: Rect2, _rng: RandomNumberGenerator, _cell: Vector2i) ->
 	for s in CityMap.wall_slots(rect, 4.2, .02, 1.5):
 		if not D.dressing_is_shop_slot(s): continue
 		var p: Vector2 = s["pos"]
+		if D.dressing_wall_at(p, s["out"], 1.5, .6) == Vector2.INF: continue      # 9.4.3: a real wall behind it, never a front on its own
 		var k := CityMap.roll(p.x, p.y, "dressing_shop_kind")
 		var a: Dictionary
 		if k < .1:                                               # closed: kepenk down, KİRALIK on it

@@ -14,7 +14,7 @@ static func register() -> void:
 		"build": _hydrant_mesh, "place": _hydrant_spots,
 		"r": .3, "dist": 85.0, "density": [1.0, 1.0, .8], "regions": ["downtown", "park"],
 		"collider": {"cyl": Vector2(.17, .5)}})                # under .55 m: nothing she can ledge-climb
-	Props.register("trash", {
+	Props.register("trash", {"solid": true,
 		"build": _trash_meshes, "place": _trash_spots,
 		"r": .6, "free_r": .3, "dist": 75.0, "density": [1.0, .7, .45], "regions": ["downtown"]})   # free_r: it leans on a wall
 

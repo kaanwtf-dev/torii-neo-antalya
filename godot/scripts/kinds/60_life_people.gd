@@ -23,11 +23,11 @@ const MEET := {"kestane": "kestaneci", "misir": "satici", "cicek": "satici", "ba
 
 static func register() -> void:
 	HUB.get_hub()
-	var base := {"place": _people_spots, "r": 1.45, "free_r": .7, "free_h": 1.6, "dist": 90.0, "density": [1.0, 1.0, 1.0],
+	var base := {"solid": true, "place": _people_spots, "r": 1.45, "free_r": .7, "free_h": 1.6, "dist": 90.0, "density": [1.0, 1.0, 1.0],
 		"regions": REG}
 	Props.register("life_people", base.merged({"spawn": _spawn}))
 	Props.register("life_stalls", base.merged({"place": _stall_spots, "build": _stall_meshes, "clear": false, "free": false, "overlap": false,
-		"collider": {"cyl": Vector2(.55, 1.0)}}))
+		"collider": {"cyl": Vector2(.55, 1.0)}}, true))      # true: our "place", not the people's own (9.4.3: stalls stood where no seller was)
 
 static func _roll(p: Vector2, salt: String) -> float: return CityMap.roll(p.x, p.y, salt)
 
@@ -86,6 +86,7 @@ static func spots(rect: Rect2) -> Array:
 	return out
 
 static func _add(out: Array, p: Vector2, yaw: float, role: String) -> bool:
+	if CityMap.building_at(p.x, p.y) >= 0: return false         # 9.4.3: a corner a building reaches over
 	if CityMap.in_the_way(p.x, p.y, 1.2): return false          # never in a car lane or on the walkers' squares
 	if not CityMap.is_clear(p.x, p.y, 1.4): return false
 	if PERSON.BACK.has(role):                                    # the seller behind the stall needs room too (no wall, kiosk, bench)

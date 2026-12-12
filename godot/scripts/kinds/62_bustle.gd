@@ -26,7 +26,7 @@ static func register() -> void:
 	Props.register("bustle_walk", base.merged({"place": _walk_spots, "spawn": _spawn}))
 	Props.register("bustle_patio", base.merged({"place": _patio_spots, "spawn": _spawn}))
 	Props.register("bustle_bike", base.merged({"place": _bike_spots, "spawn": _spawn}))
-	Props.register("bustle_wait", {"place": _wait_spots, "spawn": _spawn, "r": .45, "free_r": .35, "free_h": 1.8,
+	Props.register("bustle_wait", {"solid": true, "place": _wait_spots, "spawn": _spawn, "r": .45, "free_r": .35, "free_h": 1.8,
 		"dist": 90.0, "density": [1.0, .8, .6], "regions": ["downtown"]})
 
 static func _walk_spots(rect: Rect2, _rng, _cell) -> Array:

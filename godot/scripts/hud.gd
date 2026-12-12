@@ -144,7 +144,7 @@ void fragment() {
 	line.custom_minimum_size = Vector2(690, 0); _sizes(line, 18); v.add_child(line)
 	hint = Label.new(); hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	hint.add_theme_color_override("font_color", Color("7bf7ff")); hint.add_theme_font_size_override("font_size", 13); v.add_child(hint)
-	# the reading box sits on the left, out of the fight; it never takes the mouse or the keys (only Enter closes it)
+	# the reading box sits on the left, out of the fight; it never takes the mouse (E / Enter: see read_push)
 	_rd = PanelContainer.new(); _rd.visible = false; _rd.position = Vector2(12, 330); _rd.size = Vector2(400, 0)
 	var rs := StyleBoxFlat.new(); rs.bg_color = Color(.08, .04, .14, .9); rs.border_color = Color("7bf7ff")
 	rs.set_border_width_all(2); rs.set_corner_radius_all(10); rs.set_content_margin_all(12)
@@ -415,15 +415,31 @@ func _unhandled_input(e: InputEvent) -> void:
 		elif k == KEY_ESCAPE: skip_say()
 		else: return
 		get_viewport().set_input_as_handled()
-	elif _rd.visible and (k == KEY_ENTER or k == KEY_KP_ENTER) and not Overlay.any():      # 💬 Enter: done reading, next one
+	elif _rd.visible and (k == KEY_ENTER or k == KEY_KP_ENTER or (k == KEY_E and read_takes_e())) and not Overlay.any():      # 💬 done reading, next one
+		if k == KEY_E: _e_ms = Time.get_ticks_msec()
 		read_close(); get_viewport().set_input_as_handled()
 
 # ---- 💬 the reading box ----
-# a readable line goes in the queue; one shows at a time (left side, clear of the fight), the next when she closes it
+# a readable line goes in the queue; one shows at a time (left side, clear of the fight), the next when its time is up
+# (Reading.card_secs) or she presses E / Enter / clicks it.
+# WHO GETS E: the world first. While any E prompt is up (talk, shop, plaque, a sign to read, hop on / off the bike) E does
+# that and the card just runs out (its hint says Enter ✓ then). With no prompt up, also while riding too fast to hop
+# off, E moves the card on (hint E ✓) and does nothing else: used_e() keeps the same press from player.gd.
+# No pile-up: at most RQ_MAX wait (the oldest makes room), the same line doesn't come twice in a minute, and one that
+# waited longer than RQ_OLD s is old news. All of them are in the 📜 log.
+const RQ_MAX := 3
+const RQ_OLD := 20.0
+var _rd_seen := {}                  # line -> _t when it came in
+var _e_ms := -9999
+func read_takes_e() -> bool: return Menus.me == null or not Menus.me.e_wanted()
+func used_e() -> bool: return Time.get_ticks_msec() - _e_ms < 150
 func read_push(t: String, who := "") -> void:
 	if t.strip_edges() == "": return
-	for m in _rq: if m["t"] == t: return                          # the same line twice in the queue: once is enough
-	_rq.append({"t": t, "who": who})
+	if _t - float(_rd_seen.get(t, -99.0)) < 60.0: return
+	if _rd_seen.size() > 60: _rd_seen.clear()
+	_rd_seen[t] = _t
+	_rq.append({"t": t, "who": who, "at": _t})
+	while _rq.size() > RQ_MAX: _rq.pop_front()
 	if not _rd.visible: _read_next()
 	else: _read_hint()
 
@@ -434,18 +450,19 @@ func read_close() -> void:
 func read_waiting() -> int: return _rq.size() + (1 if _rd.visible else 0)
 
 func _read_next() -> void:
+	while not Reading.manual() and not _rq.is_empty() and _t - float(_rq[0]["at"]) > RQ_OLD: _rq.pop_front()
 	if _rq.is_empty(): _rd.visible = false; return
 	var m: Dictionary = _rq.pop_front()
 	var t: String = UiScale.bb(str(m["t"])).replace("[b]", "[b][color=#7bf7ff]").replace("[/b]", "[/color][/b]")
 	if str(m["who"]) != "": t = "[color=#ff5fa2][b]%s[/b][/color]  %s" % [m["who"], t]
 	_rd_l.text = t
-	_rd_t = INF if Reading.manual() else Reading.secs(str(m["t"]), 6.0)
+	_rd_t = INF if Reading.manual() else Reading.card_secs(str(m["t"]))
 	_rd.visible = true; _rd.size = Vector2.ZERO
 	_read_hint()
 
 func _read_hint() -> void:
 	var more := ("+%d more ▸    " % _rq.size()) if _rq.size() else ""
-	_rd_h.text = more + ("Enter ✓" if _rd_t == INF else "Enter ✓ · %ds" % ceili(_rd_t))
+	_rd_h.text = more + ("E ✓" if read_takes_e() else "Enter ✓")
 
 func _process(dt: float) -> void:
 	_ban_t -= dt; _ban_up += dt
@@ -454,9 +471,9 @@ func _process(dt: float) -> void:
 		# left side, under the stats; never down into the call box or the skill bar
 		_rd.position.y = maxf(206.0, minf(Screen.bottom(330.0), Screen.bottom(548.0) - _rd.size.y))
 		if _rd_t != INF and not Overlay.any():
-			var was := ceili(_rd_t); _rd_t -= dt
+			_rd_t -= dt
 			if _rd_t <= 0: _read_next()
-			elif ceili(_rd_t) != was: _read_hint()
+		if Engine.get_process_frames() % 10 == 0: _read_hint()
 	var captured := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	cross.visible = captured and not Overlay.any()
 	lock_hint.visible = not captured and not Overlay.any()

@@ -144,6 +144,9 @@ Props.register(id, {
                         starts AT the lift and is free_h tall: a sign 2.6 m up is tested at 2.6-3.6 m, not at the ground
   "free_off": 0.0       move that box this far out along the prop's front (+z after yaw): a flush wall prop tests the
                         space in front of the wall instead of the wall itself (see the wall sign below)
+  "solid":    has a collider   true = never with a corner on a street / the bridge deck or in a sign's post (9.4.3)
+  "front":    Vector2(half w, half d)   the footprint of a solid thing flush on a wall (shopfronts)
+  "road":     false     true = may stand on a street (parked vehicles)
   "ground":   "ray" | "terrain" | number   where y comes from (ray onto the city = kerbs and steps right)
   "lift":     0.0       added to y
 })
@@ -357,6 +360,7 @@ short (`perl -e 'alarm 50; exec @ARGV' godot ...`).
 - Ground shot: `--shot=PATH.png --at=x,z,yaw --clear --hour=13` (or `--hour=22` for night).
 - Close-up with a free camera (no HUD): `--shot=PATH.png --kitcam=camx,camy,camz,tx,ty,tz --at=x,z,0` (`--at` puts her
   near so the cells get built).
+- `--roadcheck` (headless): the whole city swept for things on a road, shopfronts without a wall, overlaps: `ROADCHECK n= bad=`. Run it after adding any solid kind; keep bad=0.
 - `--propsinfo`: one PROPS line after 5.5 s (cells, instances, draw calls, timings, the nearest of each kind — handy
   for --kitcam). `--props=off`, `--props=id,id`. `--near=x,z,r` lists every 3D thing around a spot.
 - Many spots in one run: `--shot=PATH --clear --perftour="x,z,yaw;x,z,yaw" [--tourhours=13,22] [--weather=rain|fog]`

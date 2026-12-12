@@ -6,7 +6,8 @@ Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on to
 
 ## Current state (2026-12-11)
 
-- **ALPHA 9.4.2 · CUP is the newest release** (on `build/next` = `main`): falling into water no longer pins her there (`player.gd` `_stay_on_land` / `_splash_out`: back to where she last stood, else the nearest bank). Test: `--cfwater`.
+- **ALPHA 9.4.3 · DÜZEN is the newest release** (on `build/next` = `main`): reading cards are timed again and E reads them when no E prompt is up (rule in `hud.gd` at `read_push`; save key `gRead` 1 SLOW default / 2 NORMAL / 3 MANUAL, old 0 = SLOW), NPC heads repainted by place (`tools/npc_faces/clean_heads.py`), solid props never on a street (`Props.stands_ok`, `"solid"` / `"road"` keys), Antalya flag (`Kongre.antalya_img`). Tests: `--roadcheck` (headless, `ROADCHECK n= bad=`, must be bad=0), `--faceshots=DIR` (`=cards` headless). Known: the small baked house "TEYZE'NİN EVİ" at (-46, -170) reaches 3 m into the street x=-40 (7.2's own city).
+- ALPHA 9.4.2 · CUP: falling into water no longer pins her there (`player.gd` `_stay_on_land` / `_splash_out`: back to where she last stood, else the nearest bank). Test: `--cfwater`.
 - **ALPHA 9.4.1 · MANZARA** (on `build/next` = `main`): two 7.2 blocks by the bridge, (-188, 12) and (-172, 12), are cut (`Kongre.GONE`), a low lawn stands there (`Kongre.VIEW`), so the Capitol dome shows from Tower Bridge.
 - **ALPHA 9.4 · TARİH is on `build/next` = `main`** (published as a release). Lore + quests for the Sacramento places: 13 history
   plaques (`scripts/tarih.gd`, `assets/side/tarih.json`, save field `tarih`, TARİH page inside the word book tab, reward for all)

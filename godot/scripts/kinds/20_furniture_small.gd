@@ -39,24 +39,24 @@ static func register() -> void:
 		"build": _ptt_mesh, "place": _ptt_spots,
 		"r": .3, "dist": 90.0, "density": [1.0, 1.0, .8], "regions": ["downtown"],
 		"collider": {"cyl": Vector2(.2, 1.3)}})
-	Props.register("furniture_meter", {
+	Props.register("furniture_meter", {"solid": true,
 		"build": _meter_mesh, "place": _meter_spots,
 		"r": .2, "free_r": .15, "dist": 90.0, "density": [1.0, .75, .5], "regions": ["downtown"]})
-	Props.register("furniture_rack", {
+	Props.register("furniture_rack", {"solid": true,
 		"build": _rack_mesh, "place": _rack_spots,
 		"r": .8, "free_r": .5, "free_h": .8, "dist": 90.0, "density": [1.0, .75, .5], "regions": ["downtown", "park"]})
 	Props.register("furniture_planter", {
 		"build": _planter_meshes, "place": _planter_spots,
 		"r": .62, "dist": 90.0, "density": [1.0, .8, .6], "regions": ["downtown", "park"],
 		"collider": {"box": Vector3(1.1, .44, 1.1)}})
-	Props.register("furniture_saksi", {
+	Props.register("furniture_saksi", {"solid": true,
 		"build": _saksi_meshes, "place": _saksi_spots,
 		"r": .45, "free_r": .25, "free_off": .3, "free_h": .8, "dist": 90.0, "density": [1.0, .8, .6], "regions": ["downtown"]})
 	Props.register("furniture_ebox", {
 		"build": _ebox_mesh, "place": _ebox_spots,
 		"r": .5, "free_r": .25, "free_off": .4, "dist": 90.0, "density": [1.0, .75, .5], "regions": ["downtown", "park"],
 		"collider": {"box": Vector3(.9, 1.25, .42)}})
-	Props.register("furniture_atm", {
+	Props.register("furniture_atm", {"solid": true,
 		"build": _atm_mesh, "place": _atm_spots,
 		"r": .4, "free_r": .2, "free_off": .45, "free_h": 1.5, "dist": 90.0, "density": [1.0, 1.0, .8], "regions": ["downtown"]})
 

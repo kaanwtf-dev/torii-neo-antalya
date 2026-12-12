@@ -271,11 +271,12 @@ func _free_lab(readable: bool) -> Dictionary:
 	_fold(old)
 	return old
 
-# a bubble that has to make room: its line goes to the reading box so she can still read it
+# a bubble that has to make room: in MANUAL its line goes to the reading box so she can still read it (9.4.3: otherwise
+# it is only in the 📜 log, street chatter piled up in the cards)
 # (not at the tavla table: those bubbles are the taunts, which the table queues itself)
 func _fold(x: Dictionary) -> void:
 	var n: Label = x["n"]
-	if x.get("bub", false) and not Overlay.is_open("tavla") and Lessons.me and Lessons.me.hud and Lessons.me.hud.has_method("read_push"): Lessons.me.hud.read_push(n.text)
+	if x.get("bub", false) and Reading.manual() and not Overlay.is_open("tavla") and Lessons.me and Lessons.me.hud and Lessons.me.hud.has_method("read_push"): Lessons.me.hud.read_push(n.text)
 	x["life"] = 0.0; x["bub"] = false; n.visible = false
 
 func shake(t: float) -> void: shake_t = maxf(shake_t, t)

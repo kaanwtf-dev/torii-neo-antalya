@@ -632,7 +632,7 @@ func _physics_process(dt: float) -> void:
 	else: _lock.visible = false
 	if wipe != "":
 		_wipe_tick(dt); return
-	if fresh and Input.is_action_just_pressed("interact") and bike:
+	if fresh and Input.is_action_just_pressed("interact") and bike and not (Lessons.me and Lessons.me.hud and Lessons.me.hud.used_e()):
 		if on_bike:
 			if absf(bspeed) > 5: toast("Slow down first! 🚲", 2.5, true)
 			else: _get_off()

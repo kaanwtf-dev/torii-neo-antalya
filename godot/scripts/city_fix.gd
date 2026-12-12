@@ -285,11 +285,15 @@ func _airport_done(j: Dictionary) -> void:
 # what the minimap draws as buildings: city_data.json colliders without the old control tower and terminal,
 # + the airfield's
 const MAP_GONE := [[12.0, 102.0], [-10.0, 102.0]]
+static func is_gone(x: float, z: float) -> bool:
+	for g in MAP_GONE:
+		if absf(x - g[0]) < .1 and absf(z - g[1]) < .1: return true
+	return false
+
 static func map_blocks(list: Array) -> Array:
 	if "--cfoff" in OS.get_cmdline_user_args(): return list
 	var out := list.filter(func(b):
-		for g in MAP_GONE:
-			if absf(float(b[0]) - g[0]) < .1 and absf(float(b[1]) - g[1]) < .1: return false
+		if is_gone(float(b[0]), float(b[1])): return false
 		return not Sacramento.is_gone(float(b[0]), float(b[1])) and not Kongre.is_gone(float(b[0]), float(b[1])) and not Kongre.is_old(float(b[0]), float(b[1])))
 	for b in Airfield.BLOCKS + Sacramento.BLOCKS + EskiSehir.BLOCKS: out.append(b.duplicate())
 	var kb := Kongre.BODY.get_center(); out.append([kb.x, kb.y, Kongre.BODY.size.x * .5, Kongre.BODY.size.y * .5])

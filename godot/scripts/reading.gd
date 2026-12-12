@@ -1,11 +1,13 @@
-# 💬 TEXT speed (8.6): Torii reads Turkish slower than the old timers assumed. One setting (save key gRead,
-# default 0 = MANUAL; old saves without it get MANUAL):
-#   MANUAL - things she's meant to READ (people talking, taunts, story/quest messages) stay until she closes them
-#            (Enter, or a click; E/ESC where they already worked). Speech bubbles get the SLOW time below.
-#   SLOW   - they close by themselves after 6 s + 0.12 s a letter, twice that when the line has Turkish in it
-#   NORMAL - the old timers
-# Pure status pings (+XP, ammo, "saved") stay timed in every mode. Nothing is ever dropped: whatever didn't fit on
-# screen goes to the HUD's reading queue, and the last 30 lines land in the 📜 message log (PAUSE → 📜 LOG).
+# 💬 TEXT speed (8.6, reworked 9.4.3): Torii reads Turkish slower than the old timers assumed. One setting (save key
+# gRead: 1 SLOW = the default, 2 NORMAL, 3 MANUAL). 8.6-9.4.2 defaulted to MANUAL (no key) and wrote 0 for it; neither
+# says she wanted it, so both count as SLOW now.
+#   SLOW   - the reading cards on the left go away by themselves after card_secs(); E (or Enter, a click) = next one.
+#            Speech bubbles: 6 s + 0.12 s a letter, twice that when the line has Turkish in it. Tavla taunts and the
+#            story dialogue wait until she closes them.
+#   NORMAL - the old quick timers, everywhere but the story dialogue
+#   MANUAL - her own choice: the cards wait for her too
+# Pure status pings (+XP, ammo, "saved") stay timed in every mode. The last 30 lines land in the 📜 message log
+# (PAUSE → 📜 LOG), also the ones that never got their turn on screen.
 class_name Reading
 extends RefCounted
 
@@ -14,11 +16,16 @@ const LOG_MAX := 30
 static var lines: Array = []          # [{who, t}] oldest first, BBCode kept
 static var _re: RegEx
 
-static func mode() -> int: return clampi(SaveBridge.get_i("gRead", 0), 0, 2)
+static func mode() -> int:              # index into MODES
+	var v := SaveBridge.get_i("gRead", 1)
+	return 0 if v == 3 else (2 if v == 2 else 1)
 static func manual() -> bool: return mode() == 0
 static func normal() -> bool: return mode() == 2
 static func label() -> String: return "💬 TEXT: %s" % MODES[mode()]
-static func cycle() -> void: SaveBridge.data["gRead"] = (mode() + 1) % 3
+static func cycle() -> void: SaveBridge.data["gRead"] = [1, 2, 3][mode()]      # MANUAL → SLOW → NORMAL → MANUAL
+
+# how long a reading card stays up by itself: 4 s + .08 s a letter, 6 to 15 s
+static func card_secs(t: String) -> float: return clampf(4.0 + .08 * plain(t).length(), 6.0, 15.0)
 
 static func plain(t: String) -> String:
 	if _re == null: _re = RegEx.new(); _re.compile("\\[[^\\]]*\\]")

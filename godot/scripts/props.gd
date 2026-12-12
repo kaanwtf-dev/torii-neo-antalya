@@ -189,6 +189,7 @@ func setup(w: Node3D, p: Node3D) -> void:
 	_start_frame = Engine.get_physics_frames() + 2       # the city's colliders exist in physics from the next step on
 	_set_up = true
 	if aerial != "": _dev_aerial(aerial)
+	if "--roadcheck" in OS.get_cmdline_user_args(): load("res://scripts/road_check.gd").run(self)      # dev: things on the road, floating shops, overlaps
 
 # the detail-density hook: 0..1, multiplies every kind's density (a future GRAFİK / DETAIL option, or the governor).
 # Not saved by the kit. Everything re-plans on the next scan.
@@ -411,6 +412,31 @@ func _lives(K: Dictionary, rect: Rect2) -> bool:
 		if (regs as Array).has(CityMap.region_of(p.x, p.y)): return true
 	return false
 
+# 9.4.3: the ground a solid kind covers, in its own frame: [half size, how far its middle sits out along +z]. A kind is
+# solid with a collider or "solid": true ("front": Vector2(half width, half depth) = a thing flush on a wall)
+static func is_solid(K: Dictionary) -> bool: return K.get("solid", K.get("collider") is Dictionary)
+static func footprint(K: Dictionary) -> Array:
+	if K.has("front"): return [K["front"], (K["front"] as Vector2).y]
+	var col = K.get("collider")
+	if col is Dictionary: return [Vector2(col["box"].x, col["box"].z) * .5 if col.has("box") else Vector2.ONE * (col["cyl"] as Vector2).x, 0.0]
+	return [Vector2.ONE * minf(float(K.get("r", .4)), .28), 0.0]
+
+# may a solid thing stand here? Never with a corner on a street or the bridge deck (parked vehicles say "road": true,
+# signs on the kerb "block": true), never in a sign's or a traffic light's post (those belong to another cell's crossing)
+static func stands_ok(K: Dictionary, x: float, z: float, yaw: float, sc := 1.0) -> bool:
+	if K.get("block", false): return true
+	var F := footprint(K); var h: Vector2 = F[0] * sc
+	var ax := Vector2(cos(yaw), -sin(yaw)); var az := Vector2(sin(yaw), cos(yaw)); var c := Vector2(x, z) + az * float(F[1])
+	if not K.get("road", false):
+		for o: Vector2 in [Vector2.ZERO, Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
+			var q := c + ax * h.x * o.x + az * h.y * o.y
+			if CityMap.surface(q.x, q.y) in [CityMap.ROAD, CityMap.DECK]: return false
+	var cr := Vector2(roundf(c.x / 40.0), roundf(c.y / 40.0)) * 40.0
+	for t: Vector2 in SignsKit.TRAVEL:
+		var d := SignsKit.approach_pos(cr, t) - c
+		if absf(d.dot(ax)) < h.x + .2 and absf(d.dot(az)) < h.y + .2: return false
+	return true
+
 # plan ONE kind of a cell: ask its generator, drop what's blocked, remember the rest (always the same result)
 func _plan(C: Dictionary, key: Vector2i) -> void:
 	var i: int = C["next"]; C["next"] = i + 1
@@ -427,6 +453,13 @@ func _plan(C: Dictionary, key: Vector2i) -> void:
 	var free_off := float(K.get("free_off", 0.0)); var free_h := float(K.get("free_h", 1.4))
 	# the height band this kind fills over the ground: a sign high on a wall doesn't clash with trash below it
 	var band_lo := lift if lift > .1 else 0.0; var band_hi := band_lo + free_h
+	var solid := is_solid(K)
+	var near_by := []                              # the cells next door that are planned: two things never share a spot across the border
+	if overlap:
+		for gx in [-1, 0, 1]:
+			for gz in [-1, 0, 1]:
+				var N = _cells.get(key + Vector2i(gx, gz))
+				if N != null and N != C and not (N["taken"] as Array).is_empty(): near_by.append(N["taken"])
 	var taken: Array = C["taken"]                  # [x, z, r, lo, hi] (band over its ground) of everything placed so far
 	for p in list:
 		if not (p is Dictionary) or not p.has("pos"): continue
@@ -436,11 +469,18 @@ func _plan(C: Dictionary, key: Vector2i) -> void:
 		var rr := r * (float(p["scale"]) if p.get("scale") is float else 1.0)
 		if clear and not CityMap.is_clear(x, z, rr): continue
 		if polite and CityMap.in_the_way(x, z, rr): continue
+		if solid and not stands_ok(K, x, z, float(p.get("yaw", 0.0)), rr / r): continue
 		if overlap:
 			var clash := false
 			for t in taken:
 				var m: float = t[2] + rr
 				if (t[0] - x) * (t[0] - x) + (t[1] - z) * (t[1] - z) < m * m and band_lo < t[4] and t[3] < band_hi: clash = true; break
+			if not clash and not rect.grow(-3.0).has_point(Vector2(x, z)):
+				for T: Array in near_by:
+					for t in T:
+						var m: float = t[2] + rr
+						if (t[0] - x) * (t[0] - x) + (t[1] - z) * (t[1] - z) < m * m and band_lo < t[4] and t[3] < band_hi: clash = true; break
+					if clash: break
 			if clash: continue
 		var y: float
 		if pos is Vector3: y = pos.y

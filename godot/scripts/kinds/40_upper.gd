@@ -8,9 +8,9 @@ extends RefCounted
 
 const D := preload("res://scripts/kinds/40_dressing.gd")
 
-enum { AC, AC2, DISH, FLOWERS, BAL_LAUNDRY, BAL_PLANTS, SHUTTER_G, SHUTTER_B, LINE, FLAG, LAMP }
+enum { AC, AC2, DISH, FLOWERS, BAL_LAUNDRY, BAL_PLANTS, SHUTTER_G, SHUTTER_B, LINE, FLAG, FLAG_A, LAMP }
 # the word a variant teaches when she passes (Sehir "meet"), "" = none
-const MEET := {AC: "klima", DISH: "canak_anten", BAL_LAUNDRY: "camasir", BAL_PLANTS: "balkon", FLAG: "bayrak"}
+const MEET := {AC: "klima", DISH: "canak_anten", BAL_LAUNDRY: "camasir", BAL_PLANTS: "balkon", FLAG: "bayrak", FLAG_A: "bayrak"}
 
 static func register() -> void:
 	Props.register("dressing_upper", {
@@ -22,6 +22,7 @@ static func register() -> void:
 # ---------------------------------------------------------------- where
 static func _spots(rect: Rect2, rng: RandomNumberGenerator, _cell: Vector2i) -> Array:
 	var out := []
+	var flown := {}                                                           # buildings with a flag already
 	var fl := {}                                                              # building -> its floors
 	for s in CityMap.wall_slots(rect, 3.4, .02, 1.3):
 		if s["surf"] == CityMap.GRASS: continue
@@ -35,7 +36,8 @@ static func _spots(rect: Rect2, rng: RandomNumberGenerator, _cell: Vector2i) -> 
 		# the ground floor: a wall lamp where there's no shop
 		if rng.randf() < .12 and not shop and not D.dressing_is_shop_slot(s):
 			_put(out, p, o, s["yaw"], g + 2.45, LAMP, .35)
-		var flag := front and CityMap.roll(b["x"], b["z"], "dressing_flag") < .3
+		var fr := CityMap.roll(b["x"], b["z"], "dressing_flag")       # 9.4.3: a flag at a window is rare, most of them the city's own
+		var flag := front and fr < .09
 		for fi in floors.size():
 			var f: float = floors[fi]
 			if f + 2.0 > h - .2: continue                                     # no room under the roof line
@@ -43,7 +45,7 @@ static func _spots(rect: Rect2, rng: RandomNumberGenerator, _cell: Vector2i) -> 
 			var r := rng.randf(); var r2 := fmod(r * 37.0, 1.0)     # one number per spot: r picks the thing, r2 its style
 			var v := -1
 			if front:
-				if flag and fi == floors.size() - 1 and r > .8: v = FLAG
+				if flag and fi == floors.size() - 1 and r > .8 and not flown.has(s["b"]): v = FLAG if fr < .03 else FLAG_A; flown[s["b"]] = true
 				elif r < .05: v = BAL_LAUNDRY if r2 < .55 else BAL_PLANTS
 				elif r < .085: v = FLOWERS
 				elif r < .115: v = AC if r < .105 else AC2
@@ -82,6 +84,8 @@ static func _tiles() -> void:
 	Kit.tile("dressing_glass", 16, 16, func(i: Image):                  # a window pane with its cross
 		i.fill(Color("9ab8c8")); Kit.p_rect(i, 0, 0, 16, 5, Color("b4ccd8"))
 		Kit.p_frame(i, Color("eeeae0")); Kit.p_rect(i, 7, 0, 2, 16, Color("eeeae0")); Kit.p_rect(i, 0, 7, 16, 1, Color("eeeae0")))
+	Kit.tile("dressing_flag_a", 48, 32, func(i: Image):                 # the city's flag (Kongre draws it)
+		var f := Kongre.antalya_img(false); f.resize(48, 32, Image.INTERPOLATE_LANCZOS); f.convert(i.get_format()); i.blit_rect(f, Rect2i(0, 0, 48, 32), Vector2i.ZERO))
 	Kit.tile("dressing_flag", 24, 16, func(i: Image):                   # al bayrak: white crescent + star on red
 		i.fill(Color("d9262b"))
 		Kit.p_circle(i, 9, 8, 4.6, Color.WHITE); Kit.p_circle(i, 10.4, 8, 3.7, Color("d9262b"))
@@ -149,14 +153,14 @@ static func _mesh(v: int) -> Kit.Mesher:
 				m.box(Vector3(x, 1.9, .3), Vector3(.04, .04, .6), alu)
 			m.box(Vector3(0, 1.9, .56), Vector3(2.2, .02, .02), Color("dedad0"))
 			D.dressing_washing(m, -1.0, 1.0, 1.89, .56)
-		FLAG:                                                            # al bayrak hung flat from a window, gently rippled
+		FLAG, FLAG_A:                                                    # a flag hung flat from a window, gently rippled
 			_window(m, .9)
 			m.box(Vector3(0, 2.0, .1), Vector3(1.9, .04, .04), Color("e0d8c0"))           # the rod it hangs from
 			m.shade = false
 			var zs := [.05, .11, .06, .12]
 			for k in 3:
 				var x0 := -.85 + k * .5667; var x1 := x0 + .5667
-				m.quad(Vector3(x0, .85, zs[k]), Vector3(x1, .85, zs[k + 1]), Vector3(x1, 1.98, zs[k + 1]), Vector3(x0, 1.98, zs[k]), "dressing_flag", Rect2(k / 3.0, 0, 1 / 3.0, 1))
+				m.quad(Vector3(x0, .85, zs[k]), Vector3(x1, .85, zs[k + 1]), Vector3(x1, 1.98, zs[k + 1]), Vector3(x0, 1.98, zs[k]), "dressing_flag" if v == FLAG else "dressing_flag_a", Rect2(k / 3.0, 0, 1 / 3.0, 1))
 			m.shade = true
 		LAMP:                                                            # a wall lantern, lit after dark
 			m.box(Vector3(0, .02, .02), Vector3(.14, .22, .04), Color("5f6676"))

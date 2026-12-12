@@ -822,6 +822,10 @@ func _nz_reward(n: int) -> void:
 # ---------------------------------------------------------------- guarded chests
 func _spawn_chest(x: float, z: float) -> void:
 	var at := _street(x, z)
+	for i in 24:                                  # 9.4.3: never on a street (cars) or half in a wall
+		if not CityMap.surface(at.x, at.z) in [CityMap.ROAD, CityMap.DECK, CityMap.BUILDING] and not CityMap.is_road(at.x - 1.2, at.z) and not CityMap.is_road(at.x + 1.2, at.z) \
+			and not CityMap.is_road(at.x, at.z - 1.0) and not CityMap.is_road(at.x, at.z + 1.0) and CityMap.is_free(at.x, at.z, 1.1, 1.4, at.y): break
+		at = _street(x, z, 7.0)
 	var g := Node3D.new(); world.add_child(g); g.position = at
 	var wood := _mat(Color("6b4a2f")); var iron := _mat(Color("8a8a95")); var gold := _mat(Color("ffd24a"), false, 1.0, false, .5)
 	_mi(g, _box(1.7, .95, 1.15), wood, Vector3(0, .48, 0))

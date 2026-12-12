@@ -25,7 +25,7 @@ const PINK := Color("ff5fa2")
 const CYAN := Color("7bf7ff")
 const GOLD := Color("ffd66b")
 const PURP := Color("b06bff")
-var GAME_VER := "ALPHA 9.4.2 · CUP"
+var GAME_VER := "ALPHA 9.4.3 · DÜZEN"
 var PATCHES: Array = []
 var _gpatches := 0                     # how many of PATCHES are Godot notes (shown in full)
 var torii: CharacterBody3D
@@ -346,7 +346,7 @@ func _opt_text() -> void:
 	_opt_btns["shades"].text = "🕶 SHADES: %s" % ("ON" if _shades_on() else "OFF")
 	_opt_btns["fs"].text = "⛶ FULLSCREEN [X]"
 	if _opt_btns.has("review"): _opt_btns["review"].text = Review.level_label()
-	if _opt_btns.has("read"): _opt_btns["read"].text = Reading.label() + ["  (stays until you close it: Enter)", "  (closes slowly by itself)", "  (the old quick timers)"][Reading.mode()]
+	if _opt_btns.has("read"): _opt_btns["read"].text = Reading.label() + ["  (cards stay until you press E)", "  (cards close by themselves · E = next)", "  (the old quick timers)"][Reading.mode()]
 	if _opt_btns.has("text"): _opt_btns["text"].text = "🔠 YAZI BOYUTU · TEXT SIZE: %s" % UiScale.label()
 
 func _flag(k: String) -> bool: return SaveBridge.data.get(k, false) == true
@@ -639,6 +639,14 @@ static func _sys(cname: String) -> Object:
 	if not _cls.has(cname): return null
 	var o = load(_cls[cname]).get("me")
 	return o if is_instance_valid(o) else null
+
+# 9.4.3: does E have something to do in the world right now? (the HUD's cards only take E when it hasn't)
+func e_wanted() -> bool:
+	if _prompt_text() != "": return true
+	if Items.me and is_instance_valid(torii) and not torii.get("on_bike") and not Items.me._chest_near().is_empty(): return true
+	for s in [Props.me, Sehir.me]:
+		if s and s.get("_prompt") is Label3D and (s.get("_prompt") as Label3D).visible: return true
+	return false
 
 func _prompt_text() -> String:
 	if not is_instance_valid(torii) or torii.get("dead") == true: return ""

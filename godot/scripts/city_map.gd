@@ -147,7 +147,7 @@ static func _load() -> void:
 		for c in baked.get("buildings", []):
 			var x := float(c[0]); var z := float(c[1]); var hw := float(c[2]); var hd := float(c[3])
 			var id := buildings.size()
-			if Sacramento.is_gone(x, z) or Kongre.is_gone(x, z): x = 9000.0; z = 9000.0; hw = .1; hd = .1      # 9.1: cut for the Ziggurat (the ids stay)
+			if Sacramento.is_gone(x, z) or Kongre.is_gone(x, z) or CityFix.is_gone(x, z): x = 9000.0; z = 9000.0; hw = .1; hd = .1      # 9.1: cut for the Ziggurat (the ids stay). 9.4.3: the old airport terminal too: its shops floated on the street
 			var roof := float(c[4])
 			if Kongre.is_old(x, z): var kb := Kongre.BODY; x = kb.get_center().x; z = kb.get_center().y; hw = kb.size.x * .5; hd = kb.size.y * .5; roof = Kongre.ROOF      # 9.2: the new Capitol
 			buildings.append({"id": id, "x": x, "z": z, "hw": hw, "hd": hd, "h": roof, "rect": Rect2(x - hw, z - hd, hw * 2, hd * 2),

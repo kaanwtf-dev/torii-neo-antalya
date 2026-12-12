@@ -450,9 +450,9 @@ func say_taunt(kind: String) -> void:
 	if size != "sm" and randf() < (.9 if size == "mega" else .45): fl = (T.D["TVFLAVOR"] as Array).pick_random()
 	_push_taunt({"tr": t[0], "en": t[1], "size": size, "ttl": _ttl(t), "tilt": 0.0 if size == "sm" else randf_range(-.045, .045), "flavor": fl, "v": t})
 
-# 💬 TEXT (Reading): MANUAL = up until she closes it (click, E or Enter); SLOW = 6 s + .12 s a letter, x2 (it's Turkish); NORMAL = 5 s
+# 💬 TEXT (Reading): up until she closes it (click, E or Enter), in MANUAL and SLOW; NORMAL = 5 s
 func _ttl(t: Array) -> float:
-	return INF if Reading.manual() else Reading.secs("%s (%s)" % [t[0], t[1]], 5.0)
+	return INF if not Reading.normal() else Reading.secs("%s (%s)" % [t[0], t[1]], 5.0)
 
 # one taunt on the table at a time: a new one while she's still reading waits in the queue (nothing is dropped)
 func _push_taunt(d: Dictionary) -> void:
