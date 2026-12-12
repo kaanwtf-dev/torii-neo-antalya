@@ -338,9 +338,19 @@ func _build_nav() -> void:
 		if s < 0: c.rotation.x = PI
 		marker.add_child(c)
 	arrow = Node3D.new(); arrow.name = "NavArrow"; arrow.visible = false; world.add_child(arrow)
-	var pm := PrismMesh.new(); pm.size = Vector3(.62, .9, .14)
-	var a := MeshInstance3D.new(); a.mesh = pm; a.material_override = _unlit(Color("ffd66b"))
-	a.rotation.x = PI / 2; a.position.z = .2; arrow.add_child(a)       # the prism's tip points +z
+	# 8.5: a solid pink 3D arrow (pyramid head + square shaft, white tip) that reads from any angle; points +z
+	var head := CylinderMesh.new(); head.top_radius = 0.0; head.bottom_radius = .42; head.height = .62
+	head.radial_segments = 4; head.rings = 1
+	var a := MeshInstance3D.new(); a.mesh = head; a.material_override = _unlit(Color("ff5fa8"))
+	a.rotation.x = PI / 2; a.position.z = .45; arrow.add_child(a)
+	var tip := CylinderMesh.new(); tip.top_radius = 0.0; tip.bottom_radius = .13; tip.height = .2
+	tip.radial_segments = 4; tip.rings = 1
+	var t2 := MeshInstance3D.new(); t2.mesh = tip; t2.material_override = _unlit(Color("fff0f7"))
+	t2.rotation.x = PI / 2; t2.position.z = .69; arrow.add_child(t2)
+	var shaft := BoxMesh.new(); shaft.size = Vector3(.2, .2, .55)
+	var sh := MeshInstance3D.new(); sh.mesh = shaft; sh.material_override = _unlit(Color("c2367a"))
+	sh.position.z = -.12; arrow.add_child(sh)
+	arrow.scale = Vector3(2.1, .6, 1.7)   # wide + flat so the arrow shape reads from above
 
 func _unlit(c: Color, alpha := false) -> StandardMaterial3D:
 	var m2 := StandardMaterial3D.new(); m2.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m2.albedo_color = c
@@ -383,7 +393,8 @@ func _nav(dt: float) -> void:
 	var here := torii.global_position
 	var flat := Vector2(t3.x - here.x, t3.z - here.z)
 	arrow.visible = on and flat.length() > 8.0 and not bool(torii.get("dead"))
-	arrow.global_position = here + Vector3(0, 3.4 + sin(_t * 4.0) * .15, 0)
+	var fd := Vector3(flat.x, 0, flat.y).normalized()   # 8.5: lies on the ground ahead of her, the chase cam sees it from above
+	arrow.global_position = here + fd * (3.0 + sin(_t * 4.0) * .3) + Vector3(0, .35, 0)
 	arrow.rotation = Vector3(0, atan2(flat.x, flat.y), 0)
 
 # ---------------------------------------------------------------- bosses
