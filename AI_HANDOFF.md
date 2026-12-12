@@ -6,6 +6,15 @@ Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on to
 
 ## Current state (2026-12-11)
 
+- **ALPHA 8.10 · KEKO is on `build/next` = `main`** (published as a release). New mob "keko" (enemy.gd NEW_STATS/KIND,
+  arch skirm, atk jab + new "whip" (tespih backhand), gait "keko" swagger). Body: MobModels.keko() = npc male base,
+  `keko_dress(model, seed)` runs after it's in the tree (NpcLook.dress flat colours: mid-tone navy/black suit, 3 white
+  stripes per limb via `_stripes`, zip, white sneakers, stubble cap + shaved lines, unibrow, "tespih" node spun in
+  Enemy._process, "cay" glass shown only while squatting). States: "squat" (crew of 2-3, meta "crew", Spawner.keko_crew;
+  pool when L>=2 and night or SkyCycle hour >= 17.5; encounters at night) -> she comes within 17 m -> notice -> "block"
+  (walks in front of her, Sehir lines.keko trash talk via Audio.mob_talk, gruff VOICE) -> chase. First hit: crew joins,
+  45% a friend runs in (lines.keko_call). Kill teaches keko/tespih; 35% çay drop. 5 new sehir words (keko, tespih, kurus,
+  hayirdir, oglum). Dev: `--kekoshots=DIR [--at=x,z,yaw]` (squat dusk, close, stand, talk, fight).
 - **ALPHA 8.9 · TAMİR is on `build/next` = `main`** (published as a release). Small bug sweep: bike bar moved back/up
   (`BikeLook.GRIP` (.30, 1.46, .36), `BikeLook.fix_bars` called on every bike.glb instance in main + quests; adds head tube,
   stem, fork; `ToriiPose.BK_GRIP` reads it; BIKECLOSE now prints her lean: 20-24°, hands 0.000); atmosphere_fx motes are
@@ -176,6 +185,8 @@ Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on to
 - Never put Torii's real photo (`assets/screenshots/torii face.jpg`) in git — it's ignored on purpose.
 
 ## Log
+- 2026-12-11 Claude (builder): **8.10 KEKO shipped**: keko street-tough crews (squat, block + trash talk, tespih whip,
+  call friends), 14 lines + 5 words via Sehir. Boot close/reload clean, --sehircheck bad=0, --kekoshots checked.
 - 2026-12-11 Claude (builder): **8.9 TAMİR shipped**: bike stem/upright pose, motes/litter, small talk passers-by only,
   word book count, no encounters in kill steps. Boot close/reload clean, --sehircheck bad=0, BIKECLOSE lean 20-24° hands 0.
 - 2026-12-11 Claude (builder): **8.8 KÖPRÜ shipped**: Sacramento Tower Bridge (gold lattice towers, lift span, cables,
