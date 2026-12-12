@@ -187,6 +187,7 @@ var ph := 0.0
 var orbit_dir := 1.0
 var dodge_cd := 0.0
 var talk_cd := 0.0
+var imp_cd := randf_range(3.0, 9.0)   # 8.6: imps squeak "Şaka yapıyorsun!" now and then (mostly when hit or when they miss)
 var ch_dir := Vector3.ZERO
 var ch_cd := 2.0
 var sum_t := 5.0
@@ -468,6 +469,7 @@ func hit(d: float, from_dir := Vector3.ZERO, opts := {}) -> void:
 		if heavy: Fx.me.shake(.12)
 	Bus.emit_ev("enemy_hit", {"enemy": self, "pos": global_position, "dmg": d, "heavy": heavy, "crit": crit, "src": last_src})
 	sfx("enemy_hit_heavy" if heavy else "enemy_hit", global_position)
+	if hp > 0: _imp_quip(.35)
 	if flags.has("boss") and hp > 0:                  # 7.2's battle quiz marks (the quiz owner listens)
 		if not _q66 and hp < max_hp * .66: _q66 = true; Bus.emit_ev("boss_quiz", {"enemy": self, "at": .66})
 		elif not _q33 and hp < max_hp * .33: _q33 = true; Bus.emit_ev("boss_quiz", {"enemy": self, "at": .33})
@@ -601,6 +603,7 @@ func _physics_process(dt: float) -> void:
 			else:
 				move = _chase(dir, d, spd, dt)
 				if not status.has("fear"): _think(d, dir, dt)
+				_imp_quip(dt * .03)                    # 8.6: and now and then, just because
 		"windup":
 			st_t -= dt; _face(dir, dt, .35)                # tracks her slowly: side-step and it whiffs
 			if atk_id == "pounce" or atk_id == "bite": move = Vector3.ZERO
@@ -610,7 +613,9 @@ func _physics_process(dt: float) -> void:
 			move = fwd() * float(atk.get("lunge", 0.0)) * clampf(st_t / maxf(.01, st_len) + .3, 0.0, 1.0)
 			if not atk_hit and d < float(atk.get("reach", 2.0)) + radius and absf(fwd().signed_angle_to(dir, Vector3.UP)) < float(atk.get("arc", 1.2)) * .5 + .2:
 				_land_hit(dir)
-			if st_t <= 0: _set_state("recover", float(atk.get("rec", .5)))
+			if st_t <= 0:
+				if not atk_hit: _imp_quip(.5)               # whiffed
+				_set_state("recover", float(atk.get("rec", .5)))
 		"recover", "flinch", "stagger", "stun":
 			st_t -= dt
 			if st_t <= 0: _set_state("chase")
@@ -781,10 +786,11 @@ func _land_hit(dir: Vector3) -> void:
 		if Bandit.me: Bandit.me.yelp()
 		return
 	var res := strike_torii(torii, dm, global_position, str(atk.get("kind", "melee")), self)
-	if res.is_empty() or res.get("parried", false): return
+	if res.is_empty() or res.get("parried", false):
+		_imp_quip(.5); return                          # she dodged it
 	if res.get("blocked", false):
 		kb = -fwd() * 3.0                              # bounced off her guard
-		return
+		_imp_quip(.5); return
 	if atk.has("kb") and torii.has_method("knockback"): torii.knockback(dir, float(atk["kb"]))
 	if atk.has("status") and torii.has_method("set_status"): torii.set_status(str(atk["status"]), 3.0)
 	_landed()
@@ -903,6 +909,14 @@ func _ray_ground(x: float, z: float, from_y: float, fallback: float) -> float:
 	var h := get_world_3d().direct_space_state.intersect_ray(q)
 	return h["position"].y if h else fallback
 
+func _imp_quip(chance: float) -> void:
+	if type != "imp" or imp_cd > 0 or randf() > chance or not is_alive(): return
+	imp_cd = randf_range(10.0, 20.0)
+	var ln := Sehir.line("imp")
+	if ln[0] == "": return
+	say("\"%s\" (%s)" % [ln[0], ln[1]], Color("ffd6e8"), 2.4)
+	if Audio.me: Audio.me.squeak(ln[0], global_position)
+
 func _talk(chance: float) -> void:
 	if talk_cd > 0 or randf() > chance or not Fx.me: return
 	talk_cd = 4.0
@@ -922,6 +936,7 @@ func _process(dt: float) -> void:
 		return
 	if Overlay.any(): return
 	flash_t -= dt
+	imp_cd -= dt
 	var ov: Material = _overlay
 	if flash_t > 0: ov = _red
 	elif state in ["windup", "cwind"] and st_t < st_len * .6 and fmod(st_t, .14) < .07:

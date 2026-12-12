@@ -36,6 +36,10 @@ static var all: Array = []          # every person, for Npc.find_near()
 static var _ident := {}
 var npc_name := ""
 var puppet_speed := 0.0         # mode "puppet": someone else moves us; > 0 = walking/running gait
+var bonk_t := 0.0               # 8.6 FriendlyHit: she hit us — a flinch back for a moment
+var hurry_t := 0.0              # 8.6: walkers hurry off for a few steps after being hit
+var _model: Node3D
+var _model_rx := 0.0
 
 # kind: "male"/"female"; outfit: texture path; sc: 7.2's scale (kids are ~0.65)
 # look >= 0: a mix-and-match look seeded by it (NpcLook); -1 = the plain outfit (Kaan, story people with fixed looks)
@@ -45,9 +49,11 @@ var look_mat: ShaderMaterial
 func setup(kind: String, outfit: String, sc: float, who: Node3D, look := -1, hint := "") -> void:
 	torii = who; scene_kind = kind
 	all.append(self)
+	add_to_group("friendly")
 	if not _scenes.has(kind): _scenes[kind] = load(BASES[kind][0])
 	var model: Node3D = _scenes[kind].instantiate()
 	add_child(model)
+	_model = model; _model_rx = model.rotation.x
 	scale = Vector3.ONE * sc * PERSON_H / BASES[kind][1]
 	var tex: Texture2D = load(outfit)
 	var sk: Skeleton3D
@@ -72,6 +78,11 @@ func setup(kind: String, outfit: String, sc: float, who: Node3D, look := -1, hin
 func _process(dt: float) -> void:
 	if not pose: return
 	t += dt
+	hurry_t -= dt
+	if bonk_t > 0 and _model:
+		bonk_t -= dt
+		_model.rotation.x = _model_rx - sin(clampf(1.0 - bonk_t / .45, 0.0, 1.0) * PI) * .32
+		if bonk_t <= 0: _model.rotation.x = _model_rx
 	# people far from her don't need animating
 	if torii and global_position.distance_squared_to(torii.global_position) > 90.0 * 90.0: return
 	match mode:
@@ -85,7 +96,8 @@ func _process(dt: float) -> void:
 		_: _idle()
 
 func _walk(dt: float) -> void:
-	walk.t = fmod(walk.t + walk.sp * slow * dt, 4.0)
+	var hurry := 2.3 if hurry_t > 0 else 1.0
+	walk.t = fmod(walk.t + walk.sp * slow * hurry * dt, 4.0)
 	var h := 17.0
 	var seg := int(walk.t)
 	var u: float = (walk.t - seg) * 2.0 - 1.0
@@ -95,7 +107,7 @@ func _walk(dt: float) -> void:
 		1: x += h; z += u * h; ry = 0.0
 		2: x -= u * h; z += h; ry = -PI / 2
 		_: x -= h; z -= u * h; ry = PI
-	var phase := t * 6.4 * slow + ph
+	var phase := t * 6.4 * slow * (1.5 if hurry_t > 0 else 1.0) + ph
 	_gait(phase, .5)
 	_ground_cd -= dt
 	if _ground_cd <= 0:
@@ -178,6 +190,10 @@ static func find_near(at: Vector3, r: float) -> Npc:
 		if dx * dx + dz * dz < bd: bd = dx * dx + dz * dz; best = n
 	return best
 
+# 8.6 FriendlyHit: she hit us. No damage, just a flinch back (on the model, so whoever moves us keeps doing so)
+func bonk(_dir: Vector3) -> void:
+	bonk_t = .45
+
 # turn to look at her (people she's talking to)
 func face(p: Vector3) -> void:
 	rotation.y = atan2(p.x - global_position.x, p.z - global_position.z)
@@ -191,6 +207,7 @@ static func _box(parent: Node3D, size: Vector3, at: Vector3, col: Color, rot := 
 # kind: cat (Pamuk), fatcat, cleo, golddog, banditman, dino, kusum
 static func critter(kind: String) -> Node3D:
 	var g := Node3D.new(); g.name = kind
+	g.add_to_group("friendly"); g.set_meta("critter", true)        # 8.6 FriendlyHit: hitting them is harmless
 	match kind:
 		"cat", "fatcat", "cleo":
 			var c := Color("f4f2ee") if kind == "cat" else (Color("d8a53e") if kind == "fatcat" else Color("2a2438"))

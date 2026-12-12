@@ -281,6 +281,7 @@ func _strike(rng: float, arc: float, mult: float, opts: Dictionary, big := false
 		var dir := to / d if d > .01 else f
 		p.hit_enemy(e, r[0], dir, o)
 		n += 1
+	FriendlyHit.strike_arc(p, rng, arc, _hits, ring)       # 8.6: people and animals only flinch and complain
 	if n > 0 and not _connected:                          # the first contact of a move: a bigger freeze on big ones
 		_connected = true
 		p.wear()                                          # 8.6: a move wears the weapon once, and only when it lands on a monster

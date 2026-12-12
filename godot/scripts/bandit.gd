@@ -28,6 +28,7 @@ var _ray_t := 0.0
 var _gy := 0.0
 
 func setup(model: Node3D, follow: CharacterBody3D) -> void:
+	add_to_group("friendly")                                   # 8.6 FriendlyHit: her hits only make him yelp
 	me = self; torii = follow
 	add_child(model)
 	for i in 4: legs.append(model.find_child("leg_%d" % i, true, false))
@@ -42,6 +43,10 @@ func _ground(x: float, z: float, from_y: float) -> float:
 	q.exclude = [torii.get_rid()]; q.collision_mask = 1
 	var hit := get_world_3d().direct_space_state.intersect_ray(q)
 	return hit.position.y if hit else from_y
+
+# 8.6 FriendlyHit leaves him alone while he's in a fight (darting at, biting or holding off monsters)
+func busy() -> bool:
+	return _dash != null or _duel or _back_t > 0
 
 # a monster on chest-duel crowd duty hit him: a yelp, he shakes it off (he never goes down)
 func yelp() -> void:

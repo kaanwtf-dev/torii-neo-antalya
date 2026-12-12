@@ -423,6 +423,9 @@
  "routes": [{"no": "KL08", "from": "Konyaaltı", "to": "Lara"}, {"no": "VS18", "from": "Otogar", "to": "Kaleiçi"}, {"no": "600", "from": "Havalimanı", "to": "Şehir Merkezi"}, {"no": "LF10", "from": "Liman", "to": "Hastane"}, {"no": "AT01", "from": "Saat Kulesi", "to": "Üniversite"}, {"no": "CM22", "from": "Cumhuriyet Meydanı", "to": "Konyaaltı Plajı"}],
  "stop_signs": [["DURAK", "stop"], ["OTOBÜS DURAĞI", "bus stop"], ["HER 15 DAKİKADA BİR", "every 15 minutes"], ["SON DURAK", "last stop"]],
  "lines": {
+  "ouch": [["Ah!", "Ouch!", "extra"], ["Ayy!", "Ow!", "extra"], ["Ay, acıdı!", "Ouch, that hurt!", "extra"], ["Ne yapıyorsun?!", "What are you doing?!", "extra"], ["Dikkat et!", "Watch out!", "extra"]],
+  "ouch_grumble": [["Bu kız deli!", "This girl is crazy!", "extra"], ["Aman Allahım!", "Oh my God!", "extra"], ["Ne biçim iş bu?!", "What kind of thing is this?!", "extra"]],
+  "imp": [["Şaka yapıyorsun!", "You're kidding!", "extra"]],
   "simitci": [["Simit! Taze simit!", "Simit! Fresh simit!", 1], ["Sıcak simit, çıtır çıtır!", "Hot simit, nice and crunchy!", "extra"], ["Bir simit beş lira!", "One simit, five lira!", 2], ["Simitçi geldi!", "The simit man is here!", 5]],
   "manav": [["Domates, biber, patlıcan!", "Tomatoes, peppers, aubergines!", 1], ["Gel abla, gel! Taze meyve!", "Come on, sister! Fresh fruit!", 3], ["Kilosu on lira!", "Ten lira a kilo!", 2], ["Portakallar bal gibi!", "The oranges are sweet as honey!", "extra"]],
   "balikci": [["Taze balık! Hamsi var, levrek var!", "Fresh fish! Anchovies, sea bass!", 1], ["Balıklar bu sabah denizdeydi!", "These fish were in the sea this morning!", 5]],

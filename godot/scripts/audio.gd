@@ -409,6 +409,28 @@ func mob_talk(kind: String, pos: Vector3, slow := false, line: Array = []) -> vo
 		var en_line := line.size() > 2 and int(line[2]) == 1
 		say(str(line[0]), "en" if en_line else "tr", rate, V[1], vol, false)
 
+# 8.6: an imp's squeak ("Şaka yapıyorsun!"): a thin, high, sped-up chipmunk babble + the TTS voice pushed
+# as high and fast as it goes. The bubble is the imp's own (Enemy.say).
+func squeak(text: String, pos: Vector3) -> void:
+	if not voice_on or _abort: return
+	var pl := _player()
+	var dist := pl.global_position.distance_to(pos) if pl else 8.0
+	if dist > 22.0: return
+	var vol := .5 * (.4 + (1.0 - minf(1.0, dist / 22.0)) * .6)
+	if _babble.has("squeak:" + text): _play_babble(_babble["squeak:" + text], vol)
+	else:
+		_tasks.append(WorkerThreadPool.add_task(func():
+			if _abort: return
+			var s := Syn.new(); s.begin(2.0); s.babble(text, 2.9, 2.4); s.trim()
+			if not _abort: _keep_squeak.call_deferred(text, s.to_wav(), vol)))
+	var now := Time.get_ticks_msec() / 1000.0
+	if now >= _voice_busy and _voice_for("tr") != "" and not DisplayServer.tts_is_speaking():
+		_voice_busy = now + 1.0
+		say(text, "tr", 1.8, 2.0, vol + .2, false)
+
+func _keep_squeak(text: String, w: AudioStreamWAV, vol: float) -> void:
+	_babble["squeak:" + text] = w; _play_babble(w, vol)
+
 func _play_babble(w: AudioStreamWAV, vol: float) -> void:
 	if _abort: return                                          # quitting: a late job plays nothing
 	var p := _free2(false); p.stream = w; p.volume_db = linear_to_db(maxf(.001, vol)); p.pitch_scale = 1.0; p.play()

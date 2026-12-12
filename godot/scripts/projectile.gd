@@ -148,6 +148,12 @@ func _physics_process(dt: float) -> void:
 		"pick", "disc": _body.rotation.y += dt * 22.0
 		"die", "bills", "ball": _body.rotation += Vector3(dt * 9.0, dt * 7.0, 0)
 		"bead": _body.rotation.z += dt * 6.0
+	# 8.6: her shots bump into people and animals (no damage, they just complain) and stop there
+	if cfg.has("shot"):
+		var fr := FriendlyHit.on_path(get_tree(), from, to)
+		if fr:
+			FriendlyHit.react(fr, Vector3(vel.x, 0, vel.z).normalized())
+			_pop(fr.global_position + Vector3(0, 1.0, 0), true); return
 	# monsters (they have no collision bodies: distance from the path to their middle, like 7.2's d² < 2.2)
 	for e in get_tree().get_nodes_in_group("enemies"):
 		if not is_instance_valid(e) or _hit.has(e.get_instance_id()): continue
