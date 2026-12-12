@@ -39,6 +39,7 @@ func _init() -> void: me = self
 # ---------------------------------------------------------------- what other systems ask
 # CityFix: cut the old Capitol, its sign, its two palms, the bench on the green (the fountain and the shrine stay)
 static func jobs(fix: CityFix) -> void:
+	fix._job(AABB(Vector3(-194.5, -.05, 5.55), Vector3(28.6, 26, 13.6)), ["Material_49", "Material_138", "Material_139", "Material_140"])
 	fix._job(AABB(Vector3(-68.2, -.1, 55.6), Vector3(16.4, 24, 11.4)), ["Material_893", "Material_895", "Material_896", "Material_901"])
 	fix._job(AABB(Vector3(-75, -.1, 45), Vector3(30, 14, 30)), ["Material_44", "Material_886", "Material_2198"])
 	fix._job(AABB(Vector3(-72.2, .2, 8.4), Vector3(2.6, 1.4, 1.5)), ["Material_804"])
@@ -46,11 +47,21 @@ static func jobs(fix: CityFix) -> void:
 	fix._job(AABB(Vector3(-63, 8.4, 39.5), Vector3(14.5, .8, 1)), ["Material_2412"])              # a loose wire hanging across the view of the dome
 	fix._job(AABB(Vector3(-113.95, -.1, 47.4), Vector3(27, 1.2, 25)), ["Material_886", "Material_879", "Material_722", "Material_2262"])
 
+# 9.4.1: two 7.2 blocks at the foot of Tower Bridge hid the dome from the deck (a 22 m tower and the one behind it):
+# cut, a low lawn instead (VIEW; nothing tall may go there). CityMap parks their ids, like Sacramento's
+const GONE := [[-188.0, 12.0], [-172.0, 12.0]]
+const VIEW := Rect2(-192.5, 8.0, 26.0, 10.0)
+static func is_gone(x: float, z: float) -> bool:
+	for g in GONE:
+		if absf(x - g[0]) < .1 and absf(z - g[1]) < .1: return true
+	return false
+
 static func is_old(x: float, z: float) -> bool: return absf(x + 60.0) < .1 and absf(z - 62.0) < .1
 
 # the planted middle of the three park blocks (the 2 m of pavement round them stay the city's)
 static func lawns() -> Array: return [Rect2(C, Vector2.ZERO).grow(13.5), Rect2(F, Vector2.ZERO).grow(13.5), Rect2(P, Vector2.ZERO).grow(13.5)]
 static func in_park(x: float, z: float) -> bool:
+	if VIEW.has_point(Vector2(x, z)): return true
 	for r: Rect2 in lawns():
 		if r.has_point(Vector2(x, z)): return true
 	return false
@@ -75,7 +86,7 @@ func setup(w: Node3D, sac: Sacramento) -> void:
 	world = w; s = sac; _rng.seed = 92
 	if "--nokon" in OS.get_cmdline_user_args(): return           # dev: without all this (fps baseline)
 	if s.m_flat == null: s._materials()
-	_materials(); _capitol(); _green(); _roses(); _mall_build(); _squirrels()
+	_materials(); _capitol(); _green(); _view_lawn(); _roses(); _mall_build(); _squirrels()
 	if Sehir.me:
 		Sehir.spot(Vector3(-60, 1, 49), "kongre", "", "meet"); Sehir.spot(Vector3(-64.5, 1, 46.6), "kubbe", "", "meet")
 		Sehir.spot(Vector3(-55.5, 1, 50.6), "sutun", "", "meet"); Sehir.spot(Vector3(-100, 1, 53.4), "gul", "", "meet")
@@ -456,6 +467,16 @@ func _bed(b: LowPoly, r: Rect2, cols: Array, n: int) -> void:
 		var p := r.position + Vector2(_rng.randf_range(.12, .88), _rng.randf_range(.12, .88)) * r.size
 		b.box(s.m_flat, Vector3(p.x, .36, p.y), Vector3(.2, .18, .2), cols[k % cols.size()], _rng.randf() * PI)
 
+# the lawn at the foot of the bridge: grass, a path, flower beds, two benches, all low (the dome shows over it)
+func _view_lawn() -> void:
+	var b := LowPoly.new(); var c := VIEW.get_center()
+	s._top(b, VIEW, .06, LAWN, m_leaf, 3.0)
+	s._top(b, Rect2(VIEW.position.x, c.y - 1.0, VIEW.size.x, 2.0), .08, PAVE, s.m_pave, 2.4)
+	s._top(b, Rect2(c.x - 1.0, VIEW.position.y, 2.0, VIEW.size.y), .085, PAVE, s.m_pave, 2.4)
+	var tul := [Color("ff5a6a"), Color("ffd35a"), Color("ffffff"), Color("ff8ac0")]
+	for sx: float in [-1.0, 1.0]: _bed(b, Rect2(c.x + sx * 4.4 - 2.2, VIEW.end.y - 1.9, 4.4, 1.2), tul, 14); s._bench(b, c.x + sx * 4.4, c.y + 1.7, PI)
+	b.commit(world, "BridgeLawn")
+
 # F: the green between the mall and the steps
 func _green() -> void:
 	var b := LowPoly.new(); var o := F
@@ -594,7 +615,7 @@ func _dev_shots(dir: String) -> void:
 	var views := [["front", Vector3(-60, 2.2, 33), Vector3(-60, 14, 60), 13.0], ["photo", Vector3(-60, 3, 4), Vector3(-60, 13, 60), 13.0], ["mall", Vector3(-80, 2.4, 1.5), Vector3(-56, 9, 34), 16.0],
 		["aerial", Vector3(-104, 52, -4), Vector3(-72, 2, 46), 13.0], ["roses", Vector3(-100, 4.2, 43), Vector3(-100, 1.5, 62), 13.0], ["roses2", Vector3(-112, 7, 50), Vector3(-72, 8, 63), 15.0],
 		["back", Vector3(-34, 12, 92), Vector3(-60, 13, 62), 13.0], ["steps", Vector3(-53.6, 2.2, 45.2), Vector3(-61, 6.5, 53), 13.0], ["bridge", Vector3(-186, 5.2, 2), Vector3(-90, 8, 24), 13.0],
-		["mall2", Vector3(-160, 3, 2.6), Vector3(-100, 5, 6), 13.0], ["night", Vector3(-60, 2.2, 14), Vector3(-60, 13, 60), 22.0], ["night2", Vector3(-112, 7, 50), Vector3(-72, 9, 63), 22.0], ["dome", Vector3(-72, 24, 40), Vector3(-60, 21, 62), 13.0]]
+		["deck", Vector3(-206, 6.0, 1), Vector3(-90, 9, 46), 13.0], ["lawn", Vector3(-196, 7, 1), Vector3(-178, 0, 14), 13.0], ["mall2", Vector3(-160, 3, 2.6), Vector3(-100, 5, 6), 13.0], ["night", Vector3(-60, 2.2, 14), Vector3(-60, 13, 60), 22.0], ["night2", Vector3(-112, 7, 50), Vector3(-72, 9, 63), 22.0], ["dome", Vector3(-72, 24, 40), Vector3(-60, 21, 62), 13.0]]
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--konviews="): var keep := a.substr(11).split(","); views = views.filter(func(v): return v[0] in keep)
 	var cam := Camera3D.new(); cam.fov = 60.0; cam.far = 600.0; world.add_child(cam)

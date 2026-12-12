@@ -518,7 +518,7 @@ still everybody's. The green (-60, 20) keeps the fountain and YAZI's shrine (-70
 - **Quest giver spot**: `Kongre.QUEST_SPOT` (-56.5, 47.6), paving at the foot of the steps. A second: (-100, 53.4), under the rose arch.
 - **Capitol Mall** = z 0, x -176..-48: flat planted median (no collider), palms + elms at z +-5.5 (`Kongre.mall_trees()`, keep-clear).
 - Tree helpers to reuse: `Kongre.me._cedar / _oak / _magnolia / _palm / _orange / _cone / _elm(b, x, z, ...)`, `_label()` (tree name signs).
-- From the bridge deck a 7.2 tower at (-180, 20) hides the dome; it shows from the mall at x > -160.
+- 9.4.1: two 7.2 blocks (-188, 12) / (-172, 12) hid the dome from the bridge: cut (`Kongre.GONE`), a low lawn there (`Kongre.VIEW`, keep-clear: nothing tall).
 - Dev: `--cfkon=DIR --at=-60,40,0` (13 views, `--konviews=front,night`), `--nokon` (fps baseline).
 
 **Old Sacramento (9.3, class `EskiSehir`)**: front to front it is one row of four shops (candy / hats, general store / books, saloon / barber,
