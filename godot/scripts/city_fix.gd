@@ -64,6 +64,11 @@ func setup(w: Node3D, city: Node3D) -> void:
 	var lamps_cut := _lamp_jobs()
 	var air := _airport_jobs()
 	var br := _bridge_jobs()
+	# 8.5: the 7.2 treeline billboards on the far shores (a row of jagged grey teeth over the sea) go; 55_coast's
+	# horizon mountains stand there now. Only outside the island, and only when the coast is built.
+	if not "--nocoast" in OS.get_cmdline_user_args():
+		_job(AABB(Vector3(-2000, -20, -2000), Vector3(4000, 220, 4000)), ["Material_2445"],
+			func(_n, a, _b, _c): return a.x < -560.0 or a.z > 400.0 or a.z < -460.0)
 	_run()
 	_lamps_done(lamps_cut)
 	_airport_done(air)

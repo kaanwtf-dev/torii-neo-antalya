@@ -1,6 +1,47 @@
 {
-  "ver": "ALPHA 8.4 · MAHALLE",
+  "ver": "ALPHA 8.5 · RUH",
   "patches": [
+    {
+      "v": "ALPHA 8.5",
+      "t": "RUH · THE SOUL",
+      "groups": [
+        [
+          "🌊 The edge of the world is gone",
+          [
+            "The island no longer stops at a hard edge over flat water. Wild coasts get sand or pebble beaches that slope into the sea, white foam and grey boulders half in the water.",
+            "The town coasts get a promenade with a seawall, a white-and-blue railing and tetrapods piled in the water. The east beach has wet sand and foam where the waves come in.",
+            "Little fishing boats and a line of yellow buoys sit out at sea, and hazy mountains ring the horizon: big snowy ranges west and north, a headland east, small islands south. They glow orange-pink at sunset.",
+            "The empty grass around the city now has dirt paths, bushes, olive trees and umbrella pines. New words to pick up there: [i]zeytin ağacı[/i] (olive tree), [i]çam ağacı[/i] (pine tree), [i]dalgakıran[/i] (breakwater)."
+          ]
+        ],
+        [
+          "🚲 Riding the bike for real",
+          [
+            "Torii now holds the handlebar grips, sits on the saddle and keeps her feet on the pedals. The pedals turn with her speed and stop level when she coasts.",
+            "She leans into turns, bobs a little while pedalling and looks down the road. The wheels roll the right way round now too."
+          ]
+        ],
+        [
+          "🎲 Surprises around town",
+          [
+            "Little things now happen around you, one at a time: a pickpocket to tackle (\"Hırsız!\"), an orange cart that tips over, a honking wedding convoy, a bağlama player who'll make you dance, a lost tourist asking \"... nerede?\".",
+            "People with a gold ! need a hand: find Pamuk the white cat, bring a boy his simit before time runs out, or carry an old lady's bags home.",
+            "Purple portals let out a few monsters, and at night something big may prowl the streets.",
+            "And some weird ones, at the right hour only: a UFO over the sea, a dancing grandpa, a green ghost bus at midnight, a cat parliament on a roof..."
+          ]
+        ],
+        [
+          "🇹🇷 Turkish that sticks",
+          [
+            "Words you've met come back now and then as one quick question when it's calm: what it means, how to say it, or 🔊 listening. Hard words come back sooner, easy ones days later. A right answer gives a star and XP; a wrong one costs nothing.",
+            "Every 10 words with five stars gives +1 INT. PAUSE → 🔁 WORD REVIEW sets how often (OFF / SOME / MORE).",
+            "Press E next to a passer-by for a little chat: they say something and you pick the right Turkish reply.",
+            "The bag has a new 📚 SÖZLÜK tab with every word you've met (weakest first) plus a grammar tip for your unit. Click a word to hear it.",
+            "A word of the day on the title screen, and signs you can already read show their word softly in gold."
+          ]
+        ]
+      ]
+    },
     {
       "v": "ALPHA 8.4",
       "t": "MAHALLE · THE NEIGHBOURHOOD",

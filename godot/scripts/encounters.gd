@@ -81,7 +81,7 @@ func _hour() -> float: return SkyCycle.me.hour if SkyCycle.me else 12.0
 
 func _free() -> bool:
 	if not is_instance_valid(torii) or torii.get("dead") == true: return false
-	if Overlay.any() or Cutscene.busy(): return false
+	if Overlay.any() or Cutscene.busy() or QuizUI.open: return false
 	if Menus.me and Menus.me.title_up: return false
 	return torii.global_position.x < 400.0             # not in the far zones (Cam, Arizona, Liverpool)
 

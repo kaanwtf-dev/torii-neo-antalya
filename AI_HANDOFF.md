@@ -4,8 +4,12 @@ Kaan switches between Claude (Claude Code) and ChatGPT when one runs out of cred
 **Whoever works on this project: read this first, and update it before you stop.**
 Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on top.
 
-## Current state (2026-12-10)
+## Current state (2026-12-11)
 
+- **ALPHA 8.5 · RUH (the soul) is finished on `build/8.5`** (not merged, not pushed, not published). Version bumped (godot.json
+  ver + patch notes, menus.gd fallback, export_presets 8.5). Four parts: coast/horizon (kinds/55_coast.gd, CITY_KIT sec. 12),
+  bike riding IK (torii_pose.gd), encounters (encounters.gd), Turkish review/SRS (review.gd, TURKCE.md). CityFix now cuts the
+  7.2 far-shore treeline billboards (Material_2445, outside the island; kept with `--nocoast`). Shots: tools/shots/85_*.png.
 - **8.5 turkish (build/8.5):** `godot/scripts/review.gd` (class Review, child of main after Sehir): Leitner boxes in
   save `srs` {tr: [box, due]} (+ `srsi`, `rvset` 0/1/2 default 1, `wotd`; all defaulted), a one-question review at calm
   moments (meaning / saying / 🔊 listening with quiz_ui's AGAIN button), E small talk with ordinary passers-by
@@ -143,6 +147,13 @@ Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on to
 - Never put Torii's real photo (`assets/screenshots/torii face.jpg`) in git — it's ignored on purpose.
 
 ## Log
+- 2026-12-11 Claude (finisher): **8.5 RUH finished on build/8.5.** Boot close/reload clean, --sehircheck bad=0. Cross-checks:
+  encounters don't start while a quiz is open, word reviews don't fire during an encounter (both already skip cutscenes/
+  overlays; encounters skip boss/zone/deliver/choice steps). Fixes: the jagged grey "teeth" over the sea were 7.2's treeline
+  billboards (city.glb Material_2445) -> cut in CityFix; SÖZLÜK listed twin WORDS entries twice (ay, ev, gece) -> merged
+  per Turkish word, review distractors no longer repeat. FPS (windowed, 15:00): spawn 98 / 1330 draws, Midtown (24,44) 118 /
+  1133, SW coast (-470,290) 292 / 272, seawall (-60,327) 342. Open: bike not filmed riding along the coast; small talk
+  on E next to any idle passer-by; lean on the bike is ~45 deg (bars far forward on the model).
 - 2026-12-10 Claude (finisher): **8.4 stage 1 "Midtown" finished on build/8.4.** Four builders: 52_midtown_trees (tree
   tunnels, shade decals, lawns, hedges, ivy), 41_victorian (painted ladies, porches, fences, apartments + 8 quiet lots off
   Midtown), 42_brick (brick cafés, neon names, 8 murals, ghost ads, patios; BR.sites() / BR.patio_seats()), 62_bustle

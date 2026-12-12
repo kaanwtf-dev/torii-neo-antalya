@@ -123,7 +123,16 @@ static func met_words() -> Array:
 	if not (ws is Array): return []
 	var have := {}
 	for w in ws: have[str(w)] = true
-	return (Lessons.me.data.get("WORDS", []) as Array).filter(func(x): return have.has(str(x["tr"])))
+	# one entry per Turkish word (WORDS has a few twice, e.g. ev = house / home): the first, with any other meaning added
+	var out := []; var at := {}
+	for x in (Lessons.me.data.get("WORDS", []) as Array):
+		var tr := str(x["tr"])
+		if not have.has(tr): continue
+		if not at.has(tr): at[tr] = out.size(); out.append(x); continue
+		var f: Dictionary = out[at[tr]]; var en := str(x.get("en", ""))
+		if en != "" and not (en.to_lower() in str(f.get("en", "")).to_lower()):
+			f = f.duplicate(); f["en"] = "%s / %s" % [f.get("en", ""), en]; out[at[tr]] = f
+	return out
 
 static func unit_tip(u := -1) -> String:
 	if u < 1: u = Lessons.me.unit() if Lessons.me else maxi(1, SaveBridge.get_i("unit", 1))
@@ -177,6 +186,7 @@ func _calm() -> bool:
 	if torii == null or not is_instance_valid(torii) or quiz == null: return false
 	if Sehir.me == null or not Sehir.me._calm() or Sehir.me._fight(): return false
 	if torii.get("on_bike") == true and float(torii.get("bspeed")) > 2.0: return false
+	if Encounters.me and not Encounters.me.ev.is_empty(): return false      # no word quiz on top of a street event
 	return torii.global_position.x < 400                 # abroad (Stockton) is English
 # the weakest due word (box, then how long overdue); one of the first three, so it isn't always the same
 func pick() -> Dictionary:
@@ -202,7 +212,11 @@ func question(e: Dictionary, kind := "") -> Dictionary:
 	var same: Array = W.filter(func(w): return w["t"] == e["t"] and w["tr"] != e["tr"] and w["en"] != e["en"] \
 		and not nots.has(w["tr"]) and not (w.get("not", []) as Array).has(e["tr"]))
 	same.shuffle()
-	var o := [e] + same.slice(0, 2)
+	var o := [e]
+	for w in same:                                       # two wrong options that don't repeat each other (WORDS has twins)
+		if o.size() >= 3: break
+		if o.any(func(x): return x["tr"] == w["tr"] or x["en"] == w["en"]): continue
+		o.append(w)
 	var q := {"kind": "mc", "a": 0, "srs": str(e["tr"]), "review": true, "vis": str(e.get("e", "📖"))}
 	match kind:
 		"say":
