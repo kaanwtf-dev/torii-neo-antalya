@@ -38,6 +38,7 @@ var b_auto: Button
 var b_quit: Button
 var taunt_box: PanelContainer
 var taunt_l: RichTextLabel
+var taunt_face: TvFace   # 8.6: the opponent's face pops in with the trash talk, like 7.2
 var bet: PanelContainer
 var bet_in: LineEdit
 var bet_msg: Label
@@ -80,7 +81,9 @@ func setup(t: Tavla) -> void:
 	b_quit = Shops.button("✕ ÇIK", PINK, 15); b_quit.pressed.connect(quit); row.add_child(b_quit)
 	taunt_box = PanelContainer.new(); taunt_box.visible = false; taunt_box.mouse_filter = Control.MOUSE_FILTER_STOP
 	taunt_box.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed: close_taunt(); _dismissed = Time.get_ticks_msec())
-	taunt_l = Shops.rich("", 20, Color.WHITE, 520); taunt_box.add_child(taunt_l); fr.add_child(taunt_box)
+	var tv_col := VBoxContainer.new(); tv_col.mouse_filter = Control.MOUSE_FILTER_IGNORE; taunt_box.add_child(tv_col)
+	taunt_face = TvFace.new(); taunt_face.mouse_filter = Control.MOUSE_FILTER_IGNORE; taunt_face.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; tv_col.add_child(taunt_face)
+	taunt_l = Shops.rich("", 20, Color.WHITE, 520); tv_col.add_child(taunt_l); fr.add_child(taunt_box)
 	_build_bet()
 	set_auto(false)
 
@@ -476,12 +479,16 @@ func _show_taunt() -> void:
 	var col := PINK if taunt["size"] == "mega" else (GOLD if taunt["size"] == "lg" else CYAN)
 	taunt_box.add_theme_stylebox_override("panel", _sb(col))
 	var face := {"imp": "👹", "zombie": "🧟", "thot": "💅", "witch": "🧙", "mummy": "🧻", "karen": "😈", "kaan": "❤"}.get(str(M["npc"]["mob"]), "⚂") as String
-	var tx := "[center][font_size=%d]%s [b]%s[/b][/font_size]\n[font_size=%d][color=#bfb0e0][i](%s)[/i][/color][/font_size]" % [sz, face, taunt["tr"], maxi(13, sz / 2), taunt["en"]]
+	face = ""
+	var tx := "[center][font_size=%d]%s[b]%s[/b][/font_size]\n[font_size=%d][color=#bfb0e0][i](%s)[/i][/color][/font_size]" % [sz, face, taunt["tr"], maxi(13, sz / 2), taunt["en"]]
 	if taunt["flavor"] != null: tx += "\n[font_size=13][color=#8a7aae]%s[/color][/font_size]" % taunt["flavor"]
 	tx += "[/center]"
 	var more := ("+%d more ▸    " % _tq.size()) if _tq.size() else ""
 	tx += "\n[right][font_size=12][color=#7bf7ff]%s%s[/color][/font_size][/right]" % [more, "E/Enter ✓" if float(taunt["ttl"]) == INF else "E/Enter ✓ · or it closes by itself"]
 	taunt_l.custom_minimum_size = Vector2(520 if taunt["size"] != "mega" else 760, 0)
+	var fr_ := {"sm": 34.0, "lg": 46.0, "mega": 64.0}.get(taunt["size"], 34.0) as float
+	taunt_face.type = str(M["npc"]["mob"]); taunt_face.angry = taunt["size"] != "sm"; taunt_face.r = fr_
+	taunt_face.custom_minimum_size = Vector2(fr_ * 2.6, fr_ * 2.5); taunt_face.queue_redraw()
 	taunt_l.text = tx
 	taunt_box.visible = true; taunt_box.size = Vector2.ZERO
 	taunt_box.rotation = float(taunt["tilt"])
@@ -697,3 +704,55 @@ static func _pips(n: int) -> Array:
 		4: return [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]
 		5: return [Vector2(-1, -1), Vector2(1, -1), Vector2.ZERO, Vector2(-1, 1), Vector2(1, 1)]
 	return [Vector2(-1, -1.1), Vector2(1, -1.1), Vector2(-1, 0), Vector2(1, 0), Vector2(-1, 1.1), Vector2(1, 1.1)]
+
+# ================================================================ the opponent's face on the trash-talk card (7.2 tvFace)
+class TvFace extends Control:
+	var type := "kaan"
+	var angry := false
+	var r := 46.0
+	func _ell(c: Vector2, rx: float, ry: float, col: Color, a0 := 0.0, a1 := TAU) -> void:
+		var pts := PackedVector2Array()
+		for i in 25: var a := a0 + (a1 - a0) * i / 24.0; pts.append(c + Vector2(cos(a) * rx, sin(a) * ry))
+		if a1 - a0 < TAU: pts.append(c)
+		draw_colored_polygon(pts, col)
+	func _draw() -> void:
+		var o := size / 2.0
+		var skin := {"imp": Color("b85436"), "zombie": Color("8fbf6f"), "thot": Color("f2c9a0"), "witch": Color("8fbf7f"), "mummy": Color("d8cfae"), "karen": Color("f0c8a8"), "kaan": Color("c98a5e")}.get(type, Color("c98a5e")) as Color
+		if type == "imp":
+			for s in [-1.0, 1.0]: draw_colored_polygon(PackedVector2Array([o + Vector2(s * r * .6, -r * .3), o + Vector2(s * r * 1.15, -r * .95), o + Vector2(s * r * .5, -r * .72)]), skin)
+		_ell(o, r * .78, r * .86, skin)
+		if type == "witch":
+			var hat := Color("241238")
+			draw_colored_polygon(PackedVector2Array([o + Vector2(-r * 1.05, -r * .62), o + Vector2(r * 1.05, -r * .62), o + Vector2(r * .9, -r * .75), o + Vector2(-r * .9, -r * .75)]), hat)
+			draw_colored_polygon(PackedVector2Array([o + Vector2(-r * .55, -r * .72), o + Vector2(r * .5, -r * .72), o + Vector2(r * .05, -r * 1.75)]), hat)
+			for s in [-1.0, 1.0]: draw_rect(Rect2(o + Vector2(s * r * .62 - r * .12, -r * .5), Vector2(r * .24, r * 1.1)), Color("9a9aa8"))
+		if type == "mummy":
+			for i in range(-2, 3): draw_line(o + Vector2(-r * .78, i * r * .3), o + Vector2(r * .78, i * r * .3 + r * .08), Color("bfb494"), r * .13)
+		if type == "zombie": _ell(o + Vector2(0, -r * .72), r * .72, r * .24, Color("3a3226"))
+		if type == "thot" or type == "karen":
+			var hair := Color("f2d75e")
+			_ell(o + Vector2(0, -r * .5), r * .95, r * .75, hair, PI, TAU)
+			_ell(o + Vector2(-r * .8, r * .1), r * .22, r * .72, hair); _ell(o + Vector2(r * .8, r * .1), r * .22, r * .72, hair)
+		if type == "kaan":
+			var dk := Color("141210")
+			_ell(o + Vector2(0, -r * .62), r * .8, r * .34, dk, PI, TAU)
+			draw_rect(Rect2(o + Vector2(-r * .8, -r * .66), Vector2(r * 1.6, r * .2)), dk)
+			_ell(o + Vector2(0, r * .42), r * .52, r * .34, Color(.08, .07, .06, .55))
+			draw_rect(Rect2(o + Vector2(-r * .2, r * .12), Vector2(r * .4, r * .07)), dk)
+		var eye := {"imp": Color("ffe04d"), "zombie": Color("e8e8f2"), "witch": Color("ffe04d"), "mummy": Color("33d9ff")}.get(type, Color.WHITE) as Color
+		for s in [-1.0, 1.0]:
+			if angry: draw_circle(o + Vector2(s * r * .32, -r * .1), r * .34, Color(1, .24, .24, .35))
+			_ell(o + Vector2(s * r * .3, -r * .12), r * .19, r * .13, Color("ff4444") if angry else eye)
+			draw_circle(o + Vector2(s * r * .32, -r * .1), r * .09, Color("140d08"))
+			if angry: draw_line(o + Vector2(s * r * .08, -r * .42), o + Vector2(s * r * .52, -r * .18), Color("3a2418"), r * .09)
+			else: draw_line(o + Vector2(s * r * .12, -r * .34), o + Vector2(s * r * .5, -r * .26), Color("3a2418"), r * .09)
+		if type == "witch":
+			draw_colored_polygon(PackedVector2Array([o + Vector2(0, -r * .05), o + Vector2(r * .12, r * .5), o + Vector2(-r * .1, r * .42)]), skin)
+			draw_circle(o + Vector2(r * .08, r * .38), r * .07, Color("5a7a4a"))
+		if angry:
+			_ell(o + Vector2(0, r * .42), r * .36, r * .26, Color("3a0812"))
+			for i in range(-2, 3):
+				draw_rect(Rect2(o + Vector2(i * r * .14 - r * .05, r * .2), Vector2(r * .1, r * .14)), Color("f8f4ee"))
+				draw_rect(Rect2(o + Vector2(i * r * .14 - r * .05, r * .54), Vector2(r * .1, r * .12)), Color("f8f4ee"))
+		else:
+			draw_arc(o + Vector2(0, r * .34), r * .3, .15, PI - .15, 12, Color("5a1020"), r * .11)
