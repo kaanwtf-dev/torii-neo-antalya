@@ -544,3 +544,7 @@ save field `tarih` = ids read. Facts were looked up (Wikipedia, NPS, parks.ca.go
 - New step kinds: `drill` (n word endings from Teach at her unit), `dance` (spot + `party` people), photo with `squirrels`, chase `mk: "goblin"`, collect points with
   a height ([x, z, y] + `y3`), `kaan: [x, z, yaw]` (he stands at his office door while that quest runs).
 - Dev: `--tarihcheck` (headless, 15 s: every spot free and reachable, plays the five quests and all plaques; want `done bad=0`), `--tarihshots=DIR [--tarihviews=p_kopru,g_nese,ui]`.
+
+**Monster regions (9.5)**: `assets/mobs/regions.json` says who lives where (rects, `block` = a 40 m square round a centre, `of` = `CityMap.region_of`; first
+match wins). Moved or rebuilt a part of town? Move that region's `shapes` and `at`, then `--regioncheck` (MOBS.md). Camp spots are picked from
+`CityMap.surface` (never a road, a building or a `Spawner.SAFE` circle), so they follow the map by themselves.

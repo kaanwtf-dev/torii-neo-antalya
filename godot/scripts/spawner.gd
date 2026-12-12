@@ -1,16 +1,17 @@
-# The roaming spawn director — 7.2's spawnDirector() (+ updateEnemies' >95 m despawn) and the stinky Cruze
-# (initStinkCar / moveStinkCar / updateStink, STINK_SPOTS).
-#   Every 6.2 s (4.5 s once the story is done, faster at night) a monster turns up 30-55 m from her, kept
-#   inside the zone (ZB), never near Kaan's home or a checkpoint, never on a roof. The cap is 7.2's
-#   4 + level + minutes played (max +7) (+3 free play). The pool grows with her level like 7.2; the hunt
-#   gate's monster is mixed in x3 and epics come at 28% while the gate still owes some (CMB-V01).
-#   Rare minibosses: 7.2's 5% per tick from level 6 (Lory by the beach, Vergi downtown, Kapıcı midtown),
-#   plus NEW: one is guaranteed every ~6 min of roaming at level 6+ so she actually meets them.
-#   NEW: night (Bus "night", or the computer clock until someone sends it) = more of them, tougher
-#   (+1 level, +HP/+damage in Enemy.setup), ghosts/skeletons earlier, neon jinns only at night,
-#   and stray-cat packs come in threes to fives (the swarm).
-# Pauses while a menu is open (Overlay.any()), while paused = true (missions/cutscenes), and for a moment
-# after she faints. Spawner.me.clear_near(pos, r) sweeps the roaming ones away (cutscenes, safe moments).
+# Who lives where, and when they bother her (9.5 "BÖLGE"; before that 7.2's spawnDirector dropped one every 6 s round her).
+#   REGIONS   assets/mobs/regions.json: named parts of the map, each with a home / wander / rare table by day and night,
+#             and every number used here ("numbers"). Kaan's plain version: godot/MOBS.md. Move a region = edit its shapes.
+#   CAMPS     one spot per 40 m square (more in the small regions). A lived-in camp holds a pack of 1-3 that stays home,
+#             wanders and only minds her when she comes close (Enemy._see). Killed = back after 3-5 min; never within 25 m
+#             of her or in view. Packs help each other, she can always walk away (leash). Streamed: far camps are empty.
+#   BUDGET    at most budget() monsters fight her at once (3 by day, 4 at night, +1 per 8 levels); the others stay home.
+#             Mission, quest and hunt monsters are never held back, but they count, so the street waits its turn.
+#   SURGES    the only ambush: a portal (or at night a rare miniboss) every 6-12 min, warned first, 6 monsters at most in
+#             twos, then minutes of calm. Encounters runs it (_s_portal), this clock decides; hush() is the gate both obey.
+#   WANTED    a quest / tutor job that counts street monsters gets that kind near her, so it can always be finished.
+# Also here: the stinky Cruze (initStinkCar / moveStinkCar / updateStink, STINK_SPOTS).
+# Pauses while a menu is open (Overlay.any()), while paused = true (missions/cutscenes), and for a moment after she
+# faints. clear_near(pos, r) sweeps the roaming ones away. Check: --regioncheck (scripts/region_check.gd).
 class_name Spawner
 extends Node
 
@@ -21,7 +22,9 @@ const ZB := {"city": [-520, 152, -424, 332], "cam": [562, 638, -38, 38], "az": [
 const HOME := Vector2(-24, -8)                   # Kaan's place (7.2: no spawns within 20 m)
 const SAFE := [[-24, -8, 22.0], [-16, -8, 14.0], [116, 2, 14.0], [60, -52, 14.0], [60, 50, 14.0], [-40, -132, 14.0]]
 const STINK_SPOTS := [[-52, -7], [44, -30], [-88, 34], [16, -96], [-116, -58], [72, 28], [-30, 110], [-150, 20], [100, -110], [-70, -128]]
-const DESPAWN := 95.0
+const DATA_FILE := "res://assets/mobs/regions.json"
+const FIGHT := ["notice", "block", "chase", "windup", "strike", "recover", "flinch", "stagger", "stun", "cwind", "crun", "daze"]
+const BUSY_STEPS := ["boss", "kill", "zone", "deliver", "choice", "chase", "escort", "race", "photo"]
 
 var world: Node3D
 var torii: CharacterBody3D
@@ -29,12 +32,21 @@ var paused := false
 var night := false
 var _night_bus := false                          # true once anyone sends Bus "night" (then the clock is ignored)
 var enabled := true
-var _t := 4.0
-var _calm := 0.0
-var _mini_t := 360.0
+var _t := 1.0
+var _calm := 0.0                                 # after she faints: nothing new at all
 var _desp_t := 1.0
 var _clock_t := 0.0
-var _start_ms := 0
+static var J := {}                               # regions.json
+static var N := {}                               # its "numbers"
+static var R: Array = []                         # its "regions"
+var camps: Array = []                            # {p: Vector2, reg: int, rank: 0..1, next: clock, live: bool, mobs: []}
+var _now := 0.0
+var surge_t := 400.0                             # seconds of free play until the next surge
+var warn := -1.0                                 # >= 0: a surge is announced, it opens when this runs out
+var surging := false
+var calm := 0.0                                  # the quiet after a surge (hush)
+var _ev_quiet := 0.0                             # a surge never follows right after something else
+var _want_t := 0.0
 var safe: Array = []                             # [x, z, r] extra safe spots others add (add_safe)
 # the stinky Cruze
 var stink: Node3D
@@ -44,7 +56,7 @@ var _stink_told := false
 
 func setup(w: Node3D, p: CharacterBody3D) -> void:
 	me = self; world = w; torii = p
-	_start_ms = Time.get_ticks_msec()
+	data(); surge_t = randf_range(N["surge_first"][0], N["surge_first"][1])
 	safe = SAFE.duplicate(true)
 	Bus.on("night", func(d: Dictionary):
 		_night_bus = true; _set_night(bool(d.get("on", false))))
@@ -79,8 +91,7 @@ func _set_night(on: bool) -> void:
 	if on == night: return
 	night = on
 	var hud := Enemy._hud()
-	if on and hud: hud.toast("🌙 [b]Gece oldu.[/b] Night: more monsters, and meaner. [i]gece[/i] = night", 6.0)
-	if on: _t = minf(_t, 2.0)
+	if on and hud: hud.toast("🌙 [b]Gece oldu.[/b] Other monsters come out now, and they are a bit meaner. [i]gece[/i] = night", 6.0)
 
 # nobody owns the day/night Bus event yet: use the computer clock like 7.2's partOfDay (gece < 5:12, ≥ 20:24)
 func _clock_night() -> void:
@@ -98,49 +109,251 @@ func _process(dt: float) -> void:
 	if _desp_t <= 0: _desp_t = 1.0; _despawn()
 	if paused or bool(torii.get("dead")): return
 	if _calm > 0: _calm -= dt; return
-	if zone_of(torii.global_position) == "city" and _lvl() >= 6: _mini_t -= dt
+	_now += dt
+	_surge_tick(dt)
 	_t -= dt
 	if _t > 0: return
-	var done := bool(SaveBridge.data.get("done", false))
-	_t = (4.5 if done else 6.2) * (.75 if night else 1.0)
-	_tick(done)
+	_t = .5
+	_camp_tick()
+	_want_t -= .5
+	if _want_t <= 0: _want_t = 5.0; _want_tick()
 
-# 7.2: anything >95 m from her goes (bosses and chest keepers stay; mission monsters too — they're not roamers)
+# anything far from her goes (bosses and chest keepers stay; mission monsters too — they're not roamers)
 func _despawn() -> void:
 	var p := torii.global_position
 	for e in get_tree().get_nodes_in_group("enemies"):
 		if not (e is Enemy) or not e.has_meta("roam") or e.is_boss() or e.guard: continue
 		var d: Vector3 = e.global_position - p; d.y = 0
-		if d.length() > DESPAWN: e.queue_free()
+		if d.length() > float(N["gone"]): e.queue_free()
 
-func _tick(done: bool) -> void:
-	var L := _lvl()
-	var zone := zone_of(torii.global_position)
-	var mins := float(Time.get_ticks_msec() - _start_ms) / 60000.0
-	var cap := (4 + L + mini(7, int(mins)) + (3 if done else 0) + (3 if night else 0)) if zone == "city" else (4 + int(L / 2.0) + (2 if night else 0))
+# ---------------------------------------------------------------- regions
+static func data() -> void:
+	if not J.is_empty(): return
+	J = JSON.parse_string(FileAccess.get_file_as_string(DATA_FILE)); N = J["numbers"]; R = J["regions"]
+
+static func _in_shape(s: Array, x: float, z: float) -> bool:
+	match str(s[0]):
+		"rect": return x >= s[1] and z >= s[2] and x < s[3] and z < s[4]
+		"circle": return Vector2(x - s[1], z - s[2]).length() < s[3]
+		"block": return absf(x - s[1]) <= 20.0 and absf(z - s[2]) <= 20.0
+		"of": return CityMap.region_of(x, z) == s[1]
+	return false
+
+# the index of the region at x, z (-1 = nobody's: the sea)
+static func region_at(x: float, z: float) -> int:
+	data()
+	for i in R.size():
+		for s in R[i]["shapes"]: if _in_shape(s, x, z): return i
+	return -1
+
+static func from_level(kind: String, nt: bool) -> int:
+	data()
+	var f := int(J["from_level"].get(kind, 1))
+	return mini(f, int(J["from_level_night"].get(kind, f))) if nt else f
+
+static func _table(reg: int, nt: bool) -> Dictionary:
+	var D: Dictionary = R[reg]
+	return D["night"] if nt and D.has("night") else D["day"]
+
+# one throw of the dice: [kind, band]. The band first (70 / 25 / 5), then a monster in it she is ready for
+static func roll(reg: int, L: int, nt: bool, no := []) -> Array:
+	data()
+	var T := _table(reg, nt); var sh: Array = N["share"]
+	var r := randf() * (float(sh[0]) + float(sh[1]) + float(sh[2]))
+	var order := ["home", "wander", "rare"]
+	if r >= float(sh[0]) + float(sh[1]): order = ["rare", "wander", "home"]
+	elif r >= float(sh[0]): order = ["wander", "home", "rare"]
+	for b in order:
+		var tot := 0.0; var ok := []
+		for k in T[b]:
+			if L < from_level(k, nt) or k in no: continue
+			ok.append(k); tot += float(T[b][k])
+		var q := randf() * tot
+		for k in ok:
+			q -= float(T[b][k])
+			if q <= 0.0: return [k, b]
+	return ["imp", "wander"]
+
+# ---------------------------------------------------------------- camps
+func _make_camps() -> void:
+	const OK := [CityMap.SIDEWALK, CityMap.PARK, CityMap.PLAZA, CityMap.SAND, CityMap.APRON, CityMap.GRASS, CityMap.BANK, CityMap.OTHER]
+	var w = torii.get("water")
+	for zn in ZB:
+		var B: Array = ZB[zn]
+		for cx in range(int(floor(B[0] / 40.0)), int(ceil(B[1] / 40.0))):
+			for cz in range(int(floor(B[2] / 40.0)), int(ceil(B[3] / 40.0))):
+				var rng := CityMap.rng(cx, cz, "camp"); var n := 0
+				for k in 24:
+					var x := (cx + .5) * 40.0 + rng.randf_range(-17, 17); var z := (cz + .5) * 40.0 + rng.randf_range(-17, 17)
+					if x < B[0] + 4 or x > B[1] - 4 or z < B[2] + 4 or z > B[3] - 4: continue
+					if not (CityMap.surface(x, z) in OK) or (w is Array and _in_water(w, x, z)) or _is_safe(x, z): continue
+					var reg := region_at(x, z)
+					if reg < 0: continue
+					camps.append({"p": Vector2(x, z), "reg": reg, "rank": rng.randf(), "next": 0.0, "live": false, "mobs": []})
+					n += 1
+					if n >= int(R[reg].get("per", 1)): break
+
+func reset_camps() -> void:                      # dev check
+	for c in camps: c["live"] = false; c["next"] = 0.0; c["mobs"] = []
+
+func _is_safe(x: float, z: float) -> bool:
+	if Vector2(x, z).distance_to(HOME) < 20.0: return true
+	for s in safe: if Vector2(x - float(s[0]), z - float(s[1])).length() < float(s[2]): return true
+	return false
+
+func cap() -> int: return int(N["cap"]) + (int(N["cap_night"]) if night else 0)
+
+func _camp_tick() -> void:
+	if camps.is_empty(): _make_camps()
+	var p := Vector2(torii.global_position.x, torii.global_position.z)
+	var todo := []
+	for c in camps:
+		var d: float = p.distance_to(c["p"])
+		if c["live"]:
+			c["mobs"] = (c["mobs"] as Array).filter(func(e): return is_instance_valid(e) and e.is_alive() and not e.is_queued_for_deletion())
+			if not (c["mobs"] as Array).is_empty(): continue
+			c["live"] = false                                  # killed = minutes; she only went away = they're home again soon
+			c["next"] = _now + (20.0 if d > float(N["gone"]) - 25.0 else randf_range(N["respawn"][0], N["respawn"][1]))
+		elif d < float(N["spawn_max"]) and d > (60.0 if calm > 0 else float(N["spawn_min"])) and _now >= float(c["next"]) \
+			and float(c["rank"]) < float(R[c["reg"]]["camps"][1 if night else 0]): todo.append([d, c])
+	if todo.is_empty(): return
+	todo.sort_custom(func(a, b): return a[0] < b[0])
 	var alive := get_tree().get_nodes_in_group("enemies").size()
-	if alive >= cap: return
-	var at := _spot(zone)
-	if at == Vector3.INF: return
+	for q in todo:
+		if alive >= cap(): return
+		var c: Dictionary = q[1]
+		var at := _ground_at(c["p"].x, c["p"].y)
+		if at == Vector3.INF: c["next"] = _now + 60.0; continue
+		if _in_view(at): continue
+		var mobs := _pack(int(c["reg"]), at, cap() - alive)
+		for e in mobs: e.set_meta("camp", true)
+		c["mobs"] = mobs; c["live"] = true
+		alive += mobs.size()
+
+# a pack of the region's own (or of one kind) at a spot
+func _pack(reg: int, at: Vector3, room: int, only := "") -> Array:
+	var L := _lvl()
+	var k := [only, "wanted"] if only != "" else roll(reg, L, night, ["lory", "vergi", "kapici"] if _mini_alive() else [])
+	var kind: String = k[0]
+	var tot := 0.0; for x in N["pack"]: tot += float(x[1])
+	var r := randf() * tot; var n := 1
+	for x in N["pack"]:
+		r -= float(x[1])
+		if r <= 0.0: n = int(x[0]); break
+	if kind in ["keko", "cat"]: n = maxi(2, n)
+	n = clampi(mini(n, int(J["pack_max"].get(kind, 3))), 1, maxi(1, room))
 	var gate = SaveBridge.data.get("gate")
-	var g: Dictionary = gate if gate is Dictionary else {}
-	var pool: Array = _pool(zone, L, at, g)
-	var kind: String = pool.pick_random()
-	if _mini_t <= 0 and zone == "city" and not _mini_alive():         # NEW: the guaranteed rare one
-		kind = _mini_for(torii.global_position, true); _mini_t = randf_range(330, 420)
-	elif _is_mini(kind): _mini_t = randf_range(330, 420)
-	var elite_ch := .28 if int(g.get("eleft", 0)) > 0 else minf(.15, .05 + L * .01) + (.05 if night else 0.0)
+	var owed := gate is Dictionary and int(gate.get("eleft", 0)) > 0
+	var elite_ch := .28 if owed else minf(.15, .05 + L * .01) + (.05 if night else 0.0)
 	if _is_mini(kind): elite_ch = 0.0
-	if kind == "cat":                                                 # NEW: strays come as a pack
-		var n := randi_range(3, 5) + (1 if night else 0)
-		for i in n:
-			var off := Vector3(randf_range(-2.5, 2.5), 0, randf_range(-2.5, 2.5))
-			_spawn("cat", at + off, randf() < elite_ch * .5)
+	_crew_n += 1
+	var out := []; var a0 := randf() * TAU
+	for i in n:
+		var a := a0 + TAU * i / float(n)
+		var boss := i == 0 and randf() < elite_ch             # the pack's leader now and then: big, gold, a name, better loot
+		var o := {"roam": true, "night": night, "camp": true, "squat": kind == "keko", "xpm": N["xp"], "liram": N["lira"]}
+		if boss: o["name"] = J["named"].get(kind, "")
+		var e := Enemy.spawn(world, kind, at + (Vector3(sin(a), 0, cos(a)) * (1.15 if kind == "keko" else 1.6) if n > 1 else Vector3.ZERO), torii, boss, o)
+		e.set_meta("crew", _crew_n); e.set_meta("reg", R[reg]["id"] if reg >= 0 else ""); e.set_meta("band", k[1])
+		e.rotation.y = a + PI
+		out.append(e)
+	return out
+
+func _ground_at(x: float, z: float) -> Vector3:
+	var y0 := CityMap.terrain_y(x, z)
+	var q := PhysicsRayQueryParameters3D.create(Vector3(x, y0 + 30.0, z), Vector3(x, y0 - 10.0, z)); q.collision_mask = 1
+	var h := world.get_world_3d().direct_space_state.intersect_ray(q)
+	if h.is_empty() or h["position"].y > y0 + 2.0 or (h["normal"] as Vector3).y < .7: return Vector3.INF      # a roof, a wall top
+	return h["position"] + Vector3(0, .1, 0)
+
+# could she see something pop up there? (past 80 m it's a few pixels in the haze)
+func _in_view(at: Vector3) -> bool:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null: return false
+	var h := at + Vector3(0, 1.2, 0)
+	if cam.global_position.distance_to(h) > 80.0 or not cam.is_position_in_frustum(h): return false
+	var q := PhysicsRayQueryParameters3D.create(cam.global_position, h); q.collision_mask = 1
+	return world.get_world_3d().direct_space_state.intersect_ray(q).is_empty()
+
+# ---------------------------------------------------------------- the budget: how many may fight her at once
+func budget() -> int:
+	return mini(int(N["attack_max"]), int(N["attack_night" if night else "attack_day"]) + int(_lvl() / float(N["attack_per_levels"])))
+
+func engaged() -> int:
+	var n := 0
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e is Enemy and e.noticed and e.state in FIGHT: n += 1
+	return n
+
+# may one more street monster start on her? (mission / quest / hunt monsters never ask)
+static func slot() -> bool: return me == null or not is_instance_valid(me) or me.engaged() < me.budget()
+
+# ---------------------------------------------------------------- surges, and the calm everybody shares
+# Encounters (and any ambush) start nothing while this is true
+func hush() -> bool: return enabled and (calm > 0 or warn >= 0.0 or surging)
+
+func after_event() -> void: _ev_quiet = maxf(_ev_quiet, float(N["calm_after_event"]))
+
+# something else has her attention
+func _busy() -> bool:
+	if Cutscene.busy() or QuizUI.open or torii.global_position.x > 400.0: return true
+	if Encounters.me == null or not Encounters.me.ev.is_empty(): return true
+	if Quests.me and not Quests.me.qa.is_empty(): return true
+	if Missions.me and Missions.me.step >= 0 and str(Missions.me._st().get("t", "")) in BUSY_STEPS: return true
+	return false
+
+func _surge_tick(dt: float) -> void:
+	if surging: return
+	if calm > 0: calm -= dt
+	surge_t -= dt; _ev_quiet -= dt
+	if _busy():
+		_ev_quiet = maxf(_ev_quiet, 45.0)
+		if warn >= 0.0: warn = -1.0; surge_t = 60.0          # a call came in: not now
 		return
-	if kind == "keko":                                                # 8.10: kekos squat in a crew of 2-3
-		keko_crew(at, randi_range(2, 3), elite_ch)
+	if warn >= 0.0:
+		warn -= dt
+		if warn < 0.0: _surge_open()
 		return
-	_spawn(kind, at, randf() < elite_ch)
+	if surge_t > 0 or calm > 0 or _ev_quiet > 0 or engaged() > 0: return
+	warn = float(N["surge_warn"])
+	var hud := Enemy._hud()
+	if hud: hud.banner("🌀 Bir şey geliyor...\n[font_size=18]Something is coming. Get ready! (Hazır ol!)[/font_size]", 3.5)
+	Enemy.sfx("rev", torii.global_position)
+
+func _surge_open() -> void:
+	surging = true
+	var id := "portal"
+	if night and _lvl() >= from_level("lory", true) and randf() < float(N["boss_surge"]): id = "nightboss"
+	if not Encounters.me.start(id) and (id == "portal" or not Encounters.me.start("portal")):
+		surging = false; surge_t = 30.0; return               # no open spot here: try a bit later
+	Bus.emit_ev("surge", {"id": Encounters.me.ev.get("id", "")})
+
+# Encounters tells us the portal / prowler is over
+func surge_over() -> void:
+	surging = false
+	calm = randf_range(N["calm_after_surge"][0], N["calm_after_surge"][1])
+	surge_t = randf_range(N["surge_gap"][0], N["surge_gap"][1])
+
+# ---------------------------------------------------------------- a job that counts street monsters
+# the kind a quest step / a tutor's job is counting now: "" = any, null = none
+func _wanted():
+	if Quests.me and not Quests.me.qa.is_empty():
+		var st: Dictionary = Quests.me.cur_step()
+		if st.get("t") == "kill": return str(st["mob"]) if st.get("mob") != null else ""
+	if Tutors.me and not Tutors.me.side.is_empty() and Tutors.me.side.get("kind") == "kill" and not Tutors.me.side.get("ready", false):
+		return str(Tutors.me.side["mob"]) if Tutors.me.side.get("mob") != null else ""
+	return null
+
+func _want_tick() -> void:
+	var w = _wanted()
+	if w == null or engaged() >= budget(): return
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e is Enemy and (w == "" or e.type == w) and e.global_position.distance_to(torii.global_position) < 60.0: return
+	var zn := zone_of(torii.global_position)
+	for i in 6:
+		var at := _spot(zn)
+		if at == Vector3.INF or _in_view(at): continue
+		_pack(maxi(0, region_at(at.x, at.z)), at, 2, w); return
 
 static var _crew_n := 0
 func keko_crew(at: Vector3, n: int, elite_ch := 0.0) -> Array:
@@ -150,7 +363,7 @@ func keko_crew(at: Vector3, n: int, elite_ch := 0.0) -> Array:
 	for i in n:
 		var a := a0 + TAU * i / float(n)
 		var p := at + Vector3(sin(a) * 1.15, 0, cos(a) * 1.15)
-		var e := Enemy.spawn(world, "keko", p, torii, randf() < elite_ch * .5, {"roam": true, "night": night, "squat": true})
+		var e := Enemy.spawn(world, "keko", p, torii, randf() < elite_ch * .5, {"roam": true, "night": night, "squat": true, "camp": true})
 		e.set_meta("crew", _crew_n); e.rotation.y = a + PI         # facing the middle
 		out.append(e)
 	return out
@@ -171,34 +384,6 @@ func _mini_for(p: Vector3, force := false) -> String:
 	if p.x > -45 and p.x < 10 and p.z > -40 and p.z < 25: return "kapici"
 	if not force: return ""
 	return ["lory", "vergi", "kapici"].pick_random()
-
-func _pool(zone: String, L: int, _at: Vector3, g: Dictionary) -> Array:
-	match zone:
-		"cam": return ["spirit"]
-		"az": return ["scorpion"]
-		"liv": return ["wisp"]
-	var pool: Array = ["imp", "imp"]
-	if L >= 2: pool.append("zombie")
-	if L >= 3: pool.append("thot")
-	if L >= 4 or (night and L >= 2): pool.append_array(["ghost", "skeleton"])
-	if L >= 5: pool.append("witch")
-	if L >= 6: pool.append("mummy")
-	if L >= 5: pool.append("okuz")
-	if L >= 7 and randf() < .06: pool.append("driver")
-	# NEW kinds
-	if L >= 2: pool.append("cat")
-	if L >= 4: pool.append("thug")
-	if L >= 2 and (night or (SkyCycle.me != null and SkyCycle.me.hour >= 17.5)): pool.append_array(["keko", "keko"])   # 8.10: evenings + nights
-	if night:
-		pool.append_array(["ghost", "zombie"])
-		if L >= 5: pool.append("jinn")
-	# 7.2's rare minibosses, each tied to a part of the city
-	if L >= 6 and randf() < .05 and not _mini_alive():
-		var m := _mini_for(torii.global_position)
-		if m != "": pool = [m]
-	if g.get("type") is String and str(g["type"]) != "" and int(g.get("left", 0)) > 0:
-		for i in 3: pool.append(str(g["type"]))
-	return pool
 
 # a spot 30-55 m out, inside the zone, not at home / a checkpoint, on open ground (not a roof, not water)
 func _spot(zone: String) -> Vector3:
@@ -231,10 +416,31 @@ func _in_water(rects: Array, x: float, z: float) -> bool:
 		if r is Array and r.size() >= 4 and x > float(r[0]) and x < float(r[1]) and z > float(r[2]) and z < float(r[3]): return true
 	return false
 
-func _spawn(kind: String, at: Vector3, elite: bool) -> Enemy:
-	var e := Enemy.spawn(world, kind, at, torii, elite, {"roam": true, "night": night})
-	e._snap = false                                                  # _spot already found the ground
-	return e
+# dev check: 6000 throws a region, level and time of day. Returns the number of things wrong
+func check_rolls() -> int:
+	var bad := 0; var homes := {}; var hits := {}
+	for i in R.size():
+		var out := []
+		for L in [2, 6, 15]:
+			for nt in [false, true]:
+				var h := 0
+				for k in 6000:
+					var x := roll(i, L, nt); hits[x[0]] = true
+					if x[1] == "home": h += 1
+				var pc := h / 60.0; out.append("%d" % roundi(pc))
+				if R[i].has("night") and (pc < 55.0 or pc > 85.0): bad += 1; print("REGION bad: home share ", R[i]["id"], " lv", L, " night ", nt, " ", pc)
+		for nt in [false, true]: for k in _table(i, nt)["home"]: homes[k] = true
+		print("REGION rolls %-8s home %% at lv 2 / 6 / 15 (day night): %s · camps %d" % [R[i]["id"], " ".join(out), camps.filter(func(c): return c["reg"] == i).size()])
+	for k in J["from_level"]:
+		if not hits.has(k): bad += 1; print("REGION bad: never appears: ", k)
+		if not homes.has(k) and not _is_mini(k): bad += 1; print("REGION bad: no home: ", k)
+	for H in Review.HINTS:
+		var ok := false
+		for D in R:
+			if D["id"] != H[2]: continue
+			for nt in ["day", "night"]: for b in ["home", "rare"]: if D.has(nt) and D[nt][b].has(H[3]): ok = true
+		if not ok: bad += 1; print("REGION bad: a hint that isn't true: ", H)
+	return bad
 
 # ---------------------------------------------------------------- HAZ-01: the stinky Cruze
 func _init_stink() -> void:

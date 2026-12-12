@@ -382,6 +382,7 @@ func mob_talk(kind: String, pos: Vector3, slow := false, line: Array = []) -> vo
 	if line.is_empty():
 		idx = randi() % lines.size(); line = lines[idx]
 	var en := str(line[1]) if line.size() > 1 else ""
+	if not slow and not Enemy.bubble_ok("%s (%s)" % [line[0], en], 2.8): return          # 9.5: two monsters talk at once, no more (tavla: slow)
 	if Fx.me: Fx.me.label(pos + Vector3(0, 2.6, 0), "\"%s\"%s" % [line[0], (" (%s)" % en) if en != "" else ""], Color("ffd6e8"), 2.8, true)
 	if not voice_on: return
 	var now := Time.get_ticks_msec() / 1000.0

@@ -7,7 +7,8 @@
 #            honking convoy with a flag), musician (a small crowd, tip him with E), tourist (answer "X nerede?")
 #            goblin (8.12: 1-3 loot goblins sneak up, steal a little lira and run; catch them: all back + a bonus)
 #   mini quests (a passer-by with a gold !, E): cat (find my cat), simit (take a simit to my son), bags (carry them)
-#   ambush:  portal (a small wave of the usual monsters), nightboss (a night-only roaming miniboss)
+#   ambush:  portal (the region's monsters in twos, 6 at most), nightboss (a night-only roaming miniboss): 9.5: never
+#            picked here, the Spawner's surge clock starts them (rare, warned, calm after). Nothing starts while it says hush()
 #   oddities: ufo (3 am, over the sea), dancer (an old man dancing; stand by him and she joins in), ghostbus
 #            (midnight), catparl (a cat parliament on a roof)
 # Turkish: lines are written here with the English in brackets; words go through Sehir.teach / Shops.teach (paced).
@@ -31,8 +32,8 @@ const EV := {
 	"cat": {"k": "quest", "w": .8, "cd": 600, "h": [7, 22]},
 	"simit": {"k": "quest", "w": .8, "cd": 600, "h": [6, 20]},
 	"bags": {"k": "quest", "w": .8, "cd": 600, "h": [8, 20]},
-	"portal": {"k": "ambush", "w": .35, "cd": 720, "h": [0, 24], "lv": 2},
-	"nightboss": {"k": "ambush", "w": .3, "cd": 1500, "h": [21, 4.5], "lv": 6},
+	"portal": {"k": "ambush", "w": 0.0, "cd": 720, "h": [0, 24], "lv": 2},
+	"nightboss": {"k": "ambush", "w": 0.0, "cd": 1500, "h": [21, 4.5], "lv": 6},
 	"ufo": {"k": "odd", "w": 4.0, "cd": 3000, "h": [2.5, 3.6]},
 	"dancer": {"k": "odd", "w": .45, "cd": 1200, "h": [9, 21]},
 	"ghostbus": {"k": "odd", "w": 4.0, "cd": 3000, "h": [23.6, .7]},
@@ -92,7 +93,7 @@ func _free() -> bool:
 
 func _fighting() -> bool:
 	for e in get_tree().get_nodes_in_group("enemies"):
-		if e is Node3D and e.has_method("is_alive") and e.is_alive() and (e as Node3D).global_position.distance_to(torii.global_position) < 22.0: return true
+		if e is Enemy and e.is_alive() and (e.noticed or not e.camp) and (e as Node3D).global_position.distance_to(torii.global_position) < 22.0: return true
 	return false
 
 func _process(dt: float) -> void:
@@ -106,7 +107,7 @@ func _process(dt: float) -> void:
 	_look -= dt
 	if _look > 0.0 or _now < _next: return
 	_look = 6.0
-	if not _free() or randf() > .45: return
+	if not _free() or (Spawner.me and Spawner.me.hush()) or randf() > .45: return
 	var id := _pick()
 	if id != "": start(id)
 
@@ -121,7 +122,7 @@ func _pick() -> String:
 	var pool := []; var tot := 0.0
 	for id in EV:
 		var E: Dictionary = EV[id]
-		if _now < float(_cd.get(id, 0.0)) or not _in_hours(h, E["h"]) or L < int(E.get("lv", 0)): continue
+		if float(E["w"]) <= 0.0 or _now < float(_cd.get(id, 0.0)) or not _in_hours(h, E["h"]) or L < int(E.get("lv", 0)): continue
 		if E.get("town", false) and not town: continue
 		var k: String = E["k"]
 		if busy and k != "odd": continue
@@ -152,6 +153,9 @@ func _end() -> void:
 	_cd[id] = _now + float(EV[id]["cd"])
 	var ar := area() if is_instance_valid(torii) else ""
 	_next = _now + GAP * (.55 if ar == "midtown" else (.7 if ar == "downtown" else 1.0)) * randf_range(.8, 1.3)
+	if Spawner.me:
+		if Spawner.me.surging and id in ["portal", "nightboss"]: Spawner.me.surge_over()
+		else: Spawner.me.after_event()
 	_clear(); ev = {}
 
 func _clear() -> void:
@@ -861,15 +865,9 @@ func try_interact(p_: Node3D) -> bool:
 	return true
 
 # ================================================================ MONSTER AMBUSHES
-func _pool() -> Array:
-	var L := SaveBridge.get_i("lvl", 1); var night := Spawner.me != null and Spawner.me.night
-	var p: Array = ["imp", "imp"]
-	if L >= 2: p.append("zombie")
-	if L >= 3: p.append("thot")
-	if L >= 4 or night: p.append_array(["ghost", "skeleton"])
-	if L >= 4: p.append("thug")
-	if L >= 2 and night: p.append("keko")
-	return p
+func _pool() -> Array:                         # 9.5: whoever lives round here (no minibosses, no cars out of a portal)
+	var p := _p(); var reg := Spawner.region_at(p.x, p.z)
+	return [Spawner.roll(reg, SaveBridge.get_i("lvl", 1), Spawner.me != null and Spawner.me.night, ["lory", "vergi", "kapici", "driver"])[0] if reg >= 0 else "imp"]
 
 func _s_portal() -> bool:
 	var at := _spot(14, 22)
@@ -881,7 +879,9 @@ func _s_portal() -> bool:
 	var disc := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 1.38; cm.bottom_radius = 1.38; cm.height = .04; cm.radial_segments = 16
 	disc.mesh = cm; disc.material_override = _mat(Color("2a0a46"), true, .8); disc.rotation.x = PI / 2; g.add_child(disc)
 	g.scale = Vector3.ONE * .05
-	var n := 3 + (1 if SaveBridge.get_i("lvl", 1) >= 5 else 0) + (1 if Spawner.me and Spawner.me.night else 0)
+	var L := SaveBridge.get_i("lvl", 1)
+	Spawner.data()
+	var n := mini(int(Spawner.N["surge_max"]), 3 + (1 if L >= 5 else 0) + (1 if L >= 10 else 0) + (1 if Spawner.me and Spawner.me.night else 0))
 	ev.merge({"g": g, "at": at, "left": n, "next": 1.2, "mobs": []})
 	hud.banner("🌀 PORTAL!\n[font_size=18]Canavarlar geliyor! (Monsters are coming!)[/font_size]", 3.0)
 	Shops.sfx("woosh2"); Sehir.teach("canavar", at)
@@ -889,7 +889,7 @@ func _s_portal() -> bool:
 	return true
 
 func _t_portal(dt: float) -> void:
-	var g: Node3D = ev["g"]
+	var g = ev["g"]                                # (it closes before the last of them are down: may be freed)
 	var t := float(ev["t"])
 	if is_instance_valid(g):
 		var sh := float(ev.get("shut", 1e9))
@@ -897,11 +897,12 @@ func _t_portal(dt: float) -> void:
 		g.scale = Vector3.ONE * k; g.rotation.z += dt * 2.0
 	if int(ev["left"]) > 0:
 		ev["next"] = float(ev["next"]) - dt
-		if float(ev["next"]) <= 0.0:
-			ev["next"] = .7; ev["left"] = int(ev["left"]) - 1
+		if float(ev["next"]) <= 0.0:                       # 9.5: in twos, the next two when these are (nearly) down or after a while
+			ev["left"] = int(ev["left"]) - 1; ev["out"] = int(ev.get("out", 0)) + 1
+			ev["next"] = .8 if int(ev["out"]) % int(Spawner.N["surge_wave"]) != 0 else 14.0
 			var at: Vector3 = ev["at"]
 			var o := Vector3(randf_range(-1.2, 1.2), 0, randf_range(-1.2, 1.2))
-			var e := Enemy.spawn(world, _pool().pick_random(), at + o + Vector3(0, .1, 0), torii, false, {"roam": true, "night": Spawner.me != null and Spawner.me.night})
+			var e := Enemy.spawn(world, _pool().pick_random(), at + o + Vector3(0, .1, 0), torii, false, {"roam": true, "aggro": 60.0, "night": Spawner.me != null and Spawner.me.night, "xpm": Spawner.N["surge_xp"], "liram": Spawner.N["surge_lira"]})
 			(ev["mobs"] as Array).append(e)
 			if Fx.me: Fx.me.puff(at + Vector3(0, 1.6, 0), [Color("c45cff"), Color("2a0a46")], 14, 1.2, 1.5, .7)
 			Shops.sfx("woosh2", at)
@@ -909,10 +910,17 @@ func _t_portal(dt: float) -> void:
 	elif t > float(ev.get("shut", 1e9)) + .8 and is_instance_valid(g): g.queue_free()
 	var alive := 0
 	for e in ev["mobs"]: if is_instance_valid(e) and e.is_alive(): alive += 1
+	if int(ev["left"]) > 0 and alive == 0 and int(ev.get("out", 0)) > 0: ev["next"] = minf(float(ev["next"]), 1.5)
 	if int(ev["left"]) == 0 and alive == 0:
 		var n := 12 * (ev["mobs"] as Array).size()
 		Shops.add_lira(n); _done_banner("🌀 PORTAL KAPANDI · PORTAL CLOSED", "+%d TL · canavar = monster" % n); _end(); return
-	if t > 150.0 or (_far(g, 110.0) and t > 10.0): _end()       # the rest roam on like any monster
+	var gone: bool = t > 10.0 and Vector2(_p().x - ev["at"].x, _p().z - ev["at"].z).length() > 60.0
+	if t > float(Spawner.N["surge_time"]) or gone:              # she had enough or rode off: they go back where they came from
+		for e in ev["mobs"]:
+			if not is_instance_valid(e) or not e.is_alive(): continue
+			if Fx.me: Fx.me.puff(e.global_position + Vector3(0, 1, 0), [Color("c45cff"), Color("2a0a46")], 8, 1.2, 1.4, .5)
+			e._release(); e.queue_free()
+		_end()
 
 func _s_nightboss() -> bool:
 	if Spawner.me == null or Spawner.me._mini_alive(): return false

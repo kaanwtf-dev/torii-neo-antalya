@@ -229,7 +229,8 @@ func setup(kind_: String, target: CharacterBody3D, is_elite: bool, opts := {}) -
 	_hook_bus()
 	type = kind_ if DATA.has(kind_) else "imp"; kind = type; torii = target; elite = is_elite
 	guard = bool(opts.get("guard", false))
-	if opts.get("roam", false): set_meta("roam", true)
+	if opts.get("roam", false): set_meta("roam", true); street = true
+	camp = bool(opts.get("camp", false)); lira_mul = float(opts.get("liram", 1.0))
 	var s: Dictionary = DATA[type]
 	info = KIND.get(type, KIND["imp"]); arch = info["arch"]; attacks = (info["atk"] as Array).duplicate()
 	for f in ["caster", "archer", "ghost", "boss", "charger", "mini", "steals", "sum", "rare"]:
@@ -237,6 +238,7 @@ func setup(kind_: String, target: CharacterBody3D, is_elite: bool, opts := {}) -
 	floater = flags.has("ghost")
 	if flags.has("boss") and not attacks.has("bslam"): attacks.append("bslam")   # every boss gets the ring slam
 	snd = str(s.get("snd", "chitter")); mname = str(s.get("name", type))
+	if str(opts.get("name", "")) != "": mname = str(opts["name"])
 	var night := bool(opts.get("night", Spawner.me != null and Spawner.me.night))
 	# 7.2 spawnEnemy: her level sets theirs — +11% HP and +8% damage per level; above her pays more XP
 	level = mob_level(s, at_pos(), elite, opts.merged({"night": night}))
@@ -245,9 +247,10 @@ func setup(kind_: String, target: CharacterBody3D, is_elite: bool, opts := {}) -
 	var xpm := clampf(1.0 + .12 * (level - her), .5, 2.0)
 	max_hp = roundf(float(s["hp"]) * (3.0 if elite else 1.0) * hpm * (1.1 if night else 1.0)); hp = max_hp
 	dmg = int(round(float(s["dmg"]) * (1.7 if elite else 1.0) * dmm * (1.15 if night else 1.0)))
-	xp = int(round(float(s["xp"]) * (4.0 if elite else 1.0) * xpm))
+	xp = int(round(float(s["xp"]) * (4.0 if elite else 1.0) * xpm * float(opts.get("xpm", 1.0))))
 	sp = float(s["sp"]) * randf_range(.85, 1.15)
 	aggro = (70.0 if flags.has("boss") else (42.0 if arch in ["archer", "caster", "lobber"] else 30.0)) + (6.0 if night else 0.0)
+	if opts.has("aggro"): aggro = float(opts["aggro"])
 	var A: Dictionary = ARCH[arch]
 	poise_max = float(A.get("poise", 10.0)) * (2.0 if flags.has("mini") else 1.0) * (1.5 if elite else 1.0); poise = poise_max
 	radius = float(info["r"]); tag_h = float(info["h"])
@@ -264,7 +267,7 @@ func setup(kind_: String, target: CharacterBody3D, is_elite: bool, opts := {}) -
 	if type == "keko" and opts.get("squat", false): state = "squat"
 	_shadow()
 	_make_plate()
-	if flags.has("mini"): _mini_appears()
+	if flags.has("mini") and not camp: _mini_appears()
 	if flags.has("boss") and Fx.me: Fx.me.shake(.3)
 
 func at_pos() -> Vector3: return position
@@ -376,7 +379,7 @@ const BUBBLE_LIFT := 28.0      # px: the plate hangs 22 px over head_point and i
 func head_point() -> Vector3: return global_position + Vector3(0, tag_h * base_scale + .25, 0)
 
 func say(txt: String, col := Color("ffd6e8"), life := 2.6) -> void:
-	if Fx.me: Fx.me.label(head_point(), txt, col, life, true, BUBBLE_LIFT)
+	if Fx.me and (flags.has("boss") or bubble_ok(txt, life)): Fx.me.label(head_point(), txt, col, life, true, BUBBLE_LIFT)
 
 func _plate_update() -> void:
 	if not plate or not Fx.me or not Fx.me.cam: return
@@ -458,7 +461,9 @@ func hit(d: float, from_dir := Vector3.ZERO, opts := {}) -> void:
 	var heavy := bool(opts.get("heavy", false)); var crit := bool(opts.get("crit", false))
 	hp -= d; flash_t = .14; hitstop = .1 if heavy else .05
 	last_src = str(opts.get("src", ""))
-	if not noticed or state in ["idle", "notice", "squat", "block"]: noticed = true; _set_state("chase")
+	_hurt_t = 6.0
+	if camp and type != "keko" and (not noticed or state == "leash"): _pull()
+	if not noticed or state in ["idle", "notice", "squat", "block", "leash"]: noticed = true; _set_state("chase")
 	var dv := Vector3(from_dir.x, 0, from_dir.z)
 	if dv.length_squared() < .001: dv = -fwd()
 	dv = dv.normalized(); fall_dir = 1.0 if dv.dot(fwd()) < 0 else -1.0
@@ -549,7 +554,9 @@ func _die() -> void:
 		Fx.me.label(p + Vector3(0, tag_h + .8, 0), "+%d XP" % sxp + (" ×%.2f" % mult if mult > 1 else ""), Color("ffd66b") if mult > 1 else Color("8ff2ff"), 1.5)
 		Fx.me.puff(p + Vector3(0, 1.4, 0), [Color("ffd66b"), Color("ff5fa2"), Color("8ff2ff")] if mult > 1 else [Color("b06bff"), Color("8ff2ff")], int(round(10 + mult * 8)), 2.2, 2.6, .9, .6)
 		Fx.me.shake(.5 if flags.has("boss") else (.35 if flags.has("mini") else .12))
-		if randf() < .3: Fx.me.label(p + Vector3(0, tag_h * base_scale + .25, 0), ["\"Ahhh...\"", "\"Yeter!\" (Enough!)", "\"Hayır!\" (No!)"].pick_random(), Color("ffd6e8"), 1.8, true, BUBBLE_LIFT)
+		if randf() < .3:
+			var last: String = ["\"Ahhh...\"", "\"Yeter!\" (Enough!)", "\"Hayır!\" (No!)"].pick_random()
+			if bubble_ok(last, 1.8): Fx.me.label(p + Vector3(0, tag_h * base_scale + .25, 0), last, Color("ffd6e8"), 1.8, true, BUBBLE_LIFT)
 	if elite and not flags.has("boss") and hud:
 		hud.banner("👑 EPIC %s DOWN!\n[font_size=16]+%d XP[/font_size]" % [mname, xp])
 	if flags.has("mini"):
@@ -565,7 +572,7 @@ func _die() -> void:
 	if flags.has("boss"):
 		if hud: hud.banner("💥 %s DEFEATED!\n[font_size=16]Boss down![/font_size]" % mname)
 		if Fx.me: Fx.me.puff(p + Vector3(0, 1.5, 0), Fx.CONF, 30, 3.5, 3.5, 1.3)
-	var purse := int(round((randi_range(40, 60) if elite else randi_range(6, 18)) * mult))   # lira scales with the streak too
+	var purse := int(round((randi_range(40, 60) if elite else randi_range(6, 18)) * mult * lira_mul))   # lira scales with the streak too
 	died.emit(self)
 	Bus.emit_ev("enemy_died", {"enemy": self, "pos": p, "kind": type, "elite": elite, "xp": xp, "boss": flags.has("boss"),
 		"mini": flags.has("mini"), "level": level, "lira": purse, "roam": has_meta("roam"), "xp_paid": paid, "mult": mult, "src": last_src})
@@ -608,14 +615,22 @@ func _physics_process(dt: float) -> void:
 	match state:
 		"idle":
 			move = _wander(dt, spd)
-			if d < aggro and not her_down: _notice()
+			if d < _see() and not her_down and (not street or Spawner.slot()):
+				_notice()
+				if camp: _pull()
+		"leash":                                       # 9.5: she got away: home, and good as new
+			st_t -= dt
+			var hm := home - global_position; hm.y = 0
+			_face(hm.normalized() if hm.length() > .1 else dir, dt)
+			if hm.length() > 1.5: move = hm.normalized() * spd * 1.2
+			if hm.length() <= 1.5 or st_t <= 0: hp = max_hp; noticed = false; _called = false; _set_state("squat" if type == "keko" and hm.length() <= 2.5 else "idle")
 		"notice":
 			st_t -= dt; _face(dir, dt, 2.0)
 			if st_t <= 0:
 				if type == "keko" and not her_down: _keko_block()
 				else: _set_state("chase")
 		"squat":                                       # keko: sitting on his heels with the crew
-			if d < 17.0 and not her_down: _keko_wake()
+			if d < _see() and not her_down and (not street or Spawner.slot()): _keko_wake()
 		"block":                                       # keko: in her way, talking trash
 			st_t -= dt; _face(dir, dt, 1.5)
 			var fw := Vector3(sin(float(torii.get("yaw"))) * -1.0, 0, cos(float(torii.get("yaw"))) * -1.0) if "yaw" in torii else -dir
@@ -625,7 +640,9 @@ func _physics_process(dt: float) -> void:
 			_talk(dt * .8)
 			if st_t <= 0 or d > 26.0: _set_state("chase")
 		"chase":
-			if her_down or (d > aggro * 1.6 and not flags.has("boss")): _set_state("idle")
+			_hurt_t -= dt
+			if camp and (her_down or d > float(Spawner.N["leash"]) or (_hurt_t <= 0 and _flat(global_position, home) > float(Spawner.N["leash_home"]))): _set_state("leash", 12.0)
+			elif her_down or (d > aggro * 1.6 and not flags.has("boss")): noticed = false; _set_state("idle")
 			else:
 				move = _chase(dir, d, spd, dt)
 				if not status.has("fear"): _think(d, dir, dt)
@@ -677,6 +694,29 @@ func _physics_process(dt: float) -> void:
 	if state == "chase" and d < 15.0 and not her_down: _first_sight()
 	if flags.has("sum") and state != "stun": _summon(dt, d)
 
+static func _flat(a: Vector3, b: Vector3) -> float: return Vector2(a.x - b.x, a.z - b.z).length()
+
+# how close she gets before it minds her: the ones that live here are calm neighbours (closer still when she rides by)
+func _see() -> float:
+	if not camp: return aggro
+	var N: Dictionary = Spawner.N
+	if torii.get("on_bike") == true: return float(N["see_bike"])
+	var r := float(N["see_shooter" if arch in ["archer", "caster", "lobber"] else "see"]) + (float(N["see_night"]) if Spawner.me and Spawner.me.night else 0.0)
+	return r * (.6 if Spawner.me and Spawner.me.calm > 0 else 1.0)
+
+# its own pack helps, nobody else's, and only while there's a free slot
+func _pull() -> void:
+	for e in _crew():
+		if e.state in ["idle", "squat", "leash"] and _flat(e.global_position, global_position) < float(Spawner.N["help"]) and Spawner.slot(): e._notice()
+
+# monster talk: never more than N bubbles at once (the line's reading time counts)
+static var _bubs: Array = []
+static func bubble_ok(txt: String, life := 2.6) -> bool:
+	var now := Time.get_ticks_msec(); Spawner.data()
+	_bubs = _bubs.filter(func(t0): return t0 > now)
+	if _bubs.size() >= int(Spawner.N["bubbles"]): return false
+	_bubs.append(now + int(1000.0 * Reading.secs(txt, life))); return true
+
 func _target() -> Node3D:
 	if guard and Bandit.me and is_instance_valid(Bandit.me): return Bandit.me
 	return torii
@@ -712,12 +752,17 @@ func _wander(dt: float, spd: float) -> Vector3:
 	return to.normalized() * spd * .35
 
 func _notice() -> void:
+	if camp and flags.has("mini") and not _seen: _mini_appears()
 	noticed = true
 	_set_state("notice", .2 if flags.has("boss") else .45)
 	if is_on_floor(): velocity.y = 3.5
 	if Fx.me: Fx.me.label(global_position + Vector3(0, tag_h + .3, 0), "!", Color("ffd66b"), .8)
 	sfx("enemy_notice", global_position)
 
+var camp := false                # 9.5: lives somewhere (spawner.gd): minds her only up close, goes home when she leaves
+var street := false              # a roaming one: it needs a free slot (Spawner.slot) to start on her
+var lira_mul := 1.0
+var _hurt_t := 0.0               # counts down from her last hit while it chases: no going home in the middle of a fight
 var _seen := false
 func _first_sight() -> void:            # 7.2: the first time it spots her, it says something out loud
 	if _seen: return
@@ -969,7 +1014,7 @@ func _keko_wake() -> void:                     # she came close: the whole crew 
 	_notice()
 	var i := 0
 	for e in _crew():
-		if e.state == "squat":
+		if e.state == "squat" and (not street or Spawner.slot()):
 			e._notice(); e.st_t = .45 + .25 * (i + 1); e.talk_cd = 1.2 + 1.4 * (i + 1); i += 1
 
 func _keko_block() -> void:                    # stand in her way and talk trash before the fight
@@ -979,11 +1024,11 @@ func _keko_block() -> void:                    # stand in her way and talk trash
 
 func _keko_hit() -> void:                      # the first hit: "Abi, gel!" — the crew comes, maybe a friend runs in
 	for e in _crew():
-		if e.state in ["squat", "block", "idle", "notice"]: e.noticed = true; e._set_state("chase")
+		if e.state in ["squat", "block", "idle", "notice", "leash"] and (e.noticed or not street or Spawner.slot()): e.noticed = true; e._set_state("chase")
 	if _called: return
 	_called = true
 	for e in _crew(): e._called = true
-	if randf() > .55 or _crew().size() >= 3: return
+	if randf() > .55 or _crew().size() >= 3 or (street and not Spawner.slot()): return
 	talk_cd = 0.0; _keko_say("keko_call")
 	var a := randf() * TAU
 	var at := global_position + Vector3(cos(a) * 13.0, 0, sin(a) * 13.0)

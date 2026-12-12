@@ -61,6 +61,29 @@ const TALK := [
 		"bad": [["Antalya'ya gideceğim.", "I'll go to Antalya."], ["Size de!", "You too!"]]},
 ]
 
+# 9.5: what people say about the monsters: [tr, en, region id, kind] (assets/mobs/regions.json; --regioncheck keeps them
+# true). Gossip, never a list: one line now and then instead of the question, or when she asks the same person again.
+const HINTS := [
+	["Ofislerin orada dikkat et, herkes zombi gibi.", "Careful by the offices, everyone is like a zombie.", "ofis", "zombie"],
+	["Arka sokaklarda kekolar var. Çay içiyorlar, bela arıyorlar.", "There are kekos in the back streets. They drink tea and look for trouble.", "arka", "keko"],
+	["Kulübe mi gidiyorsun? Oradaki kızlar çok kötü!", "Are you going to the club? The girls there are so mean!", "merkez", "thot"],
+	["Gece parka gitme. Hayaletler var!", "Don't go to the park at night. There are ghosts!", "park", "ghost"],
+	["Eski şehirde bir iskelet gördüm. Ok atıyor!", "I saw a skeleton in the old town. It shoots arrows!", "eski", "skeleton"],
+	["Pazarda cüzdanına dikkat et. Scooter'lı adamlar var.", "Watch your wallet at the bazaar. There are men on scooters.", "carsi", "thug"],
+	["Gece pazarda bir cin var. Dilek tutma!", "There is a jinn at the bazaar at night. Don't make a wish!", "carsi", "jinn"],
+	["Köprünün karşısında mumyalar var. Emekli maaşı bekliyorlar.", "There are mummies across the bridge. They are waiting for their pension.", "bati", "mummy"],
+	["Plajda ayakkabı giy. Akrep var!", "Wear shoes on the beach. There are scorpions!", "plaj", "scorpion"],
+	["Havalimanında kimse sıra beklemiyor. Hepsi öküz!", "Nobody waits in line at the airport. They are all oxen!", "hava", "okuz"],
+	["Yeşiltepe'de bahçem vardı. Öküzler geldi, bahçe bitti.", "I had a garden in Yeşiltepe. The oxen came, no more garden.", "mahalle", "okuz"],
+	["Tepede yaşlı bir cadı yaşıyor. Burnu çok uzun!", "An old witch lives on the hill. Her nose is very long!", "tepe", "witch"],
+	["Nehrin yanında çok kedi var. Balık istiyorlar.", "There are many cats by the river. They want fish.", "nehir", "cat"],
+	["Geceleri limandan sesler geliyor. Kim var orada?", "At night there are sounds from the marina. Who is there?", "nehir", "ghost"],
+	["Midtown'da kötü şoförler var. Yolda dikkat et!", "There are bad drivers in Midtown. Be careful on the road!", "orta", "driver"],
+	["Tapınakların orada cadılar var. Çay içme!", "There are witches by the shrines. Don't drink the tea!", "tapinak", "witch"],
+]
+var _hinted := {}           # passer-by instance id -> true: one piece of gossip each
+var _last_hint := -1
+
 var torii: CharacterBody3D
 var hud: Hud
 var quiz: QuizUI
@@ -265,6 +288,7 @@ func try_talk(p: Node3D) -> bool:
 	_talk_cd = 1.0
 	n.face(p.global_position)
 	var id := n.get_instance_id()
+	if not _hinted.has(id) and (_talked.has(id) or randf() < .3): _hinted[id] = true; _talked[id] = true; _hint(n); return true
 	if _talked.has(id):
 		if Fx.me: Fx.me.label(n.global_position + Vector3(0, 2.3, 0), "Görüşürüz! 👋 (see you!)", Color.WHITE, 2.5, true)
 		return true
@@ -297,6 +321,13 @@ func try_talk(p: Node3D) -> bool:
 				hud.toast("😅 \"%s\" (%s) — they laugh, kindly. Better: [b]%s[/b] (%s)" % [opts[k][0], opts[k][1], L["ok"][0], L["ok"][1]], 9.0)
 			SaveBridge.write())
 	return true
+
+func _hint(n: Npc) -> void:
+	var i := randi() % HINTS.size()
+	if i == _last_hint: i = (i + 1) % HINTS.size()
+	_last_hint = i
+	Tts.say(HINTS[i][0])
+	if Fx.me: Fx.me.label(n.global_position + Vector3(0, 2.3, 0), "%s\n(%s)" % [HINTS[i][0], HINTS[i][1]], Color("ffe9fb"), 5.0, true)
 
 # ---------------------------------------------------------------- the word book (inventory_ui.gd's 📚 SÖZLÜK tab)
 # rows weakest first: [tr, en, emoji, box]
