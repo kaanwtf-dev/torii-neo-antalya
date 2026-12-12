@@ -37,6 +37,14 @@ var _ban_frame := -1        # the frame the banner text was last set (Streaks st
 var _say_who := ""
 var _say_q: Array = []
 var _say_done: Callable
+# 💬 the reading box (8.6, Reading): one readable message at a time, the rest wait their turn ("+3 more ▸")
+var _rd: PanelContainer
+var _rd_l: RichTextLabel
+var _rd_h: Label
+var _rq: Array = []                 # [{t, who}] waiting to be read
+var _rd_t := INF                    # seconds left on the one showing (INF = until she closes it)
+var _ban_raw := ""                  # the banner as given, and how long it has been up (MANUAL: cut short = it waits in the queue)
+var _ban_up := 0.0
 # ---- the action-RPG part ----
 const STATS_Y := 74.0
 var C_PINK := Color("ff5fa2")
@@ -136,6 +144,17 @@ void fragment() {
 	line.custom_minimum_size = Vector2(690, 0); _sizes(line, 18); v.add_child(line)
 	hint = Label.new(); hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	hint.add_theme_color_override("font_color", Color("7bf7ff")); hint.add_theme_font_size_override("font_size", 13); v.add_child(hint)
+	# the reading box sits on the left, out of the fight; it never takes the mouse or the keys (only Enter closes it)
+	_rd = PanelContainer.new(); _rd.visible = false; _rd.position = Vector2(12, 330); _rd.size = Vector2(400, 0)
+	var rs := StyleBoxFlat.new(); rs.bg_color = Color(.08, .04, .14, .9); rs.border_color = Color("7bf7ff")
+	rs.set_border_width_all(2); rs.set_corner_radius_all(10); rs.set_content_margin_all(12)
+	_rd.add_theme_stylebox_override("panel", rs); add_child(_rd)
+	_rd.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: read_close())
+	var rv := VBoxContainer.new(); rv.add_theme_constant_override("separation", 4); rv.mouse_filter = Control.MOUSE_FILTER_IGNORE; _rd.add_child(rv)
+	_rd_l = RichTextLabel.new(); _rd_l.bbcode_enabled = true; _rd_l.fit_content = true; _rd_l.scroll_active = false
+	_rd_l.mouse_filter = Control.MOUSE_FILTER_IGNORE; _rd_l.custom_minimum_size = Vector2(376, 0); _sizes(_rd_l, 16); rv.add_child(_rd_l)
+	_rd_h = Label.new(); _rd_h.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; _rd_h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_rd_h.add_theme_color_override("font_color", Color("7bf7ff")); _rd_h.add_theme_font_size_override("font_size", 12); rv.add_child(_rd_h)
 	# 7.2's #skipBtn: a standing reminder that K tests her out of a lesson (click it once the mouse is free)
 	# (under the bars, above where the lesson/quiz panel starts; the stats block moves down while it shows)
 	skip_btn = _button("⏭ SKIP THIS LESSON\nAlready know it? Answer 3 questions\ncorrectly and move on.  [K]", Vector2(10, STATS_Y - 2), Color("3dff9e"), 11)
@@ -157,7 +176,7 @@ void fragment() {
 
 # 🔠 TEXT SIZE (UiScale, save gFs): the text boxes re-scale from their built sizes and grow with it (100% = as above)
 func _fs() -> void:
-	for n in [_stats, obj, ban, box, toasts, lock_hint, skip_btn, _choice]: UiScale.apply(n)
+	for n in [_stats, obj, ban, box, toasts, lock_hint, skip_btn, _choice, _rd]: UiScale.apply(n)
 	var k := UiScale.k()
 	_stats.size = Vector2(UiScale.wide(330, 570), UiScale.wide(122, 214) + (24.0 if k > 1.0 else 0.0))
 	obj.size.y = UiScale.wide(110, 220); ban.size.y = UiScale.wide(70, 150)
@@ -284,12 +303,19 @@ func objective_point() -> Variant:
 
 func objective(t: String) -> void: obj.text = "[right]%s[/right]" % t
 func banner(t: String, dur := 3.0) -> void:
+	Reading.note(t)
+	# MANUAL: a banner pushed off by the next one before she could read it waits in the reading box instead
+	if Reading.manual() and _ban_t > 0 and _ban_raw != "" and _ban_raw != t and _ban_up < Reading.slow_secs(_ban_raw) * .5: read_push(_ban_raw)
+	dur = Reading.secs(t, dur) if Reading.plain(t).length() >= 20 else dur
+	_ban_raw = t; _ban_up = 0.0
 	ban.text = "[center]%s[/center]" % UiScale.bb(t); _ban_t = dur; _ban_frame = Engine.get_process_frames()
 
 # 7.2's toast(html, ms, bad): up to three stacked, each on its own timer; bold words in cyan like .toast b;
 # a red border for warnings
 func toast(t: String, dur := 6.0, bad := false) -> void:
 	if OS.get_cmdline_user_args().has("--toastlog"): print("TOAST %d %s" % [Time.get_ticks_msec(), Rich.plain(t)])
+	Reading.note(t)
+	if not Reading.normal() and Reading.readable(t, dur): read_push(t); return       # 💬 something to read: the reading box
 	while toasts.get_child_count() >= 3:
 		var old := toasts.get_child(0); toasts.remove_child(old); old.queue_free()
 	if toasts.get_child_count() >= 2:          # a third one coming: the oldest steps aside soon, so three don't wall her off
@@ -322,7 +348,8 @@ func say(who_: String, lines: Array, done := Callable()) -> void:
 func _show_line() -> void:
 	box.visible = true; Overlay.open("say")
 	if UiScale.k() != 1.0: box.size = Vector2(720, 130)      # bigger text: the box fits each line again
-	who.text = _say_who; line.text = str(_say_q[0]); hint.text = "[E] continue  ·  ESC skip"
+	who.text = _say_who; line.text = str(_say_q[0]); hint.text = "[E/Enter ✓] continue  ·  ESC skip"
+	Reading.note(str(_say_q[0]), _say_who)
 
 func next_line() -> void:
 	if not box.visible: return
@@ -388,10 +415,48 @@ func _unhandled_input(e: InputEvent) -> void:
 		elif k == KEY_ESCAPE: skip_say()
 		else: return
 		get_viewport().set_input_as_handled()
+	elif _rd.visible and (k == KEY_ENTER or k == KEY_KP_ENTER) and not Overlay.any():      # 💬 Enter: done reading, next one
+		read_close(); get_viewport().set_input_as_handled()
+
+# ---- 💬 the reading box ----
+# a readable line goes in the queue; one shows at a time (left side, clear of the fight), the next when she closes it
+func read_push(t: String, who := "") -> void:
+	if t.strip_edges() == "": return
+	for m in _rq: if m["t"] == t: return                          # the same line twice in the queue: once is enough
+	_rq.append({"t": t, "who": who})
+	if not _rd.visible: _read_next()
+	else: _read_hint()
+
+func read_close() -> void:
+	if not _rd.visible: return
+	Shops.sfx("drop"); _read_next()
+
+func read_waiting() -> int: return _rq.size() + (1 if _rd.visible else 0)
+
+func _read_next() -> void:
+	if _rq.is_empty(): _rd.visible = false; return
+	var m: Dictionary = _rq.pop_front()
+	var t: String = UiScale.bb(str(m["t"])).replace("[b]", "[b][color=#7bf7ff]").replace("[/b]", "[/color][/b]")
+	if str(m["who"]) != "": t = "[color=#ff5fa2][b]%s[/b][/color]  %s" % [m["who"], t]
+	_rd_l.text = t
+	_rd_t = INF if Reading.manual() else Reading.secs(str(m["t"]), 6.0)
+	_rd.visible = true; _rd.size = Vector2.ZERO
+	_read_hint()
+
+func _read_hint() -> void:
+	var more := ("+%d more ▸    " % _rq.size()) if _rq.size() else ""
+	_rd_h.text = more + ("Enter ✓" if _rd_t == INF else "Enter ✓ · %ds" % ceili(_rd_t))
 
 func _process(dt: float) -> void:
-	_ban_t -= dt
+	_ban_t -= dt; _ban_up += dt
 	ban.visible = _ban_t > 0
+	if _rd.visible:
+		# left side, under the stats; never down into the call box or the skill bar
+		_rd.position.y = maxf(206.0, minf(Screen.bottom(330.0), Screen.bottom(548.0) - _rd.size.y))
+		if _rd_t != INF and not Overlay.any():
+			var was := ceili(_rd_t); _rd_t -= dt
+			if _rd_t <= 0: _read_next()
+			elif ceili(_rd_t) != was: _read_hint()
 	var captured := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	cross.visible = captured and not Overlay.any()
 	lock_hint.visible = not captured and not Overlay.any()
