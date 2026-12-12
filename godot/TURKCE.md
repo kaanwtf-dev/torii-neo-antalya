@@ -149,6 +149,42 @@ musicians, walkers → 🧑 + `lines` · weather, day and night → 🌤 + `line
 arcade, fishing, football, claw machine, photo spots, races → 🎮 · rooftops, alleys, graffiti, rooms → 🤫 + `graffiti` ·
 skills, monsters, bosses → ⚔️. Missing a word? Add it (rules above) rather than hard-coding Turkish in your file.
 
+## Teaching methods (8.5)
+
+**What already teaches** (audit): unit lessons every 5 kills (`lessons.gd`, 16 units x 3 parts, K tests out),
+the vocab quiz every 4 new words, the missed list coming back in tavla warm-ups and revisions, the grammar tutors
+(`tutors.gd`), 📖 E · OKU signs and "meet" words (`sehir.gd`), vendor cries / speech bubbles with English underneath,
+`Tts.say` on every new word, WORDS on the HUD, INT (+8 % XP each). What was missing: words she met were never
+**come back to** on a schedule, nothing tested **listening**, a known word was invisible on the street, and people
+in the street never **talked back**.
+
+**The plan** (`scripts/review.gd`, class `Review`; best value for an action game, nothing modal for long, never nags):
+
+1. **Spaced repetition (Leitner).** Every met word has a box 1-5 in the save (`srs`: `{tr: [box, due_unix]}`,
+   default `{}` = box 1, due now). Due waits: box 1 now, 2 = 10 min, 3 = 20 h, 4 = 3 days, 5 = 8 days. Right =
+   one box up; wrong = one box down (never back to 1 in one go), no HP lost. Every vocab answer anywhere in the game
+   (lesson quizzes, the vocab quiz, tavla warm-up) moves the box too (`q.srs`).
+2. **A light review now and then**: one 3-choice question, only when it's calm (the same test as Sehir's city
+   words: no fight, no call, no quiz, not racing the bike), at most every 5 min (SOME, the default) or 2.5 min
+   (MORE); a passer-by nearby "asks" it (`Bu ne demek?`). Three kinds, mixed: meaning (TR → EN), saying (EN → TR)
+   and **listening** (🔊 the word is spoken, she picks the meaning, 🔊 AGAIN replays it; only when the Mac has a
+   voice). Right = +15 XP like every quiz answer; every 10 words that reach box 5 = **+1 INT**.
+   PAUSE → **🔁 WORD REVIEW: OFF / SOME / MORE** (`rvset`, default 1 = SOME).
+3. **Context labels**: standing at a sign whose word she already knows shows it softly (`fırın · bakery`, gold,
+   no E): reading practice without a prompt.
+4. **Word of the day** on the title screen: one of her weakest met words (or a unit-1 word for a new game), the
+   same all day, with the current unit's grammar tip underneath.
+5. **Small talk**: E at an ordinary passer-by. They say a line (English in grey under it), she answers with one of
+   3 Turkish replies. The polite / right one: +8 XP, a smile, now and then a little gift (₺ or a simit). The wrong
+   one: they laugh kindly and show the right reply. Lines are tied to the units she has reached.
+6. **Unit tips** (vowel harmony, suffixes) for the unit she's on: in the word book, under the word of the day, and
+   after every third right review answer.
+7. **📚 SÖZLÜK** (word book): a new tab in the bag (I, then ← →): every met word with its strength (●●●○○),
+   click one to hear it, weakest first.
+
+No new key. Old saves: `srs` / `rvset` / `srsi` / `wotd` have defaults; nothing else changed.
+Dev: `--reviewtest=DIR` (shots of each thing, then quits).
+
 ## In CITY_KIT.md
 
 `godot/CITY_KIT.md` carries this paragraph (keep the two in step):
