@@ -6,6 +6,13 @@ Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on to
 
 ## Current state (2026-12-11)
 
+- **ALPHA 8.9 · TAMİR is on `build/next` = `main`** (published as a release). Small bug sweep: bike bar moved back/up
+  (`BikeLook.GRIP` (.30, 1.46, .36), `BikeLook.fix_bars` called on every bike.glb instance in main + quests; adds head tube,
+  stem, fork; `ToriiPose.BK_GRIP` reads it; BIKECLOSE now prints her lean: 20-24°, hands 0.000); atmosphere_fx motes are
+  round warm specks (puff tex, .04) and the litter's white paper square is a yellow leaf; E small talk only with Npc that
+  have meta "ambient" (unnamed spawner people, npc.gd); word book (Review.met_words(true)) lists every saved word, incl.
+  ones outside WORDS (Sehir.by_tr or "…"), so it matches the HUD WORDS count; encounters busy in mission "kill" steps.
+  NIGHT_FOG_D left at .016 (night shot: no far pop-in).
 - **ALPHA 8.8 · KÖPRÜ is on `build/next` = `main`** (published as a release). Tower Bridge = Sacramento's (city_fix.gd
   sec. 3 `_bridge_jobs` / `_bridge_done`): every 7.2 part above the road is cut (Material_1032/1033/1034/1054/1055 in
   x -251..-177, Material_10 windows) and rebuilt in code with LowPoly + Kit tiles (`br_x`, `br_rail` alpha-cut lattice,
@@ -28,7 +35,7 @@ Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on to
   tilts the model), pitched yelp, Sehir `lines.ouch` bubble, walkers `hurry_t` + `lines.ouch_grumble`. Imps:
   `Enemy._imp_quip` (cd 10-20 s; on hit, dodged/blocked, whiff, rare in chase) -> `lines.imp` + `Audio.squeak`
   (chipmunk babble + high fast TTS). Dev: `--bonktest [--bonkshot=PNG]`. Also ships the 1aba5ed face-texture fix.
-- **ALPHA 8.5 · RUH (the soul) is finished on `build/8.5`** (not merged, not pushed, not published). Version bumped (godot.json
+- **ALPHA 8.5 · RUH (the soul) is finished on `build/8.5`** (since merged into main and published). Version bumped (godot.json
   ver + patch notes, menus.gd fallback, export_presets 8.5). Four parts: coast/horizon (kinds/55_coast.gd, CITY_KIT sec. 12),
   bike riding IK (torii_pose.gd), encounters (encounters.gd), Turkish review/SRS (review.gd, TURKCE.md). CityFix now cuts the
   7.2 far-shore treeline billboards (Material_2445, outside the island; kept with `--nocoast`). Shots: tools/shots/85_*.png.
@@ -46,11 +53,11 @@ Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on to
   cat/simit/bags (gold !, nothing saved), portal ambush, night prowler (Spawner minis), ufo (3 am), dancer, ghostbus
   (midnight), catparl. New sehir words: dugun, nerede, uzayli. Dev: `--encounter=id[,id..]` (+`--hour`, `--at`),
   `--encshot=PATH --encwait=S [--encask]`, `--enctest` (headless, every event). Shots: tools/shots/85_enc_*.png.
-- **ALPHA 8.4 · MAHALLE stage 1 (Midtown) is on `build/8.4`** (not merged, not pushed, no release). Midtown =
+- **ALPHA 8.4 · MAHALLE stage 1 (Midtown) is on `build/8.4`** (since merged into main and published). Midtown =
   `godot/scripts/midtown.gd` (x -44.5..84.5, z 35.5..155.5; tunnels z=80 / z=120 / x=40; house lots) + CITY_KIT.md
   section 11. New kinds: 41_victorian, 42_brick, 52_midtown_trees, 62_bustle (life/bustle.gd). Version bumped (godot.json
   ver + patch notes, menus.gd fallback, export_presets 8.4). Shots: tools/shots/84_*.png.
-- **ALPHA 8.3 · CANLI ŞEHİR (the living city) is integrated on `build/8.3`** (not on main, not pushed). Everything from
+- **ALPHA 8.3 · CANLI ŞEHİR (the living city) is integrated on `build/8.3`** (since merged into main and published). Everything from
   rounds 1 + 2 is merged: surfaces, furniture, signs, dressing, nature, vehicles, life, atmosphere.
 - **City kit rules (read `godot/CITY_KIT.md` before touching props):** one file per builder in `scripts/kinds/NN_name.gd`
   plus ONE line in `Props.KINDS` (props.gd); the list order = who gets a spot first (far kinds are planned first anyway).
@@ -169,6 +176,8 @@ Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on to
 - Never put Torii's real photo (`assets/screenshots/torii face.jpg`) in git — it's ignored on purpose.
 
 ## Log
+- 2026-12-11 Claude (builder): **8.9 TAMİR shipped**: bike stem/upright pose, motes/litter, small talk passers-by only,
+  word book count, no encounters in kill steps. Boot close/reload clean, --sehircheck bad=0, BIKECLOSE lean 20-24° hands 0.
 - 2026-12-11 Claude (builder): **8.8 KÖPRÜ shipped**: Sacramento Tower Bridge (gold lattice towers, lift span, cables,
   railings + colliders, sidewalks, lamps, night glow). Boot close/reload clean; shots riverbank day/dusk/night, aerial, deck, bike.
 - 2026-12-11 Claude (builder): **8.7 ÖĞRETMEN** (how the game teaches Turkish): teach.gd + dialogues.json, quiz_ui adaptivity /
