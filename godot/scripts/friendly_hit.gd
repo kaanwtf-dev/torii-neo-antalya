@@ -47,6 +47,7 @@ static func on_path(tree: SceneTree, from: Vector3, to: Vector3) -> Node3D:
 	return null
 
 static func react(e: Node3D, dir: Vector3) -> void:
+	if e is LootGoblin: (e as LootGoblin).thief_hit(dir); return          # 8.12: one hit and he drops the sack
 	var now := Time.get_ticks_msec()
 	if now - int(e.get_meta("bonk_ms", -100000)) < CD_MS: return
 	e.set_meta("bonk_ms", now)
