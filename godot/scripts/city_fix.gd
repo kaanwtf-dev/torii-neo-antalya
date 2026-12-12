@@ -69,6 +69,12 @@ func setup(w: Node3D, city: Node3D) -> void:
 	if not "--nocoast" in OS.get_cmdline_user_args():
 		_job(AABB(Vector3(-2000, -20, -2000), Vector3(4000, 220, 4000)), ["Material_2445"],
 			func(_n, a, _b, _c): return a.x < -560.0 or a.z > 400.0 or a.z < -460.0)
+	# 8.5: city.glb still has the 7.2 tavla tables (table, board, stools, opponent, glowing signs) baked in at every
+	# TVNPC spot, and Tavla builds its own there -> two tables + doubled signs. Cut the baked ones.
+	var tv = JSON.parse_string(FileAccess.get_file_as_string("res://assets/side/tavla.json"))
+	if tv is Dictionary:
+		for n in tv.get("TVNPC", []):
+			_job(AABB(Vector3(float(n["x"]) - 2.6, .02, float(n["z"]) - 2.6), Vector3(5.2, 4.0, 5.2)), [])
 	_run()
 	_lamps_done(lamps_cut)
 	_airport_done(air)

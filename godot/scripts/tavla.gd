@@ -294,7 +294,7 @@ func _table(N: Dictionary) -> Dictionary:
 		n.npc_name = "KAAN ❤"; n.position = Vector3(0, 0, -1.2); n.sit_at(0.0, 1.0)
 		opp = n
 		MobModels.cyl(g, .04, .03, .1, Vector3(1.0, 1.08, -.55), Color("d4552a"), Vector3.ZERO, 6, true)   # çay
-		var heart := Shops.sign3d("❤", Color("ff2d5e"), 90); heart.position.y = 2.5; g.add_child(heart)
+		var heart := Shops.sign3d("❤", Color("ff2d5e"), 90); heart.position.y = 3.6; g.add_child(heart)
 	else:
 		var path := "res://assets/imp/imp.glb" if N["mob"] == "imp" else "res://assets/mobs/%s.glb" % N["mob"]
 		opp = MobModels.build(N["mob"])
