@@ -34,7 +34,7 @@ static func register() -> void:
 		"collider": {"box": Vector3(1.5, 1.1, .85)}})              # its lid is a step up (she can climb it)
 	Props.register("furniture_bollard", {
 		"build": _bollard_meshes, "place": _bollard_spots,
-		"r": .55, "free_r": .5, "free_h": .9, "dist": 90.0, "density": [1.0, .8, .6], "regions": ["downtown", "park"]})
+		"r": .55, "free_r": .5, "free_h": .9, "wall": .6, "dist": 90.0, "density": [1.0, .8, .6], "regions": ["downtown", "park"]})
 	Props.register("furniture_ptt", {
 		"build": _ptt_mesh, "place": _ptt_spots,
 		"r": .3, "dist": 90.0, "density": [1.0, 1.0, .8], "regions": ["downtown"],

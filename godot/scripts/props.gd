@@ -453,7 +453,7 @@ func _plan(C: Dictionary, key: Vector2i) -> void:
 	var free_off := float(K.get("free_off", 0.0)); var free_h := float(K.get("free_h", 1.4))
 	# the height band this kind fills over the ground: a sign high on a wall doesn't clash with trash below it
 	var band_lo := lift if lift > .1 else 0.0; var band_hi := band_lo + free_h
-	var solid := is_solid(K)
+	var solid := is_solid(K); var wall := float(K.get("wall", 0.0))
 	var near_by := []                              # the cells next door that are planned: two things never share a spot across the border
 	if overlap:
 		for gx in [-1, 0, 1]:
@@ -469,6 +469,7 @@ func _plan(C: Dictionary, key: Vector2i) -> void:
 		var rr := r * (float(p["scale"]) if p.get("scale") is float else 1.0)
 		if clear and not CityMap.is_clear(x, z, rr): continue
 		if polite and CityMap.in_the_way(x, z, rr): continue
+		if wall > 0.0 and not CityMap.nearest_wall(x, z, wall).is_empty(): continue      # 9.7: "wall": metres it keeps from any building
 		if solid and not stands_ok(K, x, z, float(p.get("yaw", 0.0)), rr / r): continue
 		if overlap:
 			var clash := false
@@ -494,7 +495,8 @@ func _plan(C: Dictionary, key: Vector2i) -> void:
 			var fr := maxf(float(K.get("free_r", rr)), .02 if K.has("free_off") else .15)
 			var lo := lift if lift > .1 else .25
 			if not CityMap.is_free(fx, fz, fr, lo + free_h - (.25 if lift <= .1 else 0.0), y, lo): continue
-		if overlap: taken.append([x, z, rr, band_lo, band_hi])
+		if overlap: taken.append([x, z, rr, band_lo, band_hi, K["id"]])
+		elif K.has("claim"): taken.append([x, z, float(K["claim"]), band_lo, band_hi, K["id"]])      # 9.7: a fence: never tested itself, but later things keep off it
 		var q: Dictionary = p.duplicate()
 		q["at"] = Vector3(x, y + lift, z)
 		out.append(q)

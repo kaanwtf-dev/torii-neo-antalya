@@ -45,7 +45,7 @@ static func register() -> void:
 		"collider": {"box": Vector3(AW, 8.6, AD), "layer": 96}})
 	Props.register("vic_stoop", {"build": _stoop_mesh, "place": _stoop_spots, "r": .7, "free": false, "overlap": false,
 		"dist": 150.0, "density": [1.0, 1.0, 1.0], "regions": ["downtown"], "collider": {"box": Vector3(1.8, .3, 1.0)}})
-	Props.register("vic_fence", {"build": _fence_meshes, "place": _fence_spots, "r": .4, "free": false, "overlap": false,
+	Props.register("vic_fence", {"build": _fence_meshes, "place": _fence_spots, "r": .4, "free": false, "overlap": false, "claim": .8,
 		"dist": 150.0, "density": [1.0, 1.0, 1.0], "regions": ["downtown"]})
 	Props.register("vic_yard", {"build": _yard_meshes, "place": _yard_spots, "r": .3, "free": false, "overlap": false,
 		"dist": 50.0, "density": [1.0, 1.0, 1.0], "regions": ["downtown"]})

@@ -213,6 +213,11 @@ static func _on_street(x: float, z: float) -> bool:
 	if absf(x - lx) <= ROAD_HW and lx >= ROAD_X[0] and lx <= ROAD_X[-1] and z >= GRID_Z0 and z <= GRID_Z1: return true
 	return absf(z - lz) <= ROAD_HW and lz >= ROAD_Z[0] and lz <= ROAD_Z[-1] and x >= GRID_X0 and x <= GRID_X1
 
+# the streets' centre lines, the new quarter's too (9.7), and where a north-south street begins
+static func road_xs() -> Array: return ROAD_X.duplicate()
+static func road_zs() -> Array: return ROAD_Z.duplicate()
+static func grid_z0(_x: float) -> float: return GRID_Z0
+
 static func is_road(x: float, z: float) -> bool: return surface(x, z) == ROAD
 static func is_sidewalk(x: float, z: float) -> bool: return surface(x, z) == SIDEWALK
 static func is_water(x: float, z: float) -> bool: return surface(x, z) == WATER
@@ -581,6 +586,7 @@ static func parking_slots(rect: Rect2, spacing := 6.5, off := 3.1, gap := 3.0) -
 		if s["traffic"] or s["cross"]: continue
 		var p: Vector2 = s["pos"]; var dir: Vector2 = s["dir"]
 		var along: float = p.y if s["ns"] else p.x
+		if not s["ns"] and (along > GRID_X1 - 5.0 or along < GRID_X0 + 4.0): continue      # 9.7: their noses stood in the boardwalk's rail
 		var nearest := roundf(along / 40.0) * 40.0
 		if s["ns"] and s["line"] <= -80.0 and absf(along) < ROAD_HW + gap + Bulvar.EXT + 3.0: continue      # 9.6: the mall is wider, and a bus is long
 		if absf(along - nearest) < ROAD_HW + gap and (ROAD_Z if s["ns"] else ROAD_X).has(nearest): continue

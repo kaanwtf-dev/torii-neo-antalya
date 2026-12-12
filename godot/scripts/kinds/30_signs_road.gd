@@ -31,7 +31,7 @@ static var _dir_plates: Array = []      # per DIR_SPOTS entry: [[word id, text, 
 static func register() -> void:
 	Props.register("signs_street", {
 		"build": _street_meshes, "place": _street_spots,
-		"r": .25, "free_r": .15, "free_h": 2.0, "dist": 85.0, "density": [1.0, 1.0, 1.0], "regions": ["downtown", "park"],
+		"r": .25, "free_r": .15, "free_h": 2.0, "wall": .55, "dist": 85.0, "density": [1.0, 1.0, 1.0], "regions": ["downtown", "park"],
 		"collider": {"cyl": Vector2(.06, 2.6)}, "block": true})
 	Props.register("signs_road", {
 		"build": _road_meshes, "place": _road_spots,

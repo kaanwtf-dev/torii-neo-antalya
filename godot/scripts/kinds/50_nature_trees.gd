@@ -40,7 +40,7 @@ static var _lamps := {}                 # Vector2i (10 m) -> Array of lamp posts
 static func register() -> void:
 	Props.register("nature_palm", {
 		"build": _palm_meshes, "place": _palm_spots,
-		"r": .6, "free_r": .3, "free_h": 3.0, "dist": 90.0, "density": [1.0, .85, .65],
+		"r": .6, "free_r": .3, "free_h": 3.0, "wall": 1.9, "dist": 90.0, "density": [1.0, .85, .65],
 		"regions": ["downtown", "beach", "park", "riverside"],
 		"collider": {"cyl": Vector2(.28, 3.0)}})
 	Props.register("nature_plane", {
@@ -50,7 +50,7 @@ static func register() -> void:
 		"collider": {"cyl": Vector2(.42, 3.0)}})
 	Props.register("nature_orange", {
 		"build": _orange_meshes, "place": _orange_spots,
-		"r": .9, "free_r": .3, "free_h": 2.2, "dist": 90.0, "density": [1.0, .8, .6],
+		"r": .9, "free_r": .8, "free_h": 2.2, "wall": 1.1, "dist": 90.0, "density": [1.0, .8, .6],
 		"regions": ["downtown", "park", "suburbs", "westbank"],
 		"collider": {"cyl": Vector2(.14, 1.6)}})
 	Props.register("nature_bush", {"solid": true,
@@ -296,6 +296,9 @@ static func _fan_palm(h: float, lean: Vector2) -> ArrayMesh:
 	m.layer = "solid"
 	return m.commit()
 
+static func _brick_near(p: Vector2) -> bool:
+	return load("res://scripts/kinds/42_brick.gd").sites().any(func(s): return (s["foot"] as Rect2).grow(3.6).has_point(p))
+
 static func _palm_spots(rect: Rect2, rng: RandomNumberGenerator, _cell: Vector2i) -> Array:
 	var out := []
 	# the avenues: every 11 m along the kerb, never in a lamp's light or at a corner
@@ -307,7 +310,8 @@ static func _palm_spots(rect: Rect2, rng: RandomNumberGenerator, _cell: Vector2i
 			for L in AVE_X: on = on or absf(c.x - L) < .6
 		else:
 			for L in AVE_Z: on = on or absf(c.y - L) < .6
-		if not on or nature_lamp_near(p, 4.5): continue
+		if not on or nature_lamp_near(p, 4.5) or Midtown.in_lot(p.x - o.x * 3.0, p.y - o.y * 3.0, 1.5) \
+			or (Midtown.has(p.x, p.y) and _brick_near(p)): continue
 		var v := 2 if CityMap.roll(p.x, p.y, "nature_fan") < .3 else 0
 		out.append(nature_meet(Props.at(p, rng.randf() * TAU, v, rng.randf_range(.9, 1.12)), "palmiye", .25))
 	# the promenade: a line of palms along the sea side, every 11 m

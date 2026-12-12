@@ -67,10 +67,10 @@ static func register() -> void:
 		"collider": {"cyl": Vector2(.08, 2.6)}})
 	Props.register("vehicles_moto", {"road": true,
 		"build": _moto_variants, "place": _moto_spots,
-		"r": .9, "free_r": .5, "dist": 50.0, "density": [1.0, .75, .5], "regions": ["downtown", "beach"]})
+		"r": .9, "free_r": .5, "wall": 1.15, "dist": 50.0, "density": [1.0, .75, .5], "regions": ["downtown", "beach"]})
 	Props.register("vehicles_bikes", {"solid": true,
 		"build": _bike_variants, "place": _bike_spots,
-		"r": 1.1, "free_r": .6, "dist": 50.0, "density": [1.0, .75, .5], "regions": ["downtown", "park", "beach"]})
+		"r": 1.5, "free_r": 1.05, "wall": 1.0, "dist": 50.0, "density": [1.0, .75, .5], "regions": ["downtown", "park", "beach"]})
 	_traffic(cache)
 
 # ================================================================ placement: the kerb lanes

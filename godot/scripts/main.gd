@@ -197,6 +197,8 @@ func _ready() -> void:
 	_dev_shot(p)
 	for a in OS.get_cmdline_user_args(): if a.begins_with("--brawl="): _dev_brawl(p, float(a.substr(8)))
 	if "--regioncheck" in OS.get_cmdline_user_args(): load("res://scripts/region_check.gd").run(self, p, hud)      # dev (9.5): who lives where, how many attack
+	for a in OS.get_cmdline_user_args(): if a.begins_with("--streetwalk"): load("res://scripts/street_walk.gd").run(self, props, p, hud, a.get_slice("=", 1) if "=" in a else ""); return      # dev (9.7): walk and ride every street, things in each other
+	if "--nospawn" in OS.get_cmdline_user_args(): load("res://scripts/street_walk.gd").calm(self)      # dev (9.7): no monsters, street events or traffic
 	if "--bonktest" in OS.get_cmdline_user_args(): FriendlyHit.dev_test(p)      # dev (8.6): friendly hits, wear, imp squeaks
 	# the real start: VHS intro -> title (CONTINUE / NEW GAME starts the story). Dev runs skip both.
 	if not _dev() and not Missions.dev_run():
@@ -258,13 +260,13 @@ func _dev_quittest(mode: String) -> void:
 # dev runs (autoplay, lesson test, screenshots) never stop at the BRING YOUR SAVE screen
 func _dev() -> bool:
 	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--autoplay=") or a == "--lessontest" or a.begins_with("--shot=") or a == "--fps" or a == "--savecheck" or a == "--godkey" or a == "--fxtest" or a.begins_with("--probe=") or a.begins_with("--brawl=") or a.begins_with("--iconshot=") or a.begins_with("--aerial=") or a.begins_with("--cf") or a.begins_with("--sehir") or a.begins_with("--tarih") or a.begins_with("--encshot=") or a == "--enctest" or a == "--bonktest" or a.begins_with("--kekoshots=") or a == "--goblintest" or a == "--roadcheck" or a == "--regioncheck" or a.begins_with("--faceshots=") or a.begins_with("--gobshots=") or a.begins_with("--animshots="): return true
+		if a.begins_with("--autoplay=") or a == "--lessontest" or a.begins_with("--shot=") or a == "--fps" or a == "--savecheck" or a == "--godkey" or a == "--fxtest" or a.begins_with("--probe=") or a.begins_with("--brawl=") or a.begins_with("--iconshot=") or a.begins_with("--aerial=") or a.begins_with("--cf") or a.begins_with("--sehir") or a.begins_with("--tarih") or a.begins_with("--encshot=") or a == "--enctest" or a == "--bonktest" or a.begins_with("--kekoshots=") or a == "--goblintest" or a == "--roadcheck" or a.begins_with("--streetwalk") or a == "--regioncheck" or a.begins_with("--faceshots=") or a.begins_with("--gobshots=") or a.begins_with("--animshots="): return true
 	return false
 
 # dev checks that need a calm city: no roaming monsters walking into the shot / test
 func _quiet_dev() -> bool:
 	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--shot=") or a in ["--lessontest", "--fxtest", "--godkey", "--savecheck", "--fps"] or a.begins_with("--probe=") or a.begins_with("--iconshot=") or a.begins_with("--aerial=") or a.begins_with("--cf") or a.begins_with("--sehir") or a.begins_with("--tarih") or a.begins_with("--encshot=") or a == "--enctest" or a == "--bonktest" or a.begins_with("--kekoshots=") or a == "--goblintest" or a == "--roadcheck" or a.begins_with("--faceshots=") or a.begins_with("--gobshots=") or a.begins_with("--animshots="): return true
+		if a.begins_with("--shot=") or a in ["--nospawn", "--lessontest", "--fxtest", "--godkey", "--savecheck", "--fps"] or a.begins_with("--probe=") or a.begins_with("--iconshot=") or a.begins_with("--aerial=") or a.begins_with("--cf") or a.begins_with("--sehir") or a.begins_with("--tarih") or a.begins_with("--encshot=") or a == "--enctest" or a == "--bonktest" or a.begins_with("--kekoshots=") or a == "--goblintest" or a == "--roadcheck" or a.begins_with("--streetwalk") or a.begins_with("--faceshots=") or a.begins_with("--gobshots=") or a.begins_with("--animshots="): return true
 	return false
 
 # 7.2's interact(): ONE E, first taker wins, in 7.2's order. The bike (player.gd) comes first, and the

@@ -18,21 +18,7 @@ static func run(P: Props) -> void:
 	P._frozen = true
 	var tr := P.get_tree()
 	for i in 240: await tr.physics_frame            # the city's own fixes (the airfield, the Capitol, Old Sacramento) finish first
-	P._read_settings()
-	var all := []; var bad := 0
-	for cx in range(-9, 4):
-		for cz in range(-7, 6):
-			var key := Vector2i(cx, cz)
-			if P._cells.has(key): P._free_cell(key)
-			var C := P._new_cell(key)
-			while C["next"] < P.order.size(): P._plan(C, key)
-			for i in P.order.size():
-				var K: Dictionary = P.kinds[P.order[i]]
-				if not K.get("decal", false):
-					for p in C["plans"][i]: all.append([K, p])
-			for u in P._units(C):
-				if u >= P.BAND_UNIT: while not P._show_band(C, u - P.BAND_UNIT): pass
-				else: P._show(C, u)
+	var all := build_all(P); var bad := 0
 	await tr.physics_frame; await tr.physics_frame
 	var boxes := {}                                # Vector2i (12 m) -> [[id, centre, half, axis x, lo, hi]]
 	var n := 0
@@ -74,6 +60,25 @@ static func run(P: Props) -> void:
 	var b2 := await _streets(P) + _city(P, all) + _reach(P)
 	print("ROADCHECK n=%d bad=%d" % [n, bad + b2])
 	tr.quit()
+
+# every Props cell of the city at once: [[kind, placement], ...] (decals left out)
+static func build_all(P: Props) -> Array:
+	P._frozen = true; P._read_settings()
+	var all := []
+	for cx in range(-9, 4):
+		for cz in range(-7, 6):
+			var key := Vector2i(cx, cz)
+			if P._cells.has(key): P._free_cell(key)
+			var C := P._new_cell(key)
+			while C["next"] < P.order.size(): P._plan(C, key)
+			for i in P.order.size():
+				var K: Dictionary = P.kinds[P.order[i]]
+				if not K.get("decal", false):
+					for p in C["plans"][i]: all.append([K, p])
+			for u in P._units(C):
+				if u >= P.BAND_UNIT: while not P._show_band(C, u - P.BAND_UNIT): pass
+				else: P._show(C, u)
+	return all
 
 static func _wall(P: Props, at: Vector3, out: Vector2) -> bool:
 	var w := P.world.get_world_3d().direct_space_state; var o := Vector3(out.x, 0, out.y); var a := at + o * 1.2 + Vector3.UP * 1.5

@@ -20,7 +20,7 @@ const COLS := [Color("e0483c"), Color("2f7fd0"), Color("f2b632"), Color("3aa36a"
 static func register() -> void:
 	Props.register("nature_umbrella", {
 		"build": _umb_meshes, "place": _umb_spots,
-		"r": 1.3, "free_r": .5, "free_h": 2.0, "dist": 90.0, "density": [1.0, .85, .65], "regions": ["beach"],
+		"r": 1.3, "free_r": 1.0, "free_h": 2.4, "dist": 90.0, "density": [1.0, .85, .65], "regions": ["beach"],
 		"collider": {"cyl": Vector2(.1, 2.3)}})
 	Props.register("nature_lifeguard", {
 		"build": _tower_mesh, "place": _tower_spots,
@@ -39,7 +39,7 @@ static func register() -> void:
 		"collider": {"box": Vector3(1.4, .62, 4.2)}})
 	Props.register("nature_beachbits", {
 		"build": _bits_meshes, "place": _bits_spots,
-		"r": .5, "free_r": .3, "free_h": .6, "dist": 50.0, "density": [1.0, .75, .5], "regions": ["beach"]})
+		"r": .95, "free_r": .3, "free_h": .6, "dist": 50.0, "density": [1.0, .75, .5], "regions": ["beach"]})
 	Props.register("nature_sandmark", {
 		"build": _mark_meshes, "place": _mark_spots,
 		"decal": true, "r": .8, "dist": 50.0, "density": [1.0, .75, .5], "regions": ["beach"]})

@@ -756,8 +756,10 @@ func _move(dt: float, fresh: bool) -> void:
 	var was_air := not is_on_floor()
 	_fall_vy = velocity.y
 	var want := Vector3(velocity.x, 0, velocity.z)      # (move_and_slide zeroes this against the lip)
+	var at0 := global_position
 	move_and_slide()
 	if is_on_wall(): _step_up(want * dt)
+	else: _unjam(at0, want * dt)
 	_stay_on_land()
 	if was_air and is_on_floor(): _land(_fall_vy)
 	# jumping at a wall with a ledge on top: grab it
@@ -904,6 +906,13 @@ func _model_xf(dt: float) -> void:
 # curbs, ramp lips and steps up to 45 cm: she steps up onto them instead of stopping dead (7.2 used a height
 # map and never had edges; the exported city has real ones, like the lip at the foot of Tower Bridge)
 const STEP := .45
+# 9.7: the seam between two sheets of pavement could hold her for good (full speed, no wall, not a centimetre further):
+# lift her 6 cm and carry on
+func _unjam(from: Vector3, want: Vector3) -> void:
+	if not is_on_floor() or want.length() < .03 or Vector2(global_position.x - from.x, global_position.z - from.z).length() > want.length() * .1: return
+	var up := global_transform.translated(Vector3(0, .06, 0))
+	if not test_move(up, want): global_position = up.origin + want
+
 func _step_up(motion: Vector3) -> void:
 	if motion.length() < .001: return
 	var t0 := global_transform
@@ -1115,8 +1124,10 @@ func _ride(dt: float, fresh := true) -> void:
 	if slide != 0.0:                                 # a drift carries her sideways too
 		velocity.x += -f.z * slide * bspeed * .42; velocity.z += f.x * slide * bspeed * .42
 	velocity.y = 0.0 if is_on_floor() else velocity.y - GRAVITY * dt
+	var at0 := global_position
 	move_and_slide()
 	if is_on_wall(): _step_up(f * bspeed * dt)
+	else: _unjam(at0, f * bspeed * dt)
 	_stay_on_land()
 	# hitting something: above 9 m/s head-on is a real spill (a coin flip), below that she just clips it
 	if is_on_wall() and absf(bspeed) > 3.5:

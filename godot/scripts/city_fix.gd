@@ -74,13 +74,21 @@ func setup(w: Node3D, city: Node3D) -> void:
 	var tv = JSON.parse_string(FileAccess.get_file_as_string("res://assets/side/tavla.json"))
 	if tv is Dictionary:
 		for n in tv.get("TVNPC", []):
-			_job(AABB(Vector3(float(n["x"]) - 2.6, .02, float(n["z"]) - 2.6), Vector3(5.2, 4.0, 5.2)), [])
+			_job(AABB(Vector3(float(n.get("ox", n["x"])) - 2.6, -.01, float(n.get("oz", n["z"])) - 2.6), Vector3(5.2, 4.0, 5.2)), [])
+	# 9.7 (--streetwalk): 7.2's wires that hung in the air over the streets, tied to nothing; bulbs in the air at z 55; three
+	# steam columns with a white ball on top; the swings and two trees in the middle of the suburb's road (the swings move to the kerb)
+	_job(AABB(Vector3(-200, 5, -200), Vector3(320, 12, 362)), ["Material_2412"])
+	_job(AABB(Vector3(-28, 2.6, 54.5), Vector3(16, 2, 1)), ["Material_10"])
+	for q: Vector2 in [Vector2(-66.4, 90.1), Vector2(-176.9, -27.6), Vector2(53.7, 27.0)]: _job(AABB(Vector3(q.x - .7, -.01, q.y - .7), Vector3(1.4, 5, 1.4)), ["Material_2373", "Material_2374"])
+	_job(AABB(Vector3(3.5, 3.0, 302.5), Vector3(6.0, 10, 9.5)), [], func(_n, a, b, _c): return a.distance_to(b) < 3.0)
+	var swing := _job(AABB(Vector3(-.4, 5.2, 299.5), Vector3(5, 4, 1)), [], null, true)
 	if not "--noold" in OS.get_cmdline_user_args(): EskiSehir.jobs(self)      # 9.3: the palms on Old Sacramento's bank
 	Kongre.jobs(self)                                         # 9.2: the old Capitol
 	Sacramento.jobs(self)                                     # 9.1: the plot the Ziggurat stands on
 	_run()
 	_lamps_done(lamps_cut)
 	Bulvar.done(self)
+	if int(swing["n"]) > 0: _lifted([[swing, Vector3(2, 5.42, 300), Vector3(18.6, 3.95, 300), 0.0, 1.0]]).name = "Swings"
 	_airport_done(air)
 	_bridge_done(br)
 	if "--cfinfo" in OS.get_cmdline_user_args():

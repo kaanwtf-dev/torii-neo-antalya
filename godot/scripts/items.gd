@@ -498,13 +498,23 @@ func _wet(x: float, z: float) -> bool:
 	return false
 
 # a street-level dry spot near (x, z): roofs and water don't count (7.2 shoved things out of buildings)
+# 9.7: no pickup half in a wall, in a house of Midtown (built later by Props) or in a landmark
+func _open(x: float, z: float) -> bool:
+	if Midtown.has(x, z) and Midtown.lots().any(func(l): return (l["rect"] as Rect2).grow(.6).has_point(Vector2(x, z))): return false
+	for d: Vector2 in [Vector2.ZERO, Vector2(.8, 0), Vector2(-.8, 0), Vector2(0, .8), Vector2(0, -.8)]: if CityMap.surface(x + d.x, z + d.y) in [CityMap.BUILDING, CityMap.ROAD]: return false
+	return CityMap.is_free(x, z, .5, 1.4)
+
+func _taken_spot(at: Vector3) -> bool:
+	for k in CityMap.keep_list: if not str(k[3]) in ["chest", "mission", "runway"] and Vector2(at.x - k[0], at.z - k[1]).length() < minf(float(k[2]), 1.2) + 1.2: return true
+	return false
+
 func _street(x: float, z: float, spread := 0.0) -> Vector3:
-	for i in 12:
+	for i in 24:
 		var r := spread if i == 0 else maxf(spread, 6.0)
 		var px := x + (randf_range(-r, r) if r > 0 else 0.0)
 		var pz := z + (randf_range(-r, r) if r > 0 else 0.0)
 		var y := _ground(px, pz)
-		if y < 1.6 and not _wet(px, pz): return Vector3(px, y, pz)
+		if y < 1.6 and not _wet(px, pz) and (spread <= 0.0 and i == 0 or _open(px, pz)): return Vector3(px, y, pz)
 	return Vector3(x, _ground(x, z), z)
 
 func spawn_pickup(type: String, at: Vector3, respawn := 100.0, mission := false) -> Dictionary:
@@ -822,10 +832,11 @@ func _nz_reward(n: int) -> void:
 # ---------------------------------------------------------------- guarded chests
 func _spawn_chest(x: float, z: float) -> void:
 	var at := _street(x, z)
-	for i in 24:                                  # 9.4.3: never on a street (cars) or half in a wall
-		if not CityMap.surface(at.x, at.z) in [CityMap.ROAD, CityMap.DECK, CityMap.BUILDING] and not CityMap.is_road(at.x - 1.2, at.z) and not CityMap.is_road(at.x + 1.2, at.z) \
+	for i in 60:                                  # 9.4.3: never on a street (cars) or half in a wall. 9.7: nor on somebody's spot
+		if not _taken_spot(at) and not CityMap.surface(at.x, at.z) in [CityMap.ROAD, CityMap.DECK, CityMap.BUILDING] and not CityMap.is_road(at.x - 1.2, at.z) and not CityMap.is_road(at.x + 1.2, at.z) \
 			and not CityMap.is_road(at.x, at.z - 1.0) and not CityMap.is_road(at.x, at.z + 1.0) and CityMap.is_free(at.x, at.z, 1.1, 1.4, at.y): break
-		at = _street(x, z, 7.0)
+		var ring := Vector2.from_angle(i * 2.4) * (2.0 + i * .18)       # (always the same spot, launch after launch)
+		at = Vector3(x + ring.x, _ground(x + ring.x, z + ring.y), z + ring.y)
 	var g := Node3D.new(); world.add_child(g); g.position = at
 	var wood := _mat(Color("6b4a2f")); var iron := _mat(Color("8a8a95")); var gold := _mat(Color("ffd24a"), false, 1.0, false, .5)
 	_mi(g, _box(1.7, .95, 1.15), wood, Vector3(0, .48, 0))

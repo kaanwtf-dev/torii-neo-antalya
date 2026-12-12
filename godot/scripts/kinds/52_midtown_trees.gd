@@ -25,7 +25,7 @@ static var _tw: Tween
 static func register() -> void:
 	Props.register("canopy_tree", {
 		"build": _tree_meshes, "place": _tree_spots,
-		"r": 1.0, "free_r": .35, "free_h": 3.0, "dist": 150.0, "density": [1.0, 1.0, 1.0],
+		"r": 1.0, "free_r": .35, "free_h": 3.0, "wall": 2.75, "dist": 150.0, "density": [1.0, 1.0, 1.0],
 		"regions": ["downtown"], "collider": {"cyl": Vector2(.26, 3.0)}})
 	Props.register("canopy_shade", {
 		"build": _shade_meshes, "place": _shade_spots,
