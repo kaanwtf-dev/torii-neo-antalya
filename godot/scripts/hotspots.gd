@@ -226,6 +226,7 @@ func _bounty_tick() -> void:
 			var a := i * (TAU / n); var r := 6.0 + i * 1.4
 			var kind: String = str(bounty["type"]) if bounty.get("type") != null else str(pool.pick_random())
 			var at := Vector3(float(bounty["x"]) + cos(a) * r, 0, float(bounty["z"]) + sin(a) * r)
+			if CityMap.surface(at.x, at.z) == CityMap.BUILDING: at.z = 2.0 * float(bounty["z"]) - at.z      # 9.2: not on the Capitol's roof
 			at.y = Shops.ground_y(at.x, at.z)
 			var e := Enemy.spawn(world, kind, at, torii as CharacterBody3D, randf() < .3)
 			if e == null: continue

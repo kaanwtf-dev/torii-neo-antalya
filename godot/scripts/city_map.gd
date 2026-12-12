@@ -148,7 +148,9 @@ static func _load() -> void:
 			var x := float(c[0]); var z := float(c[1]); var hw := float(c[2]); var hd := float(c[3])
 			var id := buildings.size()
 			if Sacramento.is_gone(x, z): x = 9000.0; z = 9000.0; hw = .1; hd = .1      # 9.1: cut for the Ziggurat (the ids stay)
-			buildings.append({"id": id, "x": x, "z": z, "hw": hw, "hd": hd, "h": float(c[4]), "rect": Rect2(x - hw, z - hd, hw * 2, hd * 2),
+			var roof := float(c[4])
+			if Kongre.is_old(x, z): var kb := Kongre.BODY; x = kb.get_center().x; z = kb.get_center().y; hw = kb.size.x * .5; hd = kb.size.y * .5; roof = Kongre.ROOF      # 9.2: the new Capitol
+			buildings.append({"id": id, "x": x, "z": z, "hw": hw, "hd": hd, "h": roof, "rect": Rect2(x - hw, z - hd, hw * 2, hd * 2),
 				"block": block_at(x, z), "house": z > 215.0 and x < 400.0 and _is_pad(x, z)})
 			for gx in range(int(floor((x - hw) / BG)), int(floor((x + hw) / BG)) + 1):
 				for gz in range(int(floor((z - hd) / BG)), int(floor((z + hd) / BG)) + 1):
@@ -171,7 +173,7 @@ static func _is_pad(x: float, z: float) -> bool:
 static func surface(x: float, z: float) -> int:
 	ensure()
 	if x > 400.0 or z > 470.0: return OTHER
-	if building_at(x, z) >= 0 or Sacramento.inside(x, z): return BUILDING
+	if building_at(x, z) >= 0 or Sacramento.inside(x, z) or Kongre.PORT.has_point(Vector2(x, z)): return BUILDING
 	if absf(z) <= BRIDGE["hw"] and x > BRIDGE["x0"] - BRIDGE["ramp"] and x < BRIDGE["x1"] + BRIDGE["ramp"]: return DECK
 	if x > RIVER_X0 and x < RIVER_X1: return WATER
 	if (x >= RIVER_X0 - BANK_W and x <= RIVER_X0) or (x >= RIVER_X1 and x <= RIVER_X1 + BANK_W): return BANK
@@ -189,6 +191,7 @@ static func surface(x: float, z: float) -> int:
 	if x >= BEACH_X0: return SAND if z >= BEACH_Z0 and z <= BEACH_Z1 else APRON
 	for s in SPECIAL:
 		if absf(x - s[0]) <= s[2] * .5 and absf(z - s[1]) <= s[3] * .5: return s[4]
+	if Kongre.in_park(x, z): return PARK                       # 9.2: the green + the rose garden
 	if _in_plot(x, z): return SIDEWALK
 	return ROAD if _on_street(x, z) else APRON
 
@@ -712,6 +715,9 @@ static func _fill_keep_clear() -> void:
 	keep_rect(Rect2(Airfield.GATE_X - 8.0, Airfield.Z0 - 12.0, 16.0, 12.0), "airfield")
 	keep_rect(Rect2(-251, -10.5, 74, 21), "bridge")
 	keep_rect(Sacramento.SITE, "sacramento"); keep_rect(Sacramento.ROAD, "sacramento")
+	for t in Kongre.mall_trees(): keep_clear(t[0], t[1], .9, "mall")
+	for r in Kongre.lawns(): keep_rect(r, "kongre")
+	keep_rect(Rect2(-63, 4.5, 6, 31), "kongre")                  # the walk from the mall to the steps
 
 static func _json(path: String):
 	if not FileAccess.file_exists(path): return null
