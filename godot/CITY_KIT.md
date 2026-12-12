@@ -542,6 +542,21 @@ first; `Bulvar.wide / back` push signs, lights and zebras out at the mall's cros
 - `--roadcheck`: STREET / OVER / TREE / LAMP / IN = big things in each other; REACH = a mission / quest / hotspot spot she can't walk to. Want bad=0.
 - Dev: `--cfbul=DIR [--bulviews=photo,deck,street,front,up,foot,tj,north,ngarden,sgarden,back,book,aerial,night,night2,shop]` (start with `--at=-100,0,-1.57`).
 
+**Çarşı (9.7, class `Carsi`)**: new ground x -193..99, z -244.5..-195.5 (nothing of city.glb there). Blocks on z -220 (31 x 31), street z -240 (parking, no traffic), K Caddesi z -204.5..-195.5:
+PLAZA to `CityMap`, ROAD only where the x streets cross it. The rails are on z -200 (x -154..32); keep z -202.4..-197.6 free.
+| block | what stands there |
+|---|---|
+| (-180) | the river garden (`GREEN`, PARK) |
+| (-140) | ARENA, centre (-140, -220.5), r 12.2, doors south |
+| (-100) / (-20) / (60) | `BLD` rows: shops on K Caddesi, houses behind, the cinema (-33.4..-20.8), murals on blank walls; free yards: (-12, -229), (-100, -220.5) |
+| (-60) | KATEDRAL `DOM` (-69.5..-50.5, -231.5..-208.5) |
+| (20) | PAZAR YERİ `HALL` (9..31, -228..-214), eight stalls |
+- `BLD` rows go into `CityMap.buildings` (the kit dresses them); round things into `Carsi.inside`; lamps `LAMP_X`; trees `TREES`. Every mesh has a `visibility_range_end`.
+- Tram: `STOPS`, `try_interact` / `prompt` (door, ticket machine), `_carry` holds her while riding, Bus `tram_on` / `tram_off {stop}`. It brakes for her and rolls a parked bike off the rails.
+- Dev: `--cfcar=DIR [--carviews=k,arena,dom,pazar,sinema,mural,back,nehir,tram,night,aerial]` (start with `--at=-60,-197,0`), `--tramcheck`, `--nocarsi` (fps baseline).
+- New `Props` keys: `"wall": m` = keeps that far from any building; `"claim": r` = untested itself, later things keep off it. Plaques: `"set"` (1 = the first 13, 2 = these six).
+- `--streetwalk`: `STOP / LIFT / FALL` (on foot), `BIKE`, `CROSS` (triangles through each other), `FLOAT / SUNK / HANGS`, `WALKER`; reasons for what may touch: `ALLOW` in street_walk.gd.
+
 **Old Sacramento (9.3, class `EskiSehir`)**: front to front it is one row of four shops (candy / hats, general store / books, saloon / barber,
 photo studio / post office: west / east side) with an alley at z -62.9 that lines up with the ship's gangway (`GANG_Z` -62.8).
 - **Spots for people / E things** (`EskiSehir.SPOTS`, feet height included, 1.5-2 m free round each; `QUEST_SPOT` (-189, -55) = Front Street):

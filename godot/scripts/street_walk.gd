@@ -210,7 +210,8 @@ const ALLOW := [["canopy_tree", "canopy_tree"], ["brick_", "brick_"], ["vic_", "
 	["[📜]", "Old"], ["AirfieldSock", "AirfieldSockPole"], ["KaanDoor", "Zig"], ["KonFlag", "Capitol"], ["Nav", ""], ["MissionMarker", ""],      # on their wall / pole; markers
 	["seated", ""], ["bead", ""], ["Bulvar_", "MallTrees"], ["city/", "city/"],
 	["nature_", "city/chunk_0_1 Material_44"], ["nature_rock", ""], ["nature_fishing", "city/"], ["dressing_upper", "canopy_tree"],       # leaves in leaves, rocks in a hill, a line over the water
-	["nature_umbrella", "city/chunk_1_3 Material_44"], ["Swings", "city/"], ["node", "Capitol"], ["node", "RoseGarden"], ["node", "MallTrees"], ["node", "Bulvar_belediye"], ["walker", ""], ["pickup", "signs_"], ["fatcat", "city/"], ["cleo", "city/"], ["terrace", ""], ["label", ""]]                # people on their chairs; nazars float; leaves over the low wings
+	["nature_umbrella", "city/chunk_1_3 Material_44"], ["Swings", "city/"], ["node", "Capitol"], ["node", "RoseGarden"], ["node", "MallTrees"], ["node", "Bulvar_belediye"], ["walker", ""], ["pickup", "signs_"], ["pickup", "nature_"], ["pickup", "furniture_"], ["pickup", "vehicles_"],      # pickups land somewhere else every launch and float; props never move for them
+	 ["fatcat", "city/"], ["cleo", "city/"], ["terrace", ""], ["label", ""]]                # people on their chairs; nazars float; leaves over the low wings
 const AIR := ["Mural", "node(1 meshes, ArrayMesh, ffffff)", "pickup", "Material_10", "Cylinder", "bead", "AirfieldSock", "kusum", "terrace", "KonStone", "[📜]", "kit_solid"]      # float by design / stand on their own sunk foot (lettering: checked on the shots)
 const SKIP := ["surfaces_", "grit_", "life_", "nature_grass", "nature_wild", "nature_reed", "coast_", "bustle_walk", "bustle_bike", "air_"]
 static var _tri: PackedVector3Array; static var _own: PackedInt32Array; static var _grid := {}

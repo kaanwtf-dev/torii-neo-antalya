@@ -6,7 +6,13 @@ Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on to
 
 ## Current state (2026-12-12)
 
-- **ALPHA 9.6 · BULVAR is the newest release** (on `build/next` = `main`): `scripts/bulvar.gd` (class Bulvar) = Capitol Mall as two roadways with
+- **ALPHA 9.7 · ÇARŞI is the newest release** (on `build/next` = `main`): `scripts/carsi.gd` (class Carsi) = the new quarter north of the old grid (blocks on z -220,
+  street z -240, the walking + tram street K Caddesi on z -200): arena, cathedral, market, cinema, murals, river garden, a tram with three stops she can ride.
+  `CityMap` grew with it (`PZ`, `ROAD_Z`, `GRID_Z0` -244.5; block ids shifted by the new row). Region `kcad`. Plaques have sets (`"set": 2` = its own reward). Quest step `tram`,
+  `npc` on a choice step, escort `mk: "leo"`. **`--streetwalk[=foot,bike,overlap]`** (headless, `--fixed-fps 60`, about 1 min) walks and rides the whole city and finds things in
+  each other, floating or sunk: want bad=0, run it with `--roadcheck` after any city work. `--nospawn` = a calm city to walk in. Player: `_unjam` (pavement seams froze her).
+  FPS in the new quarter was 0-16% lower than without it before the last draw-distance cuts; not re-measured since (`--perftour`, `--nocarsi` = baseline).
+- **ALPHA 9.6 · BULVAR**: `scripts/bulvar.gd` (class Bulvar) = Capitol Mall as two roadways with
   lawns (|z| 9.6 kerb to kerb, x -164..-80), big trees, 10 towers (`TOWERS`), all cuts in city.glb for it (`jobs` / `done`), car loops (`LOOPS`). The Capitol stands on
   z 0 at the mall's end (x -75..-44, two old blocks in one), facing the bridge; its old block is the book garden. Layout table, free lots: CITY_KIT.md section 13.
   `--roadcheck` also checks buildings / landmarks / trees / lamps against each other and the streets, and floods the city from her spawn to see that every mission, quest and

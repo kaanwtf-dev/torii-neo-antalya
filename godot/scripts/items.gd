@@ -839,6 +839,7 @@ func _spawn_chest(x: float, z: float) -> void:
 			and not CityMap.is_road(at.x, at.z - 1.0) and not CityMap.is_road(at.x, at.z + 1.0) and CityMap.is_free(at.x, at.z, 1.1, 1.4, at.y): break
 		var ring := Vector2.from_angle(i * 2.4) * (2.0 + i * .18)       # (always the same spot, launch after launch)
 		at = Vector3(x + ring.x, _ground(x + ring.x, z + ring.y), z + ring.y)
+	CityMap.keep_clear(at.x, at.z, 1.8, "chest")                              # (a street light stood on one)
 	var g := Node3D.new(); world.add_child(g); g.position = at
 	var wood := _mat(Color("6b4a2f")); var iron := _mat(Color("8a8a95")); var gold := _mat(Color("ffd24a"), false, 1.0, false, .5)
 	_mi(g, _box(1.7, .95, 1.15), wood, Vector3(0, .48, 0))

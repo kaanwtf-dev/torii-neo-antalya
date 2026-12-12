@@ -70,6 +70,10 @@ func setup(w: Node3D, pl: CharacterBody3D, h: Hud) -> void:
 	if "--tramcheck" in OS.get_cmdline_user_args(): _dev_tram()
 	for a in OS.get_cmdline_user_args(): if a.begins_with("--cfcar="): _dev_shots(a.substr(8))      # dev: views -> DIR/car_*.png (start with --at=-60,-203,0)
 
+# a sign that is only drawn from `far` metres on (Sacramento's: 160)
+func _sg(text: String, at: Vector3, yaw: float, w: float, opts: Dictionary, far := 90.0) -> void:
+	var n := MeshInstance3D.new(); n.mesh = Kit.sign(text, w, 0.0, opts); n.position = at; n.rotation.y = yaw; n.visibility_range_end = far; world.add_child(n)
+
 func _ground() -> void:
 	var m: Material = CityFix.me._mats.get("Material_141"); var b := LowPoly.new(); var f := s.m_flat; var white := Color("ece9dd"); var fc := PackedVector3Array()
 	var pave := func(r: Rect2, col := Color.WHITE) -> void:
@@ -100,7 +104,7 @@ func _ground() -> void:
 	for q in [[-8.5, -9.0, 0], [8.0, -10.0, 1], [-9.0, 5.0, 2], [9.0, 4.5, 0], [0.0, -10.5, 1]]: _tree(b, mid.x + q[0], mid.y + q[1], 7.5 + q[2] * .7, [Color("5f8f45"), Color("6f9648"), Color("c88a3c")][q[2]])
 	for q in [[-3.2, 0.0, PI * .5], [3.2, 0.0, -PI * .5]]: s._bench(b, mid.x + q[0], mid.y + q[1], q[2])
 	fc.append_array([Vector3(GREEN.position.x, .05, GREEN.position.y), Vector3(GREEN.end.x, .05, GREEN.position.y), Vector3(GREEN.end.x, .05, GREEN.end.y), Vector3(GREEN.position.x, .05, GREEN.position.y), Vector3(GREEN.end.x, .05, GREEN.end.y), Vector3(GREEN.position.x, .05, GREEN.end.y)])
-	b.commit(world, "CarsiGround").cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var gm := b.commit(world, "CarsiGround"); gm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; gm.visibility_range_end = 260.0
 	var sh := ConcavePolygonShape3D.new(); sh.backface_collision = true; sh.set_faces(fc)
 	var body := StaticBody3D.new(); body.name = "CarsiGroundSolid"; var cs := CollisionShape3D.new(); cs.shape = sh; body.add_child(cs); world.add_child(body)
 
@@ -119,7 +123,7 @@ func _shops() -> void:
 		Bulvar.me._shaft(b, m, r, 3.8, h, Color.WHITE, Vector2(16, 25.6), Color("8f8c88"))
 		s._walls(b, s.m_flat, r, 0, 3.8, col.lerp(Color("d8d0c4"), .55), 8.0)
 		b.box(s.m_flat, Vector3(c.x, 3.85, c.y), Vector3(r.size.x + .1, .22, r.size.y + .1), col.lightened(.3), 0.0, false, 0.0, 0)
-		s._solid(b, r, 0, h); var mi := b.commit(world, "Carsi_" + str(t[0])); mi.visibility_range_end = 420.0
+		s._solid(b, r, 0, h); var mi := b.commit(world, "Carsi_" + str(t[0])); mi.visibility_range_end = 185.0
 
 func _cinema() -> void:
 	var r: Rect2 = BLD[5][1]; var c := r.get_center(); var b := LowPoly.new(); var f := s.m_flat; var red := Color("c94f5c"); var gold := Color("f2c14e"); var z := r.end.y
@@ -130,10 +134,10 @@ func _cinema() -> void:
 	b.box(f, Vector3(c.x, 10.6, z + .7), Vector3(1.5, 5.4, 1.2), Color("33283c"), 0.0, false, 0.0, 0); b.box(s.m_lit, Vector3(c.x, 13.6, z + .7), Vector3(.9, .9, .9), Color("ffe08a"), PI * .25, false, 0.0, 0)
 	b.box(s.m_lit, Vector3(c.x, 1.45, z + .04), Vector3(5.2, 2.9, .14), Color("d9b98c")); for q in 5: b.box(f, Vector3(c.x - 2.6 + q * 1.3, 1.45, z + .12), Vector3(.14, 2.9, .1), Color("5a3038"))
 	for q: float in [-4.6, 4.6]: b.box(f, Vector3(c.x + q, 1.7, z + .08), Vector3(1.7, 2.3, .12), gold); b.box(f, Vector3(c.x + q, 1.7, z + .15), Vector3(1.45, 2.05, .06), [Color("4f86b8"), Color("7a5aa8")][int(q > 0.0)]); b.box(f, Vector3(c.x + q, 1.4, z + .19), Vector3(.7, .9, .04), Color("ffd9a0"))
-	s._sign("YILDIZ SİNEMASI", Vector3(c.x, 4.35, z + 2.24), 0.0, 9.4, {"px": 24, "bold": true, "fg": Color("33283c"), "bg": Color("fff3d8"), "night": true})
-	for q in 6: s._sign("SİNEMA"[q], Vector3(c.x, 12.7 - q * .84, z + 1.34), 0.0, .62, {"px": 16, "bold": true, "fg": Color("ffe08a"), "bg": Color("33283c"), "night": true})
+	_sg("YILDIZ SİNEMASI", Vector3(c.x, 4.35, z + 2.24), 0.0, 9.4, {"px": 24, "bold": true, "fg": Color("33283c"), "bg": Color("fff3d8"), "night": true})
+	for q in 6: _sg("SİNEMA"[q], Vector3(c.x, 12.7 - q * .84, z + 1.34), 0.0, .62, {"px": 16, "bold": true, "fg": Color("ffe08a"), "bg": Color("33283c"), "night": true})
 	if Sehir.me: Sehir.spot(Vector3(c.x, 1, z + 1.6), "sinema", "SİNEMA")
-	s._solid(b, r, 0, 12); b.commit(world, "Carsi_sinema")
+	s._solid(b, r, 0, 12); b.commit(world, "Carsi_sinema").visibility_range_end = 185.0
 
 # a round glass hall: a ring of tall panes between white fins, a wide flat roof that leans out
 func _arena() -> void:
@@ -149,11 +153,11 @@ func _arena() -> void:
 	var z := ARENA.y + R - .9
 	b.box(f, Vector3(o.x, 2.2, z + .3), Vector3(8.6, 3.8, 1.7), Color("33414f"), 0.0, false, 0.0, 0); b.box(s.m_lit, Vector3(o.x, 1.75, z + 1.18), Vector3(7.4, 2.9, .12), Color("a9d0da"))
 	for q in 7: b.box(f, Vector3(o.x - 3.7 + q * 1.233, 1.75, z + 1.26), Vector3(.14, 2.9, .1), Color("33414f"))
-	s._sign("ARENA", Vector3(o.x, 3.62, z + 1.2), 0.0, 5.4, {"px": 24, "bold": true, "fg": Color("ffffff"), "bg": Color("33414f"), "night": true}); if Sehir.me: Sehir.spot(Vector3(o.x, 1, z + 3.0), "arena", "ARENA")
+	_sg("ARENA", Vector3(o.x, 3.62, z + 1.2), 0.0, 5.4, {"px": 24, "bold": true, "fg": Color("ffffff"), "bg": Color("33414f"), "night": true}); if Sehir.me: Sehir.spot(Vector3(o.x, 1, z + 3.0), "arena", "ARENA")
 	# the square: four big balls to sit against, flags
 	for q in [[-12.6, -207.6, "ff8a3c"], [12.6, -207.6, "4fb0d8"], [-13.0, -233.0, "ffd35a"], [13.0, -233.0, "e0627a"]]: var bo := Vector3(o.x + q[0], 0, q[1]); _ball(b, bo, .95, Color(q[2])); b.shape_box(bo + Vector3.UP * .9, Vector3(1.4, 1.8, 1.4))
 	var cy := CylinderShape3D.new(); cy.radius = R; cy.height = 12.0; b._shapes.append([cy, Transform3D(Basis(), o + Vector3.UP * 6.0)])
-	b.commit(world, "Carsi_arena")
+	b.commit(world, "Carsi_arena").visibility_range_end = 230.0
 
 func _ball(b: LowPoly, o: Vector3, r: float, c: Color) -> void:
 	for q in 4:
@@ -190,7 +194,7 @@ func _cathedral() -> void:
 	_disc_z(b, Vector3(c.x, 9.4, z - .06), .45, Color("ffe9a8"))
 	for q in 2: b.box(f, Vector3(c.x, .1 + q * .16, z + .7 - q * .5), Vector3(9.0, .2, 2.0 - q * .5), Color("d8cdb6"), 0.0, false, 0.0, 0)          # two low steps
 	b.prism(f, PackedVector2Array([Vector2(0, 0), Vector2(2.2, 0), Vector2(0, .36)]), Vector3(c.x - 4.5, 0.01, z - .2), Vector3.BACK, Vector3.UP, Vector3.RIGHT, 9.0, Color("d8cdb6"), true)
-	s._solid(b, nave, 0, 15); s._solid(b, cross, 0, 13); s._solid(b, Rect2(c.x - 4.6, cross.position.y, 9.2, 9.0), 13, 22); b.commit(world, "Carsi_katedral")
+	s._solid(b, nave, 0, 15); s._solid(b, cross, 0, 13); s._solid(b, Rect2(c.x - 4.6, cross.position.y, 9.2, 9.0), 13, 22); b.commit(world, "Carsi_katedral").visibility_range_end = 280.0
 
 func _cross(b: LowPoly, at: Vector3, h: float) -> void:
 	b.box(s.m_flat, at + Vector3.UP * h * .5, Vector3(.14, h, .14), Color("f2c14e")); b.box(s.m_flat, at + Vector3.UP * h * .65, Vector3(h * .6, .14, .14), Color("f2c14e"))
@@ -204,7 +208,7 @@ func _market() -> void:
 	for x: float in [10.2, 15.1, 20.0, 24.9, 29.8]: for z: float in [HALL.position.y + .9, HALL.end.y - .9]: b.box(f, Vector3(x, 2.3, z), Vector3(.28, 4.6, .28), green); b.shape_box(Vector3(x, 2.3, z), Vector3(.28, 4.6, .28))
 	b.prism(f, PackedVector2Array([Vector2(-7.0, 0), Vector2(7.0, 0), Vector2(7.0, .25), Vector2(0, 2.9), Vector2(-7.0, .25)]), Vector3(HALL.position.x, 4.6, c.y), Vector3.BACK, Vector3.UP, Vector3.RIGHT, HALL.size.x, Color("d98b4a"))
 	for q in 5: for sg: float in [-1.0, 1.0]: var a := Vector3(HALL.position.x + 2.2 + q * 4.4, 4.88, c.y + sg * 7.0); b.quad(f, a + Vector3(-1.1, .02, 0), a + Vector3(1.1, .02, 0), Vector3(a.x + 1.1, 7.54, c.y), Vector3(a.x - 1.1, 7.54, c.y), Vector3(0, 7, sg * 2.65).normalized(), Color("fff3dc"))
-	s._sign("PAZAR YERİ · FARMERS' MARKET", Vector3(c.x, 5.25, HALL.end.y + .06), 0.0, 11.0, {"px": 24, "bold": true, "fg": Color("fff6e0"), "bg": Color("3f7a5c"), "thick": .1, "night": true}); if Sehir.me: Sehir.spot(Vector3(c.x, 1, HALL.end.y + 1.4), "pazar", "PAZAR YERİ")
+	_sg("PAZAR YERİ · FARMERS' MARKET", Vector3(c.x, 5.25, HALL.end.y + .06), 0.0, 11.0, {"px": 24, "bold": true, "fg": Color("fff6e0"), "bg": Color("3f7a5c"), "thick": .1, "night": true}); if Sehir.me: Sehir.spot(Vector3(c.x, 1, HALL.end.y + 1.4), "pazar", "PAZAR YERİ")
 	for i in STALLS.size():
 		var q: Array = STALLS[i]; var south := i < 4; var yaw := 0.0 if south else PI; var sg := 1.0 if south else -1.0
 		var o := Vector3(12.7 + (i % 4) * 4.87, 0, c.y + sg * 2.9); var col := Color(q[1])
@@ -214,8 +218,8 @@ func _market() -> void:
 			for g in 6: b.box(f, Vector3(x - .3 + (g % 3) * .3, 1.12, o.z - .25 + (g / 3) * .5), Vector3(.25, .2, .25), [col, col.lightened(.12), col.darkened(.1)][(g + e) % 3], g * .5)
 		b.box(f, o + Vector3(-1.62, 1.3, -sg * .55), Vector3(.08, 2.6, .08), green); b.box(f, o + Vector3(1.62, 1.3, -sg * .55), Vector3(.08, 2.6, .08), green)
 		for e in 6: b.box(f, Vector3(o.x - 1.42 + e * .567, 2.58, o.z - sg * .1), Vector3(.567, .07, 1.5), col if e % 2 == 0 else Color("fff6e4"), 0.0, false, 0.0, 0)
-		s._sign("%s  %d₺" % [q[0], q[2]], o + Vector3(0, .5, sg * .64), yaw, 1.9, {"px": 16, "bold": true, "fg": Color("3a2a1a"), "bg": Color("fff3c8")})
-	b.commit(world, "Carsi_pazar")
+		_sg("%s  %d₺" % [q[0], q[2]], o + Vector3(0, .5, sg * .64), yaw, 1.9, {"px": 16, "bold": true, "fg": Color("3a2a1a"), "bg": Color("fff3c8")}, 40.0)
+	b.commit(world, "Carsi_pazar").visibility_range_end = 150.0
 	for q in [[12.7, 1.2, 0.0, "female", 3, 51], [22.4, 1.2, 0.0, "male", 1, 83], [17.6, -1.2, PI, "male", 4, 19], [27.3, -1.2, PI, "female", 0, 64]]:        # four sellers behind their counters
 		var n := Npc.new(); world.add_child(n); n.setup(q[3], "res://assets/npc/%s_%d.png" % [q[3], q[4]], 1.0, p, q[5]); n.position = Vector3(q[0], .03, c.y + q[1]); n.base_y = .03; n.rotation.y = q[2]
 
@@ -237,17 +241,17 @@ func _street() -> void:
 		for e: float in [-1.8, 1.8]: b.box(f, Vector3(x - 2.2 + e, 1.35, -203.5), Vector3(.1, 2.5, .1), Color("2f5a50"))
 		b.box(f, Vector3(x - 2.2, 2.66, -203.0), Vector3(4.2, .12, 1.5), Color("2f5a50"), 0.0, false, 0.0, 0); b.box(f, Vector3(x - 2.2, .62, -203.25), Vector3(2.4, .08, .4), Color("a8713f"), 0.0, false, 0.0, 0)
 		b.box(f, Vector3(x + 3.6, 1.0, -203.4), Vector3(.75, 1.64, .5), Color("c8452f"), 0.0, true); b.box(s.m_lit, Vector3(x + 3.6, 1.4, -203.13), Vector3(.5, .36, .04), Color("d8f0ff"))      # the ticket machine
-		s._sign("BİLET", Vector3(x + 3.6, 1.72, -203.1), 0.0, .7, {"px": 16, "bold": true, "fg": Color("ffffff"), "bg": Color("c8452f")})
-		s._sign(q[2], Vector3(x - 2.2, 1.62, -203.48), 0.0, 1.5 if q[0] == "arena" else 2.6, {"px": 16, "bold": true, "fg": Color("ffffff"), "bg": Color("1f4f8a"), "night": true})
+		_sg("BİLET", Vector3(x + 3.6, 1.72, -203.1), 0.0, .7, {"px": 16, "bold": true, "fg": Color("ffffff"), "bg": Color("c8452f")})
+		_sg(q[2], Vector3(x - 2.2, 1.62, -203.48), 0.0, 1.5 if q[0] == "arena" else 2.6, {"px": 16, "bold": true, "fg": Color("ffffff"), "bg": Color("1f4f8a"), "night": true})
 		if Sehir.me: Sehir.spot(Vector3(x - 2.2, 1.2, -202.6), "durak", "TRAMVAY DURAĞI")
-	b.commit(world, "CarsiStreet")
+	b.commit(world, "CarsiStreet").visibility_range_end = 190.0
 
 # four big paintings on blank walls: [at, yaw, w, h, which]
 func _murals() -> void:
 	for q in [[Vector3(-86.54, 5.2, -228.3), PI * .5, 8.8, 7.0, 0], [Vector3(-16.94, 5.2, -229.4), PI * .5, 7.0, 7.0, 1], [Vector3(46.54, 6.4, -212.6), -PI * .5, 10.4, 8.6, 2], [Vector3(73.46, 6.6, -228.3), PI * .5, 8.8, 8.6, 3]]:
 		var m := StandardMaterial3D.new(); m.albedo_texture = ImageTexture.create_from_image(_paint(q[4])); m.roughness = 1.0; m.metallic_specular = 0.0; m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
 		var b := LowPoly.new(); var bs := Basis(Vector3.UP, q[1]); var c: Vector3 = q[0]; var u := bs * Vector3(q[2] * .5, 0, 0); var v := Vector3.UP * float(q[3]) * .5
-		b.quad(m, c - u - v, c + u - v, c + u + v, c - u + v, bs * Vector3.BACK, Color.WHITE); var mi := b.commit(world, "Mural%d" % q[4]); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		b.quad(m, c - u - v, c + u - v, c + u + v, c - u + v, bs * Vector3.BACK, Color.WHITE); var mi := b.commit(world, "Mural%d" % q[4]); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.visibility_range_end = 130.0
 		var kr := Rect2(c.x, c.z, 0, 0).grow(.9); kr = kr.grow_individual(absf(u.x), absf(u.z), absf(u.x), absf(u.z)); CityMap.keep_rect(kr, "carsi")        # no balcony or sign on it
 		if Sehir.me: Sehir.spot(c + bs * Vector3(0, 0, 2.0) - Vector3.UP * (c.y - 1.0), "duvar_resmi", "", "meet")
 
@@ -299,7 +303,7 @@ func _tram_build() -> void:
 	b.box(f, Vector3(0, 2.86, 0), Vector3(L + .3, .16, 2.6), red, 0.0, false, 0.0, 0); b.box(f, Vector3(0, 3.02, 0), Vector3(L - 2.0, .2, 1.5), cream)
 	b.beam(f, Vector3(0, 3.1, 0), Vector3(.7, 4.2, 0), .06, .06, dk); b.beam(f, Vector3(.7, 4.2, 0), Vector3(0, 5.26, 0), .06, .06, dk)
 	for x: float in [-4.2, 4.2]: for e: float in [-.45, .45]: b.box(f, Vector3(x + e, .24, 0), Vector3(.5, .42, 1.6), Color("23262c"))
-	b.commit(tram, "TramBody")
+	b.commit(tram, "TramBody").visibility_range_end = 150.0
 	for sg: float in [-1.0, 1.0]: var n := MeshInstance3D.new(); n.mesh = Kit.sign("K CADDESİ TRAMVAYI", 4.6, 0.0, {"px": 16, "bold": true, "fg": Color("fff6e0"), "bg": Color("33363c"), "night": true}); n.position = Vector3(3.4 * sg, 2.52, sg * 1.27); n.rotation.y = 0.0 if sg > 0.0 else PI; tram.add_child(n)
 	var cs := CollisionShape3D.new(); var bx := BoxShape3D.new(); bx.size = Vector3(L, 2.9, 2.5); cs.shape = bx; cs.position.y = 1.5; tram.add_child(cs)
 	tram.position = Vector3(STOPS[0][1], 0, RAIL_Z)
