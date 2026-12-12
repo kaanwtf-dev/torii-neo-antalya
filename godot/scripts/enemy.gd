@@ -1046,6 +1046,7 @@ func _animate(dt: float) -> void:
 		"lory": hop = absf(sw) * .07 * mv; ry = sw * .05 * mv; rz = sw * .03; amp = .5
 		"keko": hop = absf(sw) * .06 * mv; rz = sw * .12 * mv; ry = sw * .1 * mv; amp = .5   # the swagger
 		_: hop = absf(sw) * .05 * mv; rz = sw * .08 * mv; amp = .5
+	if pose and pose.has_clips() and not floater: hop = 0.0; rz *= .25; ry = 0.0; rx = 0.0     # the clips carry the body themselves
 	if amp > 0:                                       # 7.2 walkPerson
 		L0 = sw * amp * mv; L1 = -L0
 		K0 = amp * maxf(0.0, -sin(gp - .9)) * 1.15 * mv + .05; K1 = amp * maxf(0.0, sin(gp - .9)) * 1.15 * mv + .05
@@ -1112,6 +1113,7 @@ func _animate(dt: float) -> void:
 		pose.arm(-1, -.95, 0, .15); pose.arm(1, -.95 + sin(t * 3 + ph) * .08, 0, -.15)
 		pose.elbow(-1, -1.0); pose.elbow(1, -.8 + sin(t * 3 + ph) * .1)
 		pose.body(.18, 0, 0, -.72); pose.head(-.12 + sin(t * .7 + ph) * .05, sin(t * .4 + ph) * .3)
+	elif pose and pose.has_clips(): _clip_pose(dt, mv, hv, A0, A1, hx, hy, pz)
 	elif pose:
 		pose.leg(-1, L0); pose.leg(1, L1); pose.knee(-1, K0); pose.knee(1, K1)
 		pose.arm(-1, A0, 0, S0); pose.arm(1, A1, 0, -S1); pose.elbow(-1, E0); pose.elbow(1, E1)
@@ -1127,6 +1129,7 @@ func _animate(dt: float) -> void:
 		if elbows[1]: elbows[1].rotation.x = E1
 		if head: head.rotation = Vector3(hx, hy, 0)
 	if quads.size() == 4:
+		vis.rotation.x += sin(gp * (4.0 if type == "cat" else 2.0)) * .04 * mv
 		var fast := 26.0 if state == "crun" else (gp * 0.0 + 1.0)
 		for i in 4:
 			var q: Node3D = quads[i]
@@ -1134,6 +1137,39 @@ func _animate(dt: float) -> void:
 			elif state == "cwind" and i == 0: q.rotation.x = sin(t * 24) * .5
 			else: q.rotation.x = sin(gp * (2.0 if type == "cat" else 1.0) + (PI if i in [1, 2] else 0.0)) * .55 * mv
 	if tail: tail.rotation.y = sin(t * 6 + ph) * .5
+
+# 9.0: the people-shaped ones on motion clips: their own walk (zombie shuffle, kekos with their chest out), real
+# punches and swings timed so the hit lands with the strike, a real flinch
+var _cyc := 0.0
+const ATK_CLIP := {"jab": ["jab", .12, .36, .42, .85], "swipe": ["hook", .0, .16, .26, .45], "whip": ["heavy", .1, .42, .68, 1.0],
+	"slam": ["heavy", .1, .42, .7, 1.2], "throw": ["throw", .1, .5, .75, 1.2], "cast": ["cast", .0, .07, .2, .45]}
+func _clip_pose(dt: float, mv: float, hv: float, A0: float, A1: float, hx: float, hy: float, pz: String) -> void:
+	var g := str(info["gait"])
+	var dead_walk := g == "shamble"
+	if mv > .08 and not floater:
+		var nm := "zwalk" if dead_walk else ("jog" if hv > 3.2 else ("walkf" if g in ["strut", "lory"] else "walk"))
+		_cyc += clampf(hv / maxf(.2, pose.clip_speed(nm) * base_scale), .5, 1.9) / pose.clip_len(nm) * dt
+		pose.base(nm, _cyc * pose.clip_len(nm), dt)
+	else: pose.base("zidle" if dead_walk else "idle", t + ph, dt, .2)
+	var u := clampf(st_t / st_len, 0.0, 1.0)                # 1 -> 0 through the state
+	if state in ["windup", "strike", "recover"]:
+		vis.rotation.x *= .35
+		var a: Array = ATK_CLIP.get(pz, [])
+		if a.is_empty(): pose.arm(-1, A0, 0, .1); pose.arm(1, A1, 0, -.1); pose.elbow(-1, -.3); pose.elbow(1, -.3)
+		else:
+			var sec: float
+			match state:
+				"windup": sec = lerpf(a[1], a[2], 1.0 - u); pose.w = clampf((1.0 - u) * 5.0, 0.0, 1.0)
+				"strike": sec = lerpf(a[2], a[3], 1.0 - u)
+				_: sec = lerpf(a[3], a[4], 1.0 - u); pose.w = clampf(u * 2.0, 0.0, 1.0)
+			pose.clip(a[0], sec); pose.w = 1.0
+	elif state in ["flinch", "stagger"]:
+		vis.rotation.x *= .4; pose.w = clampf(u * 1.6, 0.0, 1.0); pose.clip("hit", (1.0 - u) * .3); pose.w = 1.0
+	elif state == "block": pose.clip("fold", t)
+	elif g == "strut": pose.arm(1, -1.9, 0, -.25); pose.elbow(1, -.9)
+	elif g == "rattle": pose.arm(-1, -1.2, 0, .3)
+	elif floater: pose.arm(-1, A0, 0, .1); pose.arm(1, A1, 0, -.1)
+	if state in ["stun", "daze"]: pose.head(hx, hy)
 
 # ---------------------------------------------------------------- shared helpers (Shot, Bandit, Ally, Spawner use these)
 static func sfx(name: String, pos = null) -> void:

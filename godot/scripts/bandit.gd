@@ -26,11 +26,16 @@ var _duel := false
 var _yelp_cd := 0.0
 var _ray_t := 0.0
 var _gy := 0.0
+var _m: Node3D
+var _rest_t := 0.0               # how long he's been standing
+var _sit := 0.0                  # 0 standing .. 1 sitting
+var _sniff := 0.0
+var _hx := 0.0
 
 func setup(model: Node3D, follow: CharacterBody3D) -> void:
 	add_to_group("friendly")                                   # 8.6 FriendlyHit: her hits only make him yelp
 	me = self; torii = follow
-	add_child(model)
+	add_child(model); _m = model
 	for i in 4: legs.append(model.find_child("leg_%d" % i, true, false))
 	tail = model.find_child("tail", true, false)
 	head = model.find_child("head", true, false)
@@ -111,9 +116,30 @@ func _animate(mov: bool, rate: float, swing: float, bob: float, ref_y: float) ->
 	_ray_t -= get_physics_process_delta_time()
 	if _ray_t <= 0: _ray_t = .05; _gy = _ground(position.x, position.z, maxf(ref_y, position.y))
 	position.y = _gy + (absf(sin(t * 9)) * bob if mov else 0.0)
-	if tail: tail.rotation.y = sin(t * 10) * .55
-	for i in legs.size():
-		if legs[i]: legs[i].rotation.x = sin(t * rate + (i % 2) * PI) * swing if mov else 0.0
+	# 9.0: a real trot (diagonal legs together, the back rocks), a gallop when he's fast; when she stands still
+	# he sits down next to her and looks up, or has a sniff around. Stepped at 15 poses a second like everyone.
+	var dt := get_physics_process_delta_time()
+	var ts := floorf(t * 15.0) / 15.0
+	_rest_t = 0.0 if mov else _rest_t + dt
+	if mov: _sniff = 0.0
+	elif _rest_t > 1.2 and _sniff <= -6.0 and randf() < dt * .35: _sniff = 2.6
+	_sniff -= dt
+	_sit = move_toward(_sit, 1.0 if _rest_t > 2.2 and _sniff <= 0.0 else 0.0, dt * (6.0 if mov else 3.0))
+	var k := smoothstep(0.0, 1.0, ceilf(_sit * 5.0) / 5.0)
+	var gal := rate > 14.0
+	var ph := ts * rate
+	if _m:
+		_m.rotation = Vector3(-.5 * k + (sin(ph * (1.0 if gal else 2.0)) * (.14 if gal else .035) if mov else 0.0), 0, sin(ph) * .05 if mov and not gal else 0.0)
+		_m.position.y = -.08 * k + (sin(ts * 3.0) * .008 if not mov else 0.0)
+	if tail:
+		tail.rotation.y = sin(ts * (10.0 if mov or k > .5 else 5.0)) * (.35 if gal else .6); tail.rotation.x = .25 * k - (.3 if gal else 0.0)
+	for i in legs.size():                             # 0 back-right 1 front-right 2 back-left 3 front-left
+		if legs[i] == null: continue
+		var front := i % 2 == 1
+		var lp := (0.0 if front else PI * .8) + (.5 if i > 1 else 0.0) if gal else (0.0 if i == 0 or i == 3 else PI)
+		legs[i].rotation.x = sin(ph + lp) * swing * (1.15 if front else 1.0) if mov else lerpf(0.0, .5 if front else -.85, k)
+	_hx = (.55 + sin(ts * 16.0) * .08) if _sniff > 0.0 else ((.3 * k) if not mov else sin(ph * 2.0) * .05)
+	if head: head.rotation.y = 0.0 if mov else (sin(ts * 2.2) * .35 if _sniff > 0.0 else sin(ts * .5) * .4 * k); head.rotation.z = .22 * k * (1.0 if fmod(t, 9.0) > 6.5 else 0.0)
 
 # run at the target, bite, then trot back to her
 func _dash_tick(dt: float) -> bool:
@@ -165,4 +191,4 @@ func _duel_tick(dt: float) -> bool:
 	return true
 
 func _process(dt: float) -> void:
-	if head and _dash == null and not _duel: head.rotation.x = lerpf(head.rotation.x, 0.0, minf(1.0, dt * 6))
+	if head and _dash == null and not _duel: head.rotation.x = lerpf(head.rotation.x, _hx, minf(1.0, dt * 6))

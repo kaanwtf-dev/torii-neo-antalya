@@ -184,6 +184,7 @@ func _josh_tick(dt: float) -> void:
 	# he fidgets and waves his arms about (7.2 joshBody was a statue; this one at least gestures)
 	_josh_anim += dt
 	if _josh_pose and d2(player, at.x, at.z) < 900.0:
+		if _josh_pose.has_clips(): _josh_pose.lazy = true; _josh_pose.base("idle", _josh_anim, .016)
 		_josh_pose.arm(1, -1.0 + sin(_josh_anim * 3.1) * .5, 0, -.2); _josh_pose.elbow(1, -1.2 + sin(_josh_anim * 4.0) * .3)
 		_josh_pose.head(sin(_josh_anim * 1.7) * .12, sin(_josh_anim * .9) * .3)
 	if bool(player.get("dead")) or not _city() or d2(player, at.x, at.z) >= 81.0 or absf(player.global_position.y - at.y) > 4.0:

@@ -89,6 +89,7 @@ var eat_t := 0.0                   # > 0: eating pose
 var orbit_t := 0.0                 # > 0: the camera circles her (7.2's level-up show); see cam_orbit()
 var drunk_t := 0.0                 # > 0: tipsy — the camera rolls, she drifts (7.2's drunk)
 var hand: Node3D
+var _grip: Node3D                  # 9.0: turns the weapon in her fist while a strike clip plays
 var hurt_cd := 0.0
 var air_t := 0.0                   # seconds since she left the ground
 var ledge := ""                    # "", "hang", "climb"
@@ -162,7 +163,7 @@ func setup(torii_scene: PackedScene) -> void:
 			if pose.braid_rig(mi): break
 		# her weapon hand: 7.2 hangs it .3 below the elbow of her +x arm, in the arms-down frame
 		var ba := BoneAttachment3D.new(); ba.bone_name = "elb_p"; sk.add_child(ba)
-		hand = Node3D.new(); hand.basis = Basis(Vector3(0, 0, 1), ToriiPose.ARMS_DOWN); ba.add_child(hand)
+		hand = Node3D.new(); hand.basis = Basis(Vector3(0, 0, 1), ToriiPose.ARMS_DOWN); ba.add_child(hand); _grip = hand
 		var off := Node3D.new(); off.position = Vector3(0, -.3, 0); hand.add_child(off); hand = off
 	cam = Camera3D.new(); cam.fov = 62; cam.near = .05; cam.far = 400; cam.top_level = true
 	add_child(cam); cam.current = true
@@ -832,8 +833,12 @@ func _ledge_tick(dt: float) -> void:
 func _pose(dt: float, ground: float) -> void:
 	if not pose: _model_xf(dt); return
 	var air := not is_on_floor()
+	var f0 := facing()
+	if ground > .2: pose.move_dir = f0.signed_angle_to(Vector3(velocity.x, 0, velocity.z), Vector3.UP)
+	pose.fidget_ok = combat.state == "" and not blocking and cast_t <= 0 and eat_t <= 0 and _lock_free()
 	pose.update(dt, t, ground > .2, ground, air, velocity.y)
 	pose.spin = 0.0
+	var on := ground > 2.5 or air
 	# a footstep every half stride (Bus "sfx" step)
 	var k := int(floor(pose.ph / PI))
 	if k != _step_k:
@@ -841,10 +846,10 @@ func _pose(dt: float, ground: float) -> void:
 		if not air and ground > .5: Bus.emit_ev("sfx", {"name": "step", "pos": global_position, "run": sprinting})
 	var kick: bool = weapon.get("id", "") == "kick"
 	if dance_t > 0: pose.dance(t)                          # 7.2 dances on the move too
-	elif rolling: pose.roll()
+	elif rolling: pose.roll(1.0 - _roll_t / ROLL_T)
 	elif has_status("stun"): pose.wobble(t, .8)
-	elif combat.state == "light": pose.combo(combat.step, combat.st / maxf(.01, combat.dur), kick)
-	elif combat.state == "dash": pose.combo(0, clampf(combat.st / combat.dur, 0.0, 1.0), kick)
+	elif combat.state == "light": pose.combo(combat.step, combat.st / maxf(.01, combat.dur), kick, on)
+	elif combat.state == "dash": pose.combo(3, clampf(combat.st / combat.dur, 0.0, 1.0), kick)
 	elif combat.state == "heavy":
 		if combat.phase == "wind": pose.heavy_wind(t, minf(1.0, combat.st / .15), combat.charge, kick)
 		else: pose.heavy_go(combat.st / maxf(.01, combat.dur), kick)
@@ -853,13 +858,23 @@ func _pose(dt: float, ground: float) -> void:
 		else: pose.slam_land(combat.st / .38)
 	elif combat.state == "shock": pose.cast(t)
 	else:
-		if blocking: pose.block(minf(1.0, (t - _block_t0) / .08))
+		if blocking: pose.block(minf(1.0, (t - _block_t0) / .08), on)
 		if cast_t > 0: pose.cast(t, minf(1.0, cast_t / .15))
 		elif eat_t > 0: pose.eat(t, minf(1.0, eat_t / .2))
 		if not air: pose.aim(pitch)                        # after cast: the lean stays on while she shoots
 	if _flinch_t > 0:
 		_flinch_t -= dt; pose.flinch(1.0 - _flinch_t / .3)
+	if _grip: _grip.basis = Basis(pose.weapon_q())
 	_model_xf(dt)
+
+# nobody around to fight: she may fidget while she stands
+func _lock_free() -> bool:
+	if Engine.get_physics_frames() % 30 == 0:
+		_calm = true
+		for e in get_tree().get_nodes_in_group("enemies"):
+			if e is Node3D and (e as Node3D).global_position.distance_squared_to(global_position) < 400.0: _calm = false; break
+	return _calm
+var _calm := true
 
 # the whole model: roll flips, spin kick, bike tumble, landing squash — turned round a pivot at her hips
 func _model_xf(dt: float) -> void:
@@ -871,7 +886,7 @@ func _model_xf(dt: float) -> void:
 	if rolling:
 		var f := facing()
 		yr = f.signed_angle_to(_roll_dir, Vector3.UP)
-		flip = -(1.0 - _roll_t / ROLL_T) * TAU; piv = .6
+		if not (pose and pose.has_clips()): flip = -(1.0 - _roll_t / ROLL_T) * TAU; piv = .6
 	elif wipe == "fly": flip = _spin_a
 	elif wipe == "down": flip = -PI / 2; piv = .18
 	elif wipe == "getup": flip = -PI / 2 * (1.0 - smoothstep(0.0, 1.0, 1.0 - _wipe_t / .85)); piv = .18

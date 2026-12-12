@@ -29,6 +29,11 @@ func _init(skeleton: Skeleton3D, down: float = ARMS_DOWN) -> void:
 	_down[-1] = Quaternion(Vector3(0, 0, 1), down)         # the right arm (-x) swings down
 	_down[1] = Quaternion(Vector3(0, 0, 1), -down)         # the left arm (+x)
 	body_rest = sk.get_bone_rest(b["body"]).origin
+	for n in ["pel", "ft_m", "ft_p"]: b[n] = sk.find_bone(n)          # 9.0: waist + feet (-1 on a rig without them)
+	_lrest = {-1: sk.get_bone_rest(b["leg_m"]).origin, 1: sk.get_bone_rest(b["leg_p"]).origin}
+	_rig = AnimLib.rig(sk)
+	if _rig != "":
+		for n in AnimLib.BONES: _bi.append(sk.find_bone(n))
 
 static func eul(x: float, y: float = 0.0, z: float = 0.0) -> Quaternion:
 	return Quaternion(Vector3.RIGHT, x) * Quaternion(Vector3.UP, y) * Quaternion(Vector3.BACK, z)
@@ -44,9 +49,12 @@ func _rq(i: int, q: Quaternion) -> void:
 	if w >= .999: sk.set_bone_pose_rotation(i, q)
 	elif w > .001: sk.set_bone_pose_rotation(i, sk.get_bone_pose_rotation(i).slerp(q, w))
 func leg(s: int, x: float, z: float = 0.0) -> void:
-	_rq(b["leg_" + _side(s)], eul(x, 0, z))
+	var i: int = b["leg_" + _side(s)]
+	_rq(i, eul(x, 0, z))
+	if _rig != "": _rp(i, _lrest[s])
 func knee(s: int, v: float) -> void:            # knees only fold backwards
 	_rq(b["kn_" + _side(s)], eul(max(0.0, v)))
+	if _rig != "": _rq(b["ft_" + _side(s)], Quaternion.IDENTITY)
 func arm(s: int, x: float, y: float = 0.0, z: float = 0.0) -> void:
 	_rq(b["arm_" + _side(s)], eul(x, y, z) * _down[s])
 func elbow(s: int, v: float) -> void:           # elbows only fold forwards
@@ -54,10 +62,186 @@ func elbow(s: int, v: float) -> void:           # elbows only fold forwards
 	_rq(b["elb_" + _side(s)], d.inverse() * eul(min(0.0, v)) * d)
 func body(x: float, y: float, z: float, lift: float = 0.0) -> void:
 	_rq(b["body"], eul(x, y, z))
+	if _rig != "": _rq(b["pel"], Quaternion.IDENTITY)
 	var to := body_rest + Vector3(0, lift, 0)
 	sk.set_bone_pose_position(b["body"], to if w >= .999 else sk.get_bone_pose_position(b["body"]).lerp(to, maxf(0.0, w)))
 func head(x: float, y: float = 0.0, z: float = 0.0) -> void:
 	_rq(b["head"], eul(x, y, z))
+
+# ======== motion clips (9.0) ========
+# clip(): one pose of an AnimLib clip, over whatever is on the bones (blend = w). base(): the looping body layer
+# (idle / walk / run...) with a short cross-fade when the clip changes. Poses are never interpolated: 15 a second,
+# and the fades move in the same steps. Everything above still works on top of them: arm(), head(), body()...
+const FPS := 15.0
+var _rig := ""                     # AnimLib's handle; "" = no clips for this rig, the coded poses play
+var _bi: Array[int] = []           # AnimLib.BONES -> bone index
+var _lrest := {}
+var hand_q := Quaternion.IDENTITY  # how the weapon hand turns on its forearm (the player gives it to the weapon)
+var _cur := ""
+var _sq: Array[Quaternion] = []    # the pose we're fading away from
+var _sp := PackedVector3Array()
+var _ft := 1.0
+var _fl := .14
+
+var hand_w := 0.0                  # 0: the weapon hangs along her forearm (carried), 1: gripped, as the strike clips hold it
+var lazy := false                  # crowds: skip the bone writes while the pose hasn't changed (15 a second is enough)
+var _last := ""
+var move_dir := 0.0                # which way she moves, seen from where she faces (the player sets it): + = to her left
+var fidget_ok := false
+var _tw := 0.0
+var _still := 0.0
+var _fid := -1
+var _fid_t := 0.0
+var _air := 0.0
+var _land := 9.0
+var _gait := "jog"
+
+static func grip() -> Quaternion: return Quaternion(Vector3.DOWN, Vector3(.42, 0, .9).normalized())
+# the weapon holder's turn on the forearm this frame
+func weapon_q() -> Quaternion:
+	var carry := Quaternion(Vector3(0, 0, 1), ARMS_DOWN)
+	return carry if hand_w <= .01 else carry.slerp(hand_q * grip(), minf(1.0, hand_w))
+
+func has_clips() -> bool: return _rig != ""
+func clip_len(name: String) -> float: return AnimLib.clip(_rig, name).d
+func clip_speed(name: String) -> float: return AnimLib.clip(_rig, name).sp
+
+func _rp(i: int, to: Vector3) -> void:
+	if w >= .999: sk.set_bone_pose_position(i, to)
+	elif w > .001: sk.set_bone_pose_position(i, sk.get_bone_pose_position(i).lerp(to, w))
+
+# sec: seconds into the clip (loops wrap, one-shots hold their last pose). upper = only chest, arms and head
+# (legs keep doing what they were doing)
+func clip(name: String, sec: float, upper := false) -> void:
+	var c := AnimLib.clip(_rig, name)
+	var f: int
+	if c.loop: f = posmod(int(floor(sec / c.d * c.n)), c.n)
+	else: f = clampi(int(floor(sec * FPS + .001)), 0, c.n - 1)
+	var o := f * AnimLib.N
+	if upper:
+		_chest(c.q[o])
+		for k in range(2, 7): _rq(_bi[k], c.q[o + k])
+	else:
+		for k in 13: _rq(_bi[k], c.q[o + k])
+		_rp(_bi[0], c.pb[f]); _rp(_bi[7], c.pl[f * 2]); _rp(_bi[8], c.pl[f * 2 + 1])
+	hand_q = c.q[o + 13]
+
+# false = nothing to draw (lazy)
+func base(name: String, sec: float, dt: float, fade := .14) -> bool:
+	w = 1.0; hand_w = 0.0
+	if lazy and name == _cur and _ft >= _fl:
+		var c := AnimLib.clip(_rig, name)
+		var key := name + str(posmod(int(floor(sec / c.d * c.n)), c.n))
+		if key == _last: return false
+		_last = key
+	if name != _cur:
+		if _cur != "" and fade > 0.0:
+			_sq.clear(); _sp.clear()
+			for i in _bi: _sq.append(sk.get_bone_pose_rotation(i))
+			for k in [0, 7, 8]: _sp.append(sk.get_bone_pose_position(_bi[k]))
+			_ft = 0.0; _fl = fade
+		else: _ft = 1.0; _fl = .1
+		_cur = name
+	clip(name, sec)
+	if _ft < _fl:
+		_ft += dt
+		var k := 1.0 - clampf(ceilf(_ft * 30.0) / 30.0 / _fl, 0.0, 1.0)
+		if k > 0.0:
+			for i in 13: sk.set_bone_pose_rotation(_bi[i], sk.get_bone_pose_rotation(_bi[i]).slerp(_sq[i], k))
+			var j := 0
+			for i in [0, 7, 8]: sk.set_bone_pose_position(_bi[i], sk.get_bone_pose_position(_bi[i]).lerp(_sp[j], k)); j += 1
+	return true
+
+# p 0..1 of a move -> seconds into its clip, through a few [p, sec] keys: the strike lands when the hit window opens
+static func _map(p: float, keys: Array) -> float:
+	for i in range(1, keys.size()):
+		if p <= keys[i][0]: return remap(p, keys[i - 1][0], keys[i][0], keys[i - 1][1], keys[i][1])
+	return keys[-1][1]
+
+# her walk / run / stand / air, from the clips (update() comes here when the rig can wear them)
+func _move(dt: float, t: float, moving: bool, spd: float, air: bool, vy: float) -> void:
+	if air:
+		_air += dt; _still = 0.0; _fid = -1
+		if vy > .5: base("jump", lerpf(.72, .3, clampf(vy / 7.4, 0.0, 1.0)), dt, .07)
+		else: base("fall", t, dt, .16)
+		return
+	if _air > .25 and not moving: _land = 0.0
+	_air = 0.0
+	if moving:
+		_land = 9.0; _still = 0.0; _fid = -1
+		if _gait == "jog" and spd > 8.6: _gait = "sprint"
+		elif _gait == "sprint" and spd < 7.9: _gait = "jog"
+		elif _gait != "walk" and spd < 1.9: _gait = "walk"
+		elif _gait == "walk" and spd > 2.5: _gait = "jog"
+		var d := move_dir                                        # sideways: hips and legs turn that way; backwards: the steps run in reverse
+		var back := absf(d) > 1.9
+		if back: d -= signf(d) * PI
+		_tw = lerpf(_tw, clampf(d, -1.3, 1.3) * .8, minf(1.0, dt * 12.0))
+		var c := AnimLib.clip(_rig, _gait)
+		ph += TAU * clampf(spd / c.sp, .55, 1.65) / c.d * dt * (-1.0 if back else 1.0)
+		base(_gait, ph / TAU * c.d, dt)
+		_twist_legs(_tw)
+		return
+	_tw = 0.0
+	if _land < .5:
+		_land += dt
+		base("land", .2 + _land * 1.9, dt, .05)
+		return
+	_still += dt
+	base("idle", t, dt, .2)
+	if not fidget_ok: _still = 0.0; _fid = -1; return
+	if _fid < 0 and _still > 7.0: _fid = randi() % 4; _fid_t = 0.0
+	if _fid >= 0: _fidget(dt, t)
+
+# standing around: folds her arms, has a look round, stretches, or a little dance to herself
+func _fidget(dt: float, t: float) -> void:
+	_fid_t += dt
+	var ln: float = [5.0, 4.0, 2.4, 4.0][_fid]
+	var u := _fid_t / ln
+	if u >= 1.0: _fid = -1; _still = randf_range(-4.0, 1.0); return
+	w = ceilf(env(u, .12, .15) * 6.0) / 6.0
+	match _fid:
+		0: clip("fold", t)
+		1:
+			var a := sin(u * TAU)
+			_chest(eul(0, a * .3) * sk.get_bone_pose_rotation(_bi[0])); head(-.05, a * .75)
+		2:
+			_chest(eul(-.16)); head(-.35)
+			arm(-1, -2.95, 0, .28); arm(1, -2.95, 0, -.28); elbow(-1, -.5); elbow(1, -.5)
+		3: clip("dance", t)
+	w = 1.0
+
+# turn the chest to `to` (skeleton space) round the waist while the hips and legs stay where they are
+func _chest(to: Quaternion) -> void:
+	var q0 := sk.get_bone_pose_rotation(_bi[0])
+	var q1 := q0.slerp(to, clampf(w, 0.0, 1.0))
+	var W := sk.get_bone_rest(_bi[1]).origin
+	var p0 := sk.get_bone_pose_position(_bi[0])
+	var p1 := p0 + q0 * W - q1 * W
+	var d := q1.inverse() * q0
+	sk.set_bone_pose_rotation(_bi[0], q1); sk.set_bone_pose_position(_bi[0], p1)
+	sk.set_bone_pose_rotation(_bi[1], d * sk.get_bone_pose_rotation(_bi[1]))
+	for i in [7, 8]:
+		sk.set_bone_pose_rotation(_bi[i], d * sk.get_bone_pose_rotation(_bi[i]))
+		sk.set_bone_pose_position(_bi[i], q1.inverse() * (p0 + q0 * sk.get_bone_pose_position(_bi[i]) - p1))
+
+# the hips and legs point `a` radians to the side (strafing), the chest only a little
+func _twist_legs(a: float) -> void:
+	if absf(a) < .02: return
+	var q0 := sk.get_bone_pose_rotation(_bi[0])
+	var all := eul(0, a)
+	sk.set_bone_pose_rotation(_bi[0], all * q0); sk.set_bone_pose_position(_bi[0], all * sk.get_bone_pose_position(_bi[0]))
+	w = 1.0; _chest(eul(0, a * .25) * q0)
+	_rq(_bi[2], (eul(0, a * .25) * q0).inverse() * q0 * sk.get_bone_pose_rotation(_bi[2]))
+
+func get_dt() -> float: return sk.get_process_delta_time() if sk.is_inside_tree() else .016
+
+# undo what only the clips touch (the bike pose sets the old bones itself)
+func _plain() -> void:
+	_cur = ""; hand_q = Quaternion.IDENTITY
+	if _rig == "": return
+	for n in ["pel", "ft_m", "ft_p"]: sk.set_bone_pose_rotation(b[n], Quaternion.IDENTITY)
+	for s in [-1, 1]: sk.set_bone_pose_position(b["leg_" + _side(s)], _lrest[s])
 
 # ======== on the bike (8.5) ========
 # Her hips sit on the saddle, her hands hold the grips and her feet stay on the pedals: the points come from the
@@ -105,7 +289,7 @@ func _chain(up: int, lo: int, tip: Vector3, pg: Transform3D, target: Vector3, po
 	sk.set_bone_pose_rotation(lo, (b1.inverse() * c2).get_rotation_quaternion())
 
 func ride(t: float, bike_speed: float, lean: float, crank_a: float = 0.0, push: float = 0.0) -> void:
-	w = 1.0
+	w = 1.0; _plain()
 	if bike == null or not is_instance_valid(bike) or not bike.is_inside_tree() or not sk.is_inside_tree():
 		_ride_flat(t, bike_speed, lean); return
 	if _ikr.is_empty(): _ik_rest()
@@ -155,6 +339,11 @@ func _ride_flat(t: float, bike_speed: float, lean: float) -> void:
 # dancing (7.2's dancing branch): arms up, hips swaying, braids flying
 func dance(t: float) -> void:
 	var d := t * 11.0
+	if _rig != "":                          # the clip's steps and hips; every other bar the hands go up
+		base("dance", t * 1.15, get_dt())
+		if fmod(t, 5.2) > 2.6:
+			arm(-1, -2.75 + sin(d) * .3, 0, -.3); arm(1, -2.75 + cos(d) * .3, 0, .3); elbow(-1, -.9 + sin(d) * .4); elbow(1, -.9 + cos(d) * .4)
+		return
 	arm(-1, -2.7 + sin(d) * .5, 0, -.4 + sin(d * .5) * .3); arm(1, -2.7 + cos(d) * .5, 0, .4 - sin(d * .5) * .3)
 	leg(-1, sin(d) * .25, sin(d) * .1); leg(1, -sin(d) * .25, -sin(d) * .1)
 	elbow(-1, -1.5 + sin(d) * .5); elbow(1, -1.5 + cos(d) * .5)
@@ -175,6 +364,7 @@ func swing(p: float) -> void:
 # moving: walking/running; spd: ground speed (m/s); air: not on the ground; vy: vertical speed
 func update(dt: float, t: float, moving: bool, spd: float, air: bool, vy: float) -> void:
 	w = 1.0
+	if _rig != "": _move(dt, t, moving, spd, air, vy); return
 	spd = min(9.0, spd)
 	ph += (spd * 1.15 if moving else 0.0) * dt
 	var w := ph
@@ -221,7 +411,21 @@ static func env(p: float, fin := .1, fout := .3) -> float:
 
 # the light combo: step 0 forehand slash, 1 rising backhand, 2 two-handed overhead finisher.
 # p = 0..1 through the move; the strike itself is the fast middle part
-func combo(step: int, p: float, kick := false) -> void:
+# on = she's on the move: only the upper body swings, the legs keep running
+const K_SA := [[0.0, 0.0], [.28, .14], [.55, .34], [1.0, .5]]
+const K_SB := [[0.0, .04], [.28, .16], [.55, .34], [1.0, .55]]
+const K_SC := [[0.0, .2], [.38, .62], [.6, .95], [1.0, 1.25]]
+const K_DASH := [[0.0, .1], [.12, .25], [.6, .52], [1.0, .9]]
+func combo(step: int, p: float, kick := false, on := false) -> void:
+	if _rig != "" and not kick:
+		spin = 0.0; w = env(p, .08, .3); hand_w = w
+		match step:
+			0: clip("sa", _map(p, K_SA), on)
+			1: clip("sb", _map(p, K_SB), on)
+			2: clip("sc", _map(p, K_SC), on)
+			_: clip("sdash", _map(p, K_DASH), on)
+		w = 1.0; return
+	step = mini(step, 2) if step < 3 else 0
 	w = env(p, .1, .32); spin = 0.0
 	var s := smoothstep(.26, .48, p)
 	if kick: _kick(step, p, s); w = 1.0; return
@@ -262,6 +466,9 @@ func _kick(step: int, p: float, s: float) -> void:
 func heavy_wind(t: float, a: float, charge: float, kick := false) -> void:
 	w = smoothstep(0.0, 1.0, a)
 	var tr := sin(t * 60.0) * .03 * charge
+	if _rig != "" and not kick:
+		hand_w = w; clip("heavy", .2 + .14 * a)
+		_chest(eul(-.12 * charge, .25 * charge, tr) * sk.get_bone_pose_rotation(_bi[0])); w = 1.0; return
 	if kick:                                       # bare hands: guard up, kicking knee chambered high, torso wound back
 		arm(-1, -1.2, 0, -.3); elbow(-1, -1.8); arm(1, -1.0, 0, .3); elbow(1, -1.8)
 		leg(1, -1.15, .35); knee(1, 1.9); leg(-1, -.08); knee(-1, .3 + charge * .2)
@@ -273,6 +480,8 @@ func heavy_wind(t: float, a: float, charge: float, kick := false) -> void:
 	w = 1.0
 func heavy_go(p: float, kick := false) -> void:
 	w = 1.0 - smoothstep(.62, 1.0, p)
+	if _rig != "" and not kick:
+		hand_w = w; clip("heavy", _map(p, [[0.0, .36], [.15, .47], [.37, .68], [1.0, .95]])); w = 1.0; return
 	var s := smoothstep(0.0, .3, p)
 	if kick:                                       # the snap: a roundhouse, the leg sweeps round from her side
 		arm(-1, -1.2, 0, -.3); elbow(-1, -1.8); arm(1, lerpf(-1.0, .4, s), 0, .3); elbow(1, -1.4)
@@ -297,14 +506,16 @@ func slam_land(p: float) -> void:
 	w = 1.0
 
 # dodge roll: a tight tuck — the player flips the whole model round her hips
-func roll() -> void:
+func roll(p := -1.0) -> void:
+	if _rig != "" and p >= 0.0: base("roll", .16 + p * .94, get_dt(), .06); return      # the clip turns her over itself
 	leg(-1, -1.7); leg(1, -1.6); knee(-1, 2.2); knee(1, 2.1)
 	arm(-1, -1.4, 0, -.2); arm(1, -1.4, 0, .2); elbow(-1, -1.9); elbow(1, -1.9)
 	body(.6, 0, 0, -.2); head(.6)
 
 # guard up (hold Z): weapon arm across the front, the other arm covering, knees soft. k = blend 0..1
-func block(k: float) -> void:
+func block(k: float, on := false) -> void:
 	w = k
+	if _rig != "": hand_w = k; clip("guard", .55, on); arm(1, -1.5, 0, .75); elbow(1, -1.0); arm(-1, -1.1, 0, -.5); elbow(-1, -1.6); head(.05); w = 1.0; return
 	arm(1, -1.55, 0, .95); elbow(1, -1.25); arm(-1, -1.25, 0, -.7); elbow(-1, -1.7)
 	body(.12, -.15, 0, -.05); head(.1); leg(-1, -.2); leg(1, .15); knee(-1, .3); knee(1, .3)
 	w = 1.0
@@ -326,6 +537,7 @@ func ledge_climb(p: float) -> void:
 # a hit she didn't block: rocks back (p 0..1 through the flinch)
 func flinch(p: float) -> void:
 	w = 1.0 - smoothstep(.3, 1.0, p)
+	if _rig != "": clip("hit", p * .3, true); w = 1.0; return
 	body(-.32, .15, .08); head(-.35, 0, .1)
 	arm(-1, -.5, 0, .5); arm(1, -.5, 0, -.5); elbow(-1, -.6); elbow(1, -.6)
 	w = 1.0
@@ -333,6 +545,8 @@ func flinch(p: float) -> void:
 # casting a skill: both hands pushed out, a little pulse (skills set the player's cast_t)
 func cast(t: float, k := 1.0) -> void:
 	w = k
+	if _rig != "":
+		clip("cast", .07 + fmod(t, .2), true); arm(-1, -1.55, 0, -.2); elbow(-1, -.2); w = 1.0; return
 	arm(-1, -1.75, 0, -.25); arm(1, -1.75, 0, .25); elbow(-1, -.15); elbow(1, -.15)
 	body(-.08, 0, 0, .04 + sin(t * 14.0) * .02); head(-.15)
 	w = 1.0
@@ -367,6 +581,7 @@ func wobble(t: float, k: float) -> void:
 # 7.2: her upper body leans with the mouse pitch so aiming reads on screen (added on top of the body bone)
 func aim(pitch: float) -> void:
 	var i: int = b["body"]
+	if _rig != "": w = 1.0; _chest(eul(clampf(pitch * .3, -.18, .3)) * sk.get_bone_pose_rotation(i)); return
 	sk.set_bone_pose_rotation(i, eul(clampf(pitch * .3, -.18, .3)) * sk.get_bone_pose_rotation(i))
 
 # ======== braid swing (7.2's tor.braids) ========

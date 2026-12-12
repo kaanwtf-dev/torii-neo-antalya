@@ -149,7 +149,7 @@ static func _kind(kind: String, model: Node3D, sk: Skeleton3D) -> Dictionary:
 			if W[v * per + k] > bw: bw = W[v * per + k]; best = B[v * per + k]
 		var nm: String = names[best] if best < names.size() else ""
 		var p: Vector3 = xf * V[v]
-		if nm.begins_with("leg") or nm.begins_with("kn"): C[v] = Color(1, 0, 0, 0)
+		if nm.begins_with("leg") or nm.begins_with("kn") or nm.begins_with("ft"): C[v] = Color(1, 0, 0, 0)
 		elif nm.begins_with("arm") or nm.begins_with("elb"): C[v] = Color(0, 0, 1, 0)
 		elif nm == "head":
 			C[v] = Color(0, 0, 0, 1)

@@ -85,12 +85,14 @@ func _process(dt: float) -> void:
 		if bonk_t <= 0: _model.rotation.x = _model_rx
 	# people far from her don't need animating
 	if torii and global_position.distance_squared_to(torii.global_position) > 90.0 * 90.0: return
+	wave_t -= dt
 	match mode:
 		"walk": _walk(dt)
 		"sit": _sit()
 		"kaan": _kaan()
 		"puppet":
-			if puppet_speed > .3: _gait(t * (6.4 + puppet_speed * .5) + ph, minf(.85, .4 + puppet_speed * .05))
+			if puppet_speed > .3 and pose.has_clips(): _steps(puppet_speed, dt)
+			elif puppet_speed > .3: _gait(t * (6.4 + puppet_speed * .5) + ph, minf(.85, .4 + puppet_speed * .05))
 			else: _idle()
 		"still": pass
 		_: _idle()
@@ -108,21 +110,62 @@ func _walk(dt: float) -> void:
 		2: x -= u * h; z += h; ry = -PI / 2
 		_: x -= h; z -= u * h; ry = PI
 	var phase := t * 6.4 * slow * (1.5 if hurry_t > 0 else 1.0) + ph
-	_gait(phase, .5)
+	if pose.has_clips(): _steps(walk.sp * slow * hurry * h * 2.0, dt)
+	else: _gait(phase, .5)
 	_ground_cd -= dt
 	if _ground_cd <= 0:
 		_ground_cd = .25; base_y = _ground(x, z)
-	position = Vector3(x, base_y + absf(sin(phase)) * .05, z); rotation.y = ry
+	position = Vector3(x, base_y + (0.0 if pose.has_clips() else absf(sin(phase)) * .05), z); rotation.y = ry
 	# walkers greet her as they pass (updatePeds) — and that's how she learns "merhaba"
 	greet_cd -= dt
 	if torii and greet_cd <= 0 and Lessons.me and position.distance_squared_to(torii.global_position) < 20.0:
-		greet_cd = 16.0
+		greet_cd = 16.0; wave_t = 1.6
 		# a speech bubble over the walker, like 7.2 (it used to be a toast at the bottom)
 		if Fx.me: Fx.me.label(global_position + Vector3(0, 2.3, 0), _greet(), Color("ffe9fb"), 2.6, true)
 		Lessons.me.teach("merhaba")
 
+# 9.0: the same people on motion clips (AnimLib): steps that match the ground speed, each with their own walk,
+# own rhythm (ph) and own habits while standing
+var wave_t := 0.0               # > 0: a hello wave
+var _cyc := -1.0
+func _steps(v: float, dt: float) -> void:
+	if _cyc < 0.0: _cyc = ph
+	var nm := "jog" if v > 3.4 else _walk_clip()
+	_cyc += clampf(v / maxf(.2, pose.clip_speed(nm) * scale.y), .5, 1.9) / pose.clip_len(nm) * dt
+	_clip_gait(nm, _cyc)
+func _walk_clip() -> String: return "walkf" if scene_kind == "female" or fmod(ph * 7.0, 1.0) < .35 else "walk"
+func _clip_gait(nm: String, cyc: float) -> void:
+	pose.lazy = true
+	if pose.base(nm, cyc * pose.clip_len(nm), get_process_delta_time()): _bent()
+	_wave()
+func _bent() -> void:           # old people: the back and head forward
+	if stoop <= 0.0: return
+	var q := pose.sk.get_bone_pose_rotation(pose.b["body"])
+	pose._chest(ToriiPose.eul(stoop * .7) * q)
+	pose.head(stoop * .25)
+func _wave() -> void:
+	if wave_t <= 0.0: return
+	pose.arm(-1, -.2, 0, -2.45 + sin(floorf(t * 15.0) / 15.0 * 12.0) * .22); pose.elbow(-1, -.35); pose.head(0, -.15)
+func _clip_idle() -> void:
+	pose.lazy = true
+	# a new habit every few seconds, different for everyone; when she stands close they talk with their hands
+	var tt := t + ph * 9.0
+	var slot := int(tt / 6.5)
+	var r := fmod(absf(sin(float(slot) * 12.9898 + ph * 78.233)) * 437.585, 1.0)
+	var near := torii != null and global_position.distance_squared_to(torii.global_position) < 16.0
+	var nm := "idle"
+	if near: nm = "talk" if r < .6 else ("yes" if r < .7 else "idle")
+	elif r < .3: nm = "fold"
+	elif r < .38: nm = "no"
+	if pose.base(nm, tt * (.85 + fmod(ph, .3)), get_process_delta_time(), .25): _bent()
+	if nm == "idle" and not near:
+		var glance := sin(t * .33 + ph * 2.3)
+		if absf(glance) > .7: pose.head(stoop * .25, signf(glance) * minf(1.0, (absf(glance) - .7) * 8.0) * .7)
+	_wave()
+
 # walkPerson(): opposed legs, counter-swinging arms, knees fold on the back-swing, elbows carried bent
 func _gait(phase: float, amp: float) -> void:
+	if pose.has_clips(): _clip_gait("jog" if amp >= .7 else _walk_clip(), phase / TAU * (.8 if amp < .7 else 1.0)); return
 	var sw := sin(phase)
 	pose.leg(-1, sw * amp); pose.leg(1, -sw * amp)
 	pose.arm(-1, -sw * amp * .72, 0, .08); pose.arm(1, sw * amp * .72, 0, -.08)
@@ -134,6 +177,7 @@ func _gait(phase: float, amp: float) -> void:
 
 # idlePerson(): breathing, a slow weight shift, now and then a look around
 func _idle() -> void:
+	if pose.has_clips(): _clip_idle(); return
 	var br := sin(t * 1.4 + ph); var sh := sin(t * .37 + ph)
 	pose.leg(-1, .02 + sh * .02, .03); pose.leg(1, -.02 - sh * .02, -.03)
 	pose.knee(-1, .05 + max(0.0, sh) * .1); pose.knee(1, .05 + max(0.0, -sh) * .1)
@@ -145,6 +189,12 @@ func _idle() -> void:
 
 # sitPerson(): thighs forward, shins down, hands in the lap
 func _sit() -> void:
+	if pose.has_clips():
+		pose.lazy = true
+		var tt := t + ph * 9.0
+		var chat := fmod(absf(sin(float(int(tt / 7.0)) * 12.9898 + ph * 78.233)) * 437.585, 1.0) < .45
+		pose.base("sittalk" if chat else "sit", tt, get_process_delta_time(), .25)
+		return
 	pose.leg(-1, -1.5, .06); pose.leg(1, -1.5, -.06)
 	pose.knee(-1, 1.4); pose.knee(1, 1.4)
 	pose.arm(-1, -.45, 0, -.1); pose.arm(1, -.45, 0, .1)
