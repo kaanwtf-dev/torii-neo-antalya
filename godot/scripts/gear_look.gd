@@ -1,8 +1,8 @@
 # Gear you can see (7.2 applyGearLook / buildShadesInto): what she wears in the eye, jewellery, bag and shoe
 # slots shows on Torii.
 #  - eye: the G sunglasses (Menus owns the toggle and the save field `shades`) take the style and the
-#    frame / lens colours of the eye item she wears (aviator, cat-eye, visor, round); nothing worn = 7.2's
-#    gold aviators
+#    frame / lens colours of the eye item she wears (aviator, cat-eye, visor, round); nothing worn (or the aviator
+#    item) = black Wayfarers (8.6)
 #  - jewellery: hoop earrings, the evil-eye necklace, the gold chain, the beaded bracelet
 #  - bags in the item's colour: tote, crossbody, bum bag, backpack
 #  - shoes: only add-ons over her own sneakers (platform = a thick sole, roller skates = plate, wheels and
@@ -147,14 +147,18 @@ func _fill_shades() -> void:
 	if _shades == null: return
 	var eb := _base("eye")
 	var id := str(eb.get("id", "aviator"))
-	var style := id if id in ["cateye", "visor", "round"] else "aviator"
+	var style := id if id in ["cateye", "visor", "round"] else "wayfarer"
 	var fc := _col(eb, "col", "#d8b04a"); var lc := _col(eb, "lens", "#1a2a44")
+	if style == "wayfarer": fc = Color("141416"); lc = Color("2f3d36")       # 8.6: black acetate, green-grey lenses
 	var key := "%s|%s|%s" % [style, fc.to_html(), lc.to_html()]
 	if key == _shades_key: return
 	_shades_key = key
 	for c in _shades.get_children(): c.queue_free()
 	var fm := _mat(fc, true); var lm := _mat(lc, true)
 	const EY := 1.995; const EZ := .127; const EX := .047; const R := .034
+	if style == "wayfarer":
+		_wayfarer(fm, lm, EX, EY, EZ)
+		return
 	if style == "visor":
 		# one wrap-around lens in panels round the front of her head, a frame line along the top
 		var c := Vector3(0, EY, -.031)
@@ -180,6 +184,48 @@ func _fill_shades() -> void:
 		var o := Vector3(s * (EX + r * sx), EY + .006, EZ - .006)
 		_strap(_shades, [o, Vector3(s * .118, EY + .009, .07), Vector3(s * .148, EY + .01, .0)], .007, fm)
 	_strap(_shades, [Vector3(-(EX - r * sx) - .002, EY + .012, EZ + .004), Vector3(EX - r * sx + .002, EY + .012, EZ + .004)], .006, fm)
+
+# 8.6 Ray-Ban Wayfarer look (the default when no eye item is worn, and the aviator item): thick black trapezoid
+# frames, wider along the brow with the outer top corners flared up, a keyhole bridge on her nose, dark
+# green-grey lenses, two silver rivets per hinge, thick temples round her head to her ears
+func _wayfarer(fm: Material, lm: Material, EX: float, EY: float, EZ: float) -> void:
+	var rim := _mat(Color("c8ccd4"), true)
+	# lens-local outlines, x = outward from her nose; convex, clockwise from the inner top corner
+	var outer := [Vector2(-.041, .024), Vector2(.044, .031), Vector2(.043, -.004), Vector2(.026, -.023), Vector2(-.028, -.022), Vector2(-.041, -.006)]
+	var inner := [Vector2(-.032, .011), Vector2(.034, .016), Vector2(.033, -.004), Vector2(.02, -.015), Vector2(-.022, -.014), Vector2(-.032, -.004)]
+	for s in [-1.0, 1.0]:
+		var h := Node3D.new(); _shades.add_child(h)
+		h.position = Vector3(s * (EX + .002), EY, EZ + .004)
+		h.rotation = Vector3(-.06, s * .14, 0)                          # wraps a little round her face, tilts with it
+		_put(h, _prism(outer, .011, s), fm, Vector3.ZERO)
+		_put(h, _prism(inner, .003, s), lm, Vector3(0, 0, .0062))       # the lens, just proud of the frame face
+		for y in [.021, .006]:                                          # hinge rivets
+			_put(h, _box(.0055, .0055, .003), rim, Vector3(s * .036, y, .0065))
+	# keyhole bridge over her nose, a bit lower than the brow line
+	_put(_shades, _box(.022, .011, .011), fm, Vector3(0, EY + .012, EZ + .009))
+	# thick temples from the outer top corners round to her ears
+	for s in [-1.0, 1.0]:
+		_strap(_shades, [Vector3(s * .09, EY + .021, EZ - .006), Vector3(s * .102, EY + .02, .075), Vector3(s * .11, EY + .016, .01),
+			Vector3(s * .112, EY + .004, -.045)], .009, fm, .013)
+
+# a flat convex outline pushed `d` deep along z (front face at +d/2); s = -1 mirrors it to her right side
+func _prism(pts: Array, d: float, s: float) -> ArrayMesh:
+	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n := pts.size()
+	var f := []; var b := []
+	for p in pts:
+		f.append(Vector3(p.x * s, p.y, d * .5)); b.append(Vector3(p.x * s, p.y, -d * .5))
+	var flip := s < 0                                                   # mirroring turns the winding round
+	var tri := func(a: Vector3, c: Vector3, e: Vector3):
+		if flip: st.add_vertex(a); st.add_vertex(e); st.add_vertex(c)
+		else: st.add_vertex(a); st.add_vertex(c); st.add_vertex(e)
+	for i in range(1, n - 1):
+		tri.call(f[0], f[i], f[i + 1]); tri.call(b[0], b[i + 1], b[i])
+	for i in n:
+		var j := (i + 1) % n
+		tri.call(f[i], b[i], b[j]); tri.call(f[i], b[j], f[j])
+	st.generate_normals()
+	return st.commit()
 
 # ---------------------------------------------------------------- 💍 jewellery
 func _hoops(c: Color) -> void:
@@ -281,11 +327,15 @@ func _dev_shots(dir: String) -> void:
 	var vp: SubViewport = box.get_child(0)
 	var cam := Camera3D.new(); cam.fov = 38; cam.near = .05; torii.get_parent().add_child(cam); cam.current = true
 	if Menus.me: Menus.me.set_shades(true, true)
+	var views := [[0.0, 3.4, 1.1], [PI / 2, 3.4, 1.1], [PI, 3.4, 1.1], [.6, 1.25, 1.78]]
+	var shades_only := "--gearshades" in OS.get_cmdline_user_args()     # 8.6: four close views of the default shades
+	if shades_only:
+		views = [[0.0, .62, 1.96], [.4, .62, 1.96], [.8, .62, 1.96], [-.35, 1.1, 1.85]]
 	var sets := [{"eye": "aviator", "jew": "hoops", "shoe": "platform", "bag": "bez"},
 		{"eye": "cateye", "jew": "nazark", "shoe": "paten", "bag": "capraz"},
 		{"eye": "visor", "jew": "zincir", "shoe": "paten", "bag": "bel"},
 		{"eye": "round", "jew": "bileklik", "shoe": "spor", "bag": "sirt"}]
-	var views := [[0.0, 3.4, 1.1], [PI / 2, 3.4, 1.1], [PI, 3.4, 1.1], [.6, 1.25, 1.78]]
+	if shades_only: sets = [{"eye": "none"}]
 	for i in sets.size():
 		dev_look = sets[i]; refresh()
 		var sheet := Image.create(960, 720, false, Image.FORMAT_RGBA8)
