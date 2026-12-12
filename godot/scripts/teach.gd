@@ -109,7 +109,13 @@ static func drill(u: int, k := -1) -> Dictionary:
 	while uu > 1 and not DRILLS.has(uu): uu -= 1
 	var ds: Array = DRILLS[uu]
 	var d: Array = ds[k % ds.size()] if k >= 0 else ds.pick_random()
+	return drill_of(u, d)
+
+# 8.11: one drill item for a given DRILLS entry d = [meaning, pattern, stems]; skip = a stem not to use (the goblin's
+# mini quiz asks other words with the same suffix)
+static func drill_of(u: int, d: Array, skip := "") -> Dictionary:
 	var stems: Array = (d[2] as Array).duplicate(); stems.shuffle()
+	if skip != "" and stems.size() > 1 and str(stems[0]).split(":")[0] == skip: stems.push_back(stems.pop_front())
 	var se: PackedStringArray = str(stems[0]).split(":")
 	var stem := se[0]; var en := se[1]; var pat: String = d[1]
 	var sfx := suffix(stem, pat)
@@ -122,10 +128,20 @@ static func drill(u: int, k := -1) -> Dictionary:
 	var word := _join(stem, sfx)
 	var expl := why(stem, pat, sfx, stems.slice(1)) + "  ✔ [b]%s[/b]" % word
 	var q := {"kind": "mc", "vis": "🧩", "a": 0, "opts": opts, "expl": expl, "drill": true, "u": u, "say_after": word,
+		"pat": pat, "stem": stem,
 		"text": "[b]%s[/b] (%s) + [i]%s[/i]\n%s%s[color=#7bf7ff]___[/color] ?" % [stem, en, d[0], stem, " " if pat.begins_with(" ") else ""]}
 	q["hard"] = {"kind": "fill", "vis": "🧩", "answer": [word], "expl": expl, "drill": true, "u": u, "say_after": word,
 		"text": "Type the whole word: [b]%s[/b] (%s) + [i]%s[/i]" % [stem, en, d[0]]}
 	return q
+
+# 8.11: the DRILLS entry behind a drill item (by its pattern), [] if none
+static func drill_entry(u: int, pat: String) -> Array:
+	var uu := clampi(u, 1, 16)
+	while uu > 1 and not DRILLS.has(uu): uu -= 1
+	for d in (DRILLS.get(uu, []) as Array): if d[1] == pat: return d
+	for k in DRILLS:
+		for d in DRILLS[k]: if d[1] == pat: return d
+	return []
 
 # ---------------------------------------------------------------- the unit scenes
 static var _dlg := {}

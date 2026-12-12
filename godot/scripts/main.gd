@@ -127,6 +127,7 @@ func _ready() -> void:
 	# the city's Turkish (8.3): signs / shop / street names, city words at a calm pace, 📖 E · OKU (TURKCE.md); before Props
 	var sehir := Sehir.new(); add_child(sehir); sehir.setup(p, hud)
 	var review := Review.new(); add_child(review); review.setup(p, hud, quiz)     # 8.5: word reviews, small talk (TURKCE.md)
+	var hoca := HocaGoblin.new(); add_child(hoca); hoca.setup(p, hud, quiz)     # 8.11: the goblin teacher after a wrong answer
 	var props := Props.new(); add_child(props); props.setup(world, p)
 	if "--godkey" in OS.get_cmdline_user_args(): _dev_godkey(m, p, hud); return
 	if "--fxtest" in OS.get_cmdline_user_args(): _dev_fxtest(p, hud); return
