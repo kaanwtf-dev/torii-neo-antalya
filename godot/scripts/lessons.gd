@@ -2,7 +2,7 @@
 # Every 5 kills a lesson is ready; it starts as soon as it's safe (no monster close, not racing on the
 # bike). K tests out of it with 3 questions (3/3 = skipped, +20 XP). After a unit's 3 parts, lessons
 # become revision. Words she meets are taught (toast + spoken) and every 4 new words there's a vocab
-# quiz; from level 4 a grammar question can join it. Right answers +15 XP, wrong ones -6 HP and go on
+# quiz; from level 4 a grammar question can join it. Right answers +15 XP, wrong ones (8.7: no HP lost any more) go on
 # the "missed" list (7.2's tavla replays it later). Progress lives in torii_save exactly like 7.2:
 # lesson, lk, unit, ul, words, missed. A level-up saves at once; SKIP THIS LESSON (or K) tests out.
 # Batch side: every quiz of 3+ questions ends with 7.2's score toast (perfect = +40 XP + full mana, nextQ),
@@ -36,6 +36,9 @@ func setup(p: CharacterBody3D, h: Hud, q: QuizUI) -> void:
 			course.append(L)
 	quiz.answered.connect(_on_answer)
 	hud.skip_btn.pressed.connect(_skip_clicked)
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--teachtest="): _teach_test.call_deferred(a.substr(12))
+		if a == "--teachcheck": _teach_check.call_deferred()
 
 func _skip_clicked() -> void:
 	if (active or pend) and not skipping and not _boxed(): try_skip()
@@ -93,10 +96,14 @@ func next_lesson() -> void:
 	if ul >= ls.size():
 		var L2: Dictionary = ls.pick_random()
 		hud.toast("📖 Unit %d pratiği — you've had all three lessons, so this is revision." % unit(), 6.0)
-		quiz.run(Sehir.mix(build_session(L2).slice(0, 5)), func(_s):      # Sehir.mix: a city word she learned leads it
-			xp(20); SaveBridge.write()
-			hud.toast("✍️ Revision done — +20 XP. Finish Kaan's mission to reach Unit %d." % (unit() + 1), 7.0),
-			"✍️ UNIT %d REVISION" % unit(), true)
+		var rev := func():
+			quiz.run(Sehir.mix(build_session(L2).slice(0, 6)), func(_s):      # Sehir.mix: a city word she learned leads it
+				xp(20); SaveBridge.write()
+				hud.toast("✍️ Revision done — +20 XP · Unit %d %s %d%%. Finish Kaan's mission to reach Unit %d." % [unit(), Teach.bar(Teach.mastery(unit())), Teach.mastery(unit()), unit() + 1], 7.0),
+				"✍️ UNIT %d REVISION" % unit(), true)
+		var dl := Teach.dialogue(unit())
+		if dl.is_empty() or randf() < .5: rev.call()          # 8.7: half the revisions replay the unit's scene first
+		else: quiz.show_dialogue(dl, rev)
 		return
 	var L: Dictionary = ls[ul]
 	SaveBridge.data["ul"] = ul + 1
@@ -109,11 +116,15 @@ func next_lesson() -> void:
 func _lesson_body(L: Dictionary) -> void:
 	var lines: Array = ["[b]%s %s[/b]" % [L["v"], L["t"]]]
 	lines.append_array(L["lines"])
-	quiz.show_lesson("📖 UNIT %d (%d/3) — %s" % [L["u"], L["part"], L["ut"]], lines, func():
+	var go := func():
 		quiz.run(build_session(L), func(score):
 			xp(25); var rw := _reward(); _finish_lesson()
-			hud.toast("🎓 Unit %d, part %d complete! +25 XP · %s" % [L["u"], L["part"], rw], 7.5),
-			"📖 UNIT %d · PART %d/3" % [L["u"], L["part"]]))
+			hud.toast("🎓 Unit %d, part %d complete! +25 XP · %s · mastery %s %d%%" % [L["u"], L["part"], rw, Teach.bar(Teach.mastery(L["u"])), Teach.mastery(L["u"])], 7.5),
+			"📖 UNIT %d · PART %d/3" % [L["u"], L["part"]])
+	var dl := Teach.dialogue(L["u"])
+	quiz.show_lesson("📖 UNIT %d (%d/3) — %s" % [L["u"], L["part"], L["ut"]], lines, func():
+		if L["part"] == 1 and not dl.is_empty(): quiz.show_dialogue(dl, go)     # 8.7: the unit's scene, then the quiz
+		else: go.call())
 
 func _finish_lesson() -> void:
 	active = false; cur_lesson = {}; SaveBridge.write()
@@ -179,7 +190,36 @@ func build_session(L: Dictionary) -> Array:
 	var pool: Array = data["POOLS"].get(str(L["u"]), []).duplicate(); pool.shuffle()
 	for q in pool: push.call(q)
 	out.shuffle()
-	return out.slice(0, 10)
+	var u: int = L["u"]
+	for q in out: q["u"] = u
+	# 8.7 (TURKCE.md "Teaching methods (8.7)"): 5 of the lesson's own, 2 suffix drills for this unit's grammar,
+	# the scene's line built from tiles, and 2 interleaved: words due for review (typed recall once they're known
+	# a bit), else a question from an earlier unit. Shuffled together.
+	var own := out.slice(0, 5); var rest := out.slice(5)
+	var mix := []
+	for k in 2: mix.append(Teach.drill(u, k))
+	var bq := Teach.build_q(u)
+	if not bq.is_empty(): mix.append(bq)
+	var now := int(Time.get_unix_time_from_system())
+	var due := Review.met_words().filter(func(w): return Review.due(str(w["tr"])) <= now)
+	due.sort_custom(func(a, b): return Review.box(a["tr"]) < Review.box(b["tr"]))
+	for w in due.slice(0, 2):
+		if Review.box(str(w["tr"])) >= 2: mix.append(Teach.recall_q(w))
+		elif Review.me: mix.append(Review.me.question(w, "say"))
+	var guard := 0
+	while mix.size() < 5 and u > 1 and guard < 6:
+		guard += 1
+		var pu := randi_range(1, u - 1)
+		var pp: Array = data["POOLS"].get(str(pu), [])
+		if pp.is_empty(): continue
+		var before := out.size(); push.call(pp.pick_random())
+		if out.size() == before: continue
+		var q2: Dictionary = out.pop_back()
+		q2["u"] = pu; q2["vis"] = "🔁"; mix.append(q2)
+	own.append_array(mix)
+	if own.size() < 10: own.append_array(rest.slice(0, 10 - own.size()))
+	own.shuffle()
+	return own.slice(0, 10)
 
 # ---- every answer (finishQ) ----
 # The missed list keeps 7.2's own format (rememberMiss): HTML text, key = text + "|" + the words. Keys are
@@ -192,11 +232,11 @@ func _on_answer(ok: bool, q: Dictionary) -> void:
 	var plain := Rich.plain(key)
 	var missed: Array = SaveBridge.data["missed"] if SaveBridge.data.get("missed") is Array else []
 	if q.get("srs") is String: Review.mark(q["srs"], ok)        # 8.5: the word's Leitner box
+	if q.get("u") is int: Teach.mark(q["u"], ok)               # 8.7: the unit's mastery %
 	if ok:
 		xp(15)
 		missed = missed.filter(func(m): return not (m is Dictionary and Rich.plain(str(m.get("k", ""))) == plain))
-	elif not q.get("review", false):                           # a review never hurts
-		torii.hp = max(5, torii.hp - 6); torii.hp_changed.emit(torii.hp, torii.max_hp)
+	elif not q.get("review", false) and not q.get("drill", false):   # 8.7: no HP lost, ever; drills are endless, not "missed"
 		if not missed.any(func(m): return m is Dictionary and Rich.plain(str(m.get("k", ""))) == plain):
 			missed.append({"k": key, "q": entry})
 			if missed.size() > 30: missed.pop_front()
@@ -233,6 +273,7 @@ func _vocab_q(pool: Array) -> Dictionary:
 		"text": ("How do you say \"[b]%s[/b]\" in Turkish?" % target["en"]) if en else ("What does \"[b]%s[/b]\" mean?" % target["tr"]),
 		"opts": o.map(func(x): return x["tr"] if en else x["en"])}
 	if not en: q["say"] = target["tr"]          # 8.5: "how do you say X?" no longer reads the answer out
+	else: q["hard"] = Teach.recall_q(target)    # 8.7: on a streak she types it instead
 	return q
 
 func _vocab_quiz() -> void:
@@ -303,3 +344,74 @@ func _zone_teach() -> void:
 	if x > 84 and x < 100 and z > -26 and z < 22: teach("gece kulübü")
 	var mx := x - 20; var mz := z - 62
 	if mx * mx + mz * mz < 180: teach("müzik")
+
+# ---------------------------------------------------------------- dev (8.7)
+# --teachcheck: every unit's drills worked out, the known answers checked, every scene loads. Prints TEACHCHECK, quits.
+func _teach_check() -> void:
+	var bad := 0
+	for c in [["ev", "lAr", "ler"], ["kız", "lAr", "lar"], ["park", "DAn", "tan"], ["ev", "DAn", "den"], ["hasta", "(y)Im", "yım"],
+			["Türk", "(y)Im", "üm"], ["oku", "Iyor", "yor"], ["gör", "Iyor", "üyor"], ["yap", "DI", "tı"], ["gel", "DI", "di"],
+			["oku", "(y)AcAk", "yacak"], ["simit", "CI", "çi"], ["yol", "CI", "cu"], ["göz", "lIk", "lük"], ["yap", "DIr", "tır"],
+			["gül", "DIr", "dür"], ["oku", "sAydIm", "saydım"], ["gel", "sAydIm", "seydim"], ["süt", " mI", " mü"], ["oku", "Iyordu", "yordu"]]:
+		var got := Teach.suffix(c[0], c[1])
+		if got != c[2]: bad += 1; print("TEACHCHECK BAD ", c, " got ", got)
+	for u in range(1, 17):
+		for k in (Teach.DRILLS.get(u, [[]]) as Array).size():
+			var q := Teach.drill(u, k)
+			if (q["opts"] as Array).size() < 2 or (q["opts"] as Array).count(q["opts"][0]) != 1: bad += 1; print("TEACHCHECK BAD opts ", u, q["opts"])
+		var d := Teach.dialogue(u); var b := Teach.build_q(u)
+		if d.is_empty() or b.is_empty() or (d["l"] as Array).size() < 4: bad += 1; print("TEACHCHECK BAD dialogue ", u)
+		print("TEACHCHECK u%d %s | %s | build %s" % [u, Rich.plain(str(Teach.drill(u, 0)["hard"]["answer"][0])), " / ".join(Teach.drill(u, 0)["opts"]), " ".join(b.get("words", []))])
+	var s0 := build_session(course[3])
+	print("TEACHCHECK session kinds ", s0.map(func(q): return str(q.get("kind")) + ("*" if q.get("drill", false) else "")), " u ", s0.map(func(q): return q.get("u", "-")))
+	print("TEACHCHECK bad=", bad)
+	get_tree().quit()
+
+# --teachtest=DIR: windowed shots of the new screens (scene, drill + feedback, tile build, harder item, word book), then quits
+func _teach_test(dir: String) -> void:
+	var tree := get_tree()
+	DirAccess.make_dir_recursive_absolute(dir)
+	var shot := func(n: String):
+		await tree.create_timer(.6).timeout
+		await RenderingServer.frame_post_draw
+		tree.root.get_viewport().get_texture().get_image().save_png(dir + "/" + n + ".png")
+		print("TEACHTEST shot ", n)
+	await tree.create_timer(2.0).timeout
+	if Menus.me and Menus.me.title_up: Menus.me._continue()
+	SaveBridge.data["gPatch"] = Menus.me.GAME_VER
+	for i in 120:
+		if Cutscene.busy(): Cutscene.me.end(true)
+		if Menus.me: Menus.me.close_patch()
+		hud.skip_say()
+		if LevelUp.me: LevelUp.me.close_tip()
+		await tree.process_frame
+	new_words = -999; quiz_pend = false; pend = false
+	var hp0: int = int(torii.hp)
+	quiz.show_dialogue(Teach.dialogue(unit()), func(): pass)
+	for i in 3: quiz._next_page(); await tree.process_frame
+	quiz._dlg_click(1)
+	await shot.call("t_scene")
+	while QuizUI.open: quiz._next_page(); await tree.process_frame
+	var dq := Teach.drill(unit(), 0)
+	quiz.run([dq, Teach.drill(4, 0), Teach.build_q(unit()), Teach.drill(1, 0), Teach.drill(1, 1), Teach.drill(5, 0), Teach.drill(15, 0)], func(_s): pass, "📖 UNIT TEST")
+	await shot.call("t_drill")
+	quiz._pick((int(quiz.cur["a"]) + 1) % (quiz.cur["opts"] as Array).size())       # wrong on purpose: the why
+	await shot.call("t_drill_wrong")
+	while quiz.cur.get("kind") != "mc" or quiz.lock: await tree.process_frame
+	quiz._pick((int(quiz.cur["a"]) + 1) % (quiz.cur["opts"] as Array).size())       # 2nd miss → free hint next
+	while quiz.lock: await tree.process_frame
+	await shot.call("t_build_freehint")
+	quiz.picked = (quiz.cur["words"] as Array).duplicate(); quiz.pool = []; quiz._submit_order()
+	while quiz.lock: await tree.process_frame
+	for n in 2:
+		quiz._pick(int(quiz.cur["a"]))
+		while quiz.lock: await tree.process_frame
+	await shot.call("t_harder")
+	print("TEACHTEST streak item kind=", quiz.cur.get("kind"), " hp ", hp0, " -> ", torii.hp, " um=", SaveBridge.data.get("um"))
+	quiz.queue = []; quiz._next()
+	await tree.create_timer(.3).timeout
+	if InventoryUI.me:
+		InventoryUI.me.open("words")
+		await shot.call("t_book")
+		InventoryUI.me.close()
+	tree.quit()

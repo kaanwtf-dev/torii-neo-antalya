@@ -341,6 +341,13 @@ func _words_tab() -> void:
 		rows.size(), m, (m / 10 + 1) * 10], 14, 840)
 	var tip := _card(body, GOLD, 840)
 	_rich(tip, Review.unit_tip(), 14, 810)
+	# 8.7: how well each unit she has reached is going (Teach.mastery: right answers push it up, misses nudge it down)
+	var cu := Lessons.me.unit() if Lessons.me else maxi(1, SaveBridge.get_i("unit", 1))
+	var mt := "[b]🎯 USTALIK · mastery per unit[/b]   "
+	for u in range(1, cu + 1):
+		var p := Teach.mastery(u)
+		mt += "[color=#%s]U%d %s %d%%[/color]   " % ["ffd66b" if p >= 80 else ("7bf7ff" if p >= 40 else "ff8fbf"), u, Teach.bar(p), p]
+	_rich(body, mt, 13, 840)
 	if rows.is_empty():
 		_rich(body, "[color=#9a94a8]No words yet — read signs (📖 E · OKU), do lessons and talk to people.[/color]", 14, 840); return
 	var g := _grid(3)

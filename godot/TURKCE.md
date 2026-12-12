@@ -185,6 +185,43 @@ in the street never **talked back**.
 No new key. Old saves: `srs` / `rvset` / `srsi` / `wotd` have defaults; nothing else changed.
 Dev: `--reviewtest=DIR` (shots of each thing, then quits).
 
+## Teaching methods (8.7 · ÖĞRETMEN)
+
+Audit (8.6): a unit lesson = 3 explanation pages, then 10 questions from the lesson + the unit pool (about half
+multiple choice, the rest typed fill-ins and 3 word-order items), no retries inside a quiz (a miss goes on the missed
+list and comes back in tavla / revision), every wrong answer cost **6 HP** and flashed the screen red, nothing
+adapted to how she was doing, no connected Turkish to read, and nothing showed how well a unit was going.
+*The book itself isn't in the repo* (no PDF / photos in `assets/`): everything below works from `turkish.json` and
+the unit topics; with the book, the scenes and drills could follow its own dialogues and exercises.
+
+What changed (`scripts/teach.gd`, class `Teach`, static; `lessons.gd`, `quiz_ui.gd`, `inventory_ui.gd`):
+
+1. **Kind, elaborative feedback, no punishment.** No HP lost and no red flash on any quiz answer (lessons, vocab quiz,
+   tavla, tutors). A miss says "Not quite — it's X (no harm done)" plus *why*; drills explain the rule with her stem
+   and a contrasting one: "yorgun: its last vowel is u → -um. 4-way rule … Compare: Türk → Türküm. ✔ yorgunum".
+   Right drill answers show the rule too, and the finished word is spoken. XP rewards unchanged.
+2. **Grammar in book order: suffix drills** (`Teach.DRILLS`, one or two per unit: plural -lAr and mI (1), -(y)Im and
+   -DAn (2), polite -(y)In (3), -Iyor (4), -DI (5), -(y)AcAk / -(y)AlIm (6), -mAk (7), -(y)Abilir (8), -mAlI (9),
+   -sA (10), -mIş (11, 13), -(y)An (12), -Iyordu (13), causative -DIr (14), -CI / -lIk (15), -sAydIm (16)). Vowel
+   harmony, d → t / c → ç after p ç t k f h s ş and the y buffer are worked out in code (`Teach.suffix`); stems are
+   chosen so no other rule (k → ğ, vowel drop) applies. Wrong options are the suffix's other real shapes.
+3. **Retrieval over recognition.** New: build the unit scene's line from word tiles with 1-2 decoys (`build_q`),
+   type the Turkish for a word she has met (`recall_q`), type the whole suffixed word (a drill's `hard` twin).
+4. **Comprehensible input.** Every unit has a 5-7 line scene (`assets/lessons/dialogues.json`: shop, café, doctor,
+   police, old town …) mostly in words she knows + 1-2 new ones (listed). Shown after part 1's explanation and
+   before half the revisions: one line at a time (E), each read aloud (`Tts.say`), click a line = its English.
+5. **Interleaving + spacing.** A lesson quiz (10) = 5 of the lesson's own + 2 drills + the tile build + 2 interleaved:
+   words due in the 8.5 Leitner queue (typed recall from box 2, else 3-choice) or a question from an earlier unit
+   (🔁). Revisions are 6 questions now.
+6. **Desirable difficulty.** In any quiz: 3 right in a row → the next item with a `hard` twin is swapped for it
+   (typed recall, "🔥 3 in a row — a harder one!"); 2 misses in a row → the next question comes with a free hint.
+7. **Visible progress.** Save `um` = {"unit": 0-100} (default {}): right +20 % of the gap, wrong -15 %; the word book
+   shows "🎯 USTALIK" per unit reached, lesson / revision toasts show the unit's bar.
+
+No new key, no changed control. Old saves: `um` defaults to {}. Dev: `--teachcheck` (headless: suffix table, every
+unit's drills and scene, a session's mix; prints `TEACHCHECK bad=0`), `--totitle --teachtest=DIR` (shots: t_scene,
+t_drill, t_drill_wrong, t_build_freehint, t_harder, t_book).
+
 ## In CITY_KIT.md
 
 `godot/CITY_KIT.md` carries this paragraph (keep the two in step):

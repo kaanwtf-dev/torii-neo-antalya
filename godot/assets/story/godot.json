@@ -1,6 +1,23 @@
 {
-	"ver": "ALPHA 8.6 · GÖZLÜK",
+	"ver": "ALPHA 8.7 · ÖĞRETMEN",
 	"patches": [
+		{
+			"v": "ALPHA 8.7",
+			"t": "ÖĞRETMEN · THE TEACHER",
+			"groups": [
+				[
+					"📖 Lessons that teach better",
+					[
+						"Wrong answers never hurt you any more: no lost HP, no red flash. Instead it tells you WHY, like \"yorgun ends in u, so it's yorgunum, but Türk → Türküm\".",
+						"Every unit has a little scene now (at the corner shop, the café, the doctor's...). Lines appear one by one and are read out loud; click a line to see it in English.",
+						"New question types: build a sentence from word tiles (watch out, one or two tiles don't belong), and suffix puzzles for the unit's grammar (ev → evler, kız → kızlar, gel → geldi, yap → yaptı).",
+						"Quizzes mix in words that are due for review and questions from earlier units, so old stuff doesn't fade.",
+						"Get 3 right in a row and you get a harder one (type the word yourself). Miss two and the next one comes with a free hint.",
+						"The word book (I → 📚 SÖZLÜK) shows how well you know each unit, in %."
+					]
+				]
+			]
+		},
 		{
 			"v": "ALPHA 8.6",
 			"t": "GÖZLÜK · THE SHADES",

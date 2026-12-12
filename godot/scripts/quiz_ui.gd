@@ -42,6 +42,13 @@ var again: Button              # 8.5: 🔊 AGAIN on a listening question (Review
 var _hinted := false
 const HINT_COST := 15         # lira per hint (food is 25-80₺, the coin toss stakes 40₺)
 var _run := 0                 # bumps every quiz, so a stale feedback timer can't touch the next one
+# 8.7: adapts inside a quiz — 3 right in a row and an item with a "hard" twin (typed recall) swaps in;
+# 2 misses in a row = the next question comes with a free hint. A scene (show_dialogue) reads line by line.
+var _streak := 0
+var _misses := 0
+var _dlg: Array = []
+var _dn := 0
+var _den := {}
 
 func _ready() -> void:
 	layer = 5
@@ -59,6 +66,7 @@ func _ready() -> void:
 	text.add_theme_font_size_override("normal_font_size", 20); text.add_theme_font_size_override("bold_font_size", 20)
 	text.add_theme_font_size_override("italics_font_size", 20); text.add_theme_color_override("default_color", Color.WHITE)
 	v.add_child(text)
+	text.meta_clicked.connect(_dlg_click)
 	hint = _lab(v, 12, Color("8a7aae")); hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	opts = GridContainer.new(); opts.columns = 2; opts.add_theme_constant_override("h_separation", 10)
 	opts.add_theme_constant_override("v_separation", 10); v.add_child(opts)
@@ -113,7 +121,7 @@ func _process(_dt: float) -> void:
 
 # the lesson's explanation first, one line per page like 7.2's say() box, then whatever comes next
 func show_lesson(title: String, lines: Array, then: Callable) -> void:
-	_reset(); _show(true); lesson_cb = then; pages = lines.duplicate()
+	_reset(); _show(true); lesson_cb = then; pages = lines.duplicate(); _dlg = []
 	tag.text = title; vis.text = "📖"
 	if pages.size() > 1:                    # the lesson's own title goes on top of its first line, not on a page alone
 		pages[1] = "%s\n\n%s" % [pages[0], pages[1]]; pages.pop_front()
@@ -121,6 +129,7 @@ func show_lesson(title: String, lines: Array, then: Callable) -> void:
 
 func _page() -> void:
 	text.text = str(pages[0]) if pages.size() else ""
+	cont.text = "[E] continue"
 	cont.visible = true
 	_place_lesson()
 
@@ -136,13 +145,47 @@ func _place_quiz() -> void:
 	panel.position = Vector2((Screen.w() - _w()) / 2, 120 + Screen.dy()); panel.size = Vector2(_w(), 480)
 
 func _next_page() -> void:
+	if _dlg.size():
+		if _dn < _dlg.size():
+			_dn += 1; _dpage(); Tts.say(str(_dlg[_dn - 1][2])); return
+		_dlg = []
 	pages.pop_front()
 	if pages.size(): _page(); return
 	var cb := lesson_cb; lesson_cb = Callable(); _show(false); cb.call()
 
+# 8.7: the unit's little scene. Lines appear one at a time (E / Enter / Space), each one read out; click a line =
+# its English + hear it again. Then whatever comes next (the quiz).
+func show_dialogue(d: Dictionary, then: Callable) -> void:
+	_reset(); _show(true); lesson_cb = then; pages = ["-"]
+	_dlg = d.get("l", []); _dn = 1; _den = {}
+	tag.text = "💬 SAHNE · A LITTLE SCENE — %s" % d.get("t", ""); vis.text = str(d.get("s", "💬"))
+	var nw: Array = d.get("new", [])
+	hint.text = "🔊 listen · CLICK A LINE for its English" + ("   ✨ new: %s" % ", ".join(nw) if nw.size() else "")
+	_dpage()
+	if _dlg.size(): Tts.say(str(_dlg[0][2]))
+
+func _dpage() -> void:
+	var t := ""
+	for i in _dn:
+		var ln: Array = _dlg[i]
+		t += "%s[url=%d]%s [color=#ffd66b]%s:[/color] %s[/url]" % ["\n" if i else "", i, ln[0], ln[1], ln[2]]
+		if _den.has(i): t += "\n      [color=#9a94a8][i]%s[/i][/color]" % ln[3]
+	text.text = t
+	cont.text = "[E] next line ▼" if _dn < _dlg.size() else "[E] to the quiz ▶"
+	cont.visible = true
+	_place_lesson()
+
+func _dlg_click(m) -> void:
+	if _dlg.is_empty(): return
+	var i := int(str(m))
+	if i < 0 or i >= _dn: return
+	if _den.has(i): _den.erase(i)
+	else: _den[i] = true
+	Tts.say(str(_dlg[i][2])); _dpage()
+
 # skippable = 7.2's runQuiz(..., skippable): revision and practice quizzes show QUİZİ GEÇ
 func run(qs: Array, on_done: Callable, tag_text := "TURKISH QUIZ 🇹🇷", skippable := false) -> void:
-	_run += 1
+	_run += 1; _dlg = []; _streak = 0; _misses = 0
 	queue = qs.duplicate(); done_cb = on_done; score = []; total = qs.size(); lesson_cb = Callable(); pages = []
 	tag.text = tag_text; _place_quiz(); _show(true); qskip.visible = skippable; _next()
 
@@ -156,7 +199,7 @@ func skip_all() -> void:
 	if cb.is_valid(): cb.call(score)
 
 func _reset() -> void:
-	for c in opts.get_children(): c.queue_free()
+	for c in opts.get_children(): opts.remove_child(c); c.queue_free()      # gone at once: a free hint counts the new ones
 	for c in prog.get_children(): c.queue_free()
 	opts.visible = false; fill.visible = false; order_box.visible = false; cont.visible = false
 	feed.text = ""; hint.text = ""; hbtn.visible = false
@@ -178,7 +221,13 @@ func _next() -> void:
 		if cb.is_valid(): cb.call(score)
 		return
 	cur = queue.pop_front(); lock = false
+	var harder := false
+	if _streak >= 3 and cur.get("hard") is Dictionary:           # desirable difficulty: recall instead of recognition
+		var h: Dictionary = (cur["hard"] as Dictionary).duplicate()
+		for k in ["u", "srs"]: if cur.has(k) and not h.has(k): h[k] = cur[k]
+		cur = h; harder = true
 	vis.text = cur.get("vis", "✍️"); text.text = cur.get("text", "")
+	if harder: text.text = "[color=#ff9e3d]🔥 %d in a row — a harder one![/color]\n" % _streak + text.text
 	_dots()
 	match cur.get("kind", "mc"):
 		"fill":
@@ -186,7 +235,8 @@ func _next() -> void:
 			fill.visible = true; fill.text = ""; fill.editable = true; fill.grab_focus.call_deferred()
 		"order":
 			hint.text = "TAP THE WORDS IN THE RIGHT ORDER — remember: the verb goes LAST"
-			order_box.visible = true; picked = []; pool = cur["words"].duplicate(); pool.shuffle(); _draw_order()
+			if cur.has("extra"): hint.text = "TAP THE WORDS TO BUILD IT — one or two tiles don't belong"
+			order_box.visible = true; picked = []; pool = cur["words"].duplicate(); pool.append_array(cur.get("extra", [])); pool.shuffle(); _draw_order()
 		_:
 			# options are shuffled every single time
 			var pairs := []
@@ -205,6 +255,7 @@ func _next() -> void:
 	hbtn.text = "💡 İPUCU · HINT — %d₺  (you have %d₺)   [H]" % [HINT_COST, SaveBridge.get_i("lira")]
 	if cur.has("say"): Tts.say(cur["say"])
 	again.visible = cur.get("listen", false) == true
+	if _misses >= 2 and not cur.get("listen", false): _apply_hint(true)   # after misses: easier, a free hint
 
 func _draw_order() -> void:
 	for c in slot.get_children(): c.queue_free()
@@ -240,23 +291,27 @@ func _submit_fill() -> void:
 
 func _submit_order() -> void:
 	if lock: return
-	if picked.size() < cur["words"].size(): feed.text = "Use all the words first!"; return
+	if picked.size() < cur["words"].size(): feed.text = "Use all the words first!" if not cur.has("extra") else "Not finished yet — tap more words!"; return
 	_finish(norm(" ".join(picked)) == norm(" ".join(cur["words"])), " ".join(cur["words"]))
 
 func _finish(ok: bool, correct: String) -> void:
 	lock = true; score.append(ok); _dots(); hbtn.visible = false
+	if ok: _streak += 1; _misses = 0
+	else: _streak = 0; _misses += 1
+	if cur.has("say_after"): Tts.say(str(cur["say_after"]))
 	if ok:
 		feed.text = "[color=#3dff9e]DOĞRU! ✅ Correct! +15 XP +10 mana[/color]"
+		if cur.get("drill", false) and cur.get("expl", "") != "": feed.text += "\n[color=#8ff2ff]%s[/color]" % cur["expl"]
 		Bus.emit_ev("sfx", {"name": "yes"})
 		if randf() < .35: Bus.emit_ev("sfx", {"name": "chuckle"})
 	else:
 		Bus.emit_ev("sfx", {"name": "no"})
-		if Fx.me and not cur.get("review", false): Fx.me.flash("hurt")
-		feed.text = "[color=#ff4d6d]Wrong ❌[/color] Answer: [b]%s[/b]" % correct
+		# 8.7: learning is never punished — no red flash, no damage; it says why
+		feed.text = "[color=#ffb86b]Not quite[/color] — it's [b]%s[/b]  [color=#9a94a8](no harm done)[/color]" % correct
 		if cur.get("expl", "") != "": feed.text += "\n[color=#8ff2ff]%s[/color]" % cur["expl"]
 	answered.emit(ok, cur)
 	var run_id := _run
-	await get_tree().create_timer(1.4 if ok else 3.2).timeout
+	await get_tree().create_timer((2.6 if cur.get("drill", false) else 1.4) if ok else 4.2).timeout
 	if run_id == _run and open: _next()
 
 func _unhandled_input(e: InputEvent) -> void:
@@ -290,9 +345,14 @@ func use_hint() -> void:
 		Bus.emit_ev("sfx", {"name": "no"})
 		feed.text = "[color=#ff4d6d]Not enough lira for a hint — it costs %d₺, you have %d₺.[/color] [i]Monsters and missions pay.[/i]" % [HINT_COST, have]
 		return
-	Stats.add_lira(-HINT_COST); _hinted = true; hbtn.disabled = true
-	hbtn.text = "💡 İPUCU used  (−%d₺)" % HINT_COST
-	Bus.emit_ev("sfx", {"name": "coin"})
+	Stats.add_lira(-HINT_COST)
+	_apply_hint(false)
+
+# the hint itself; free = after two misses in a row (8.7), shown before she answers
+func _apply_hint(free: bool) -> void:
+	_hinted = true; hbtn.disabled = true
+	hbtn.text = "💡 a free hint this time" if free else "💡 İPUCU used  (−%d₺)" % HINT_COST
+	if not free: Bus.emit_ev("sfx", {"name": "coin"})
 	match cur.get("kind", "mc"):
 		"fill":
 			var acc: Array = cur["answer"] if cur["answer"] is Array else [cur["answer"]]

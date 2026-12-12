@@ -6,6 +6,12 @@ Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on to
 
 ## Current state (2026-12-11)
 
+- **ALPHA 8.7 · ÖĞRETMEN is on `build/next` = `main`** (published as a release). Teaching overhaul (TURKCE.md "Teaching
+  methods (8.7)"): new `scripts/teach.gd` (class Teach: suffix drills per unit with vowel harmony in code, why-feedback,
+  unit scenes from `assets/lessons/dialogues.json`, tile build / typed recall items, per-unit mastery save `um`
+  default {}); quiz_ui: `show_dialogue`, decoy tiles (`extra`), 3-in-a-row → `hard` twin, 2 misses → free hint,
+  `say_after`, no red flash; lessons: no HP penalty ever, session = 5 own + 2 drills + build + 2 interleaved (due SRS
+  words / earlier units); word book shows mastery. Dev: `--teachcheck`, `--totitle --teachtest=DIR`.
 - **ALPHA 8.6 · GÖZLÜK is on `build/next` = `main`** (published as a release). Torii's G sunglasses default to black
   Ray-Ban Wayfarers (gear_look.gd `_wayfarer` / `_prism`; also for the aviator item; cat-eye / visor / round items
   unchanged; dev `--gearshots=DIR --gearshades` = four close-ups). Weapons wear ONLY on a landed monster hit
@@ -156,6 +162,9 @@ Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on to
 - Never put Torii's real photo (`assets/screenshots/torii face.jpg`) in git — it's ignored on purpose.
 
 ## Log
+- 2026-12-11 Claude (builder): **8.7 ÖĞRETMEN** (how the game teaches Turkish): teach.gd + dialogues.json, quiz_ui adaptivity /
+  scenes / tiles, no HP on wrong answers, interleaved sessions, mastery % in the word book. --teachcheck bad=0, --sehircheck
+  bad=0, boot close/reload clean, shots read (scratchpad shots87). Book not in assets/ (would help: real dialogues/exercises).
 - 2026-12-11 Claude (builder): **8.6 GÖZLÜK shipped** (Wayfarers, wear only on monster hits, friendly hits harmless +
   Turkish ouch lines, imp squeaks). --bonktest: air/cat swings 34->34, imp 34->33 once per move; boot close/reload clean;
   --sehircheck bad=0. Shots: tools/shots/86_wayfarer.png, 86_bonk.png.
