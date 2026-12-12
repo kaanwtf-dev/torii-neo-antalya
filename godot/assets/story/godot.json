@@ -1,6 +1,7 @@
 {
-	"ver": "ALPHA 8.7 · ÖĞRETMEN",
+	"ver": "ALPHA 8.7.1 · OKU",
 	"patches": [
+		{"v": "ALPHA 8.7.1", "t": "OKU · READ AT YOUR PACE", "groups": [["💬 Text waits for you", ["Speech, taunts and story text now stay on screen until you close them (click, or press Enter; E in tavla). PAUSE → 💬 TEXT lets you switch to SLOW (closes by itself, with extra time for Turkish) or NORMAL.", "When lots of messages come at once, nothing disappears any more: they wait in line (+3 more ▸) and show one by one. Speech bubbles stack instead of piling on top of each other.", "PAUSE → 💬 MESAJLAR shows the last 30 lines, so you can read anything again.", "Tavla: the opponent's face is back on their trash talk, and the game waits until you've read it."]]]},
 		{
 			"v": "ALPHA 8.7",
 			"t": "ÖĞRETMEN · THE TEACHER",
@@ -29,7 +30,8 @@
 						"Faces fixed: Torii no longer has eyes painted on the sides of her head, and Kaan and the street people lost the dark smear down their cheeks. Clean skin there now.",
 						"Weapons only wear out when you actually hit a monster. Swinging at air, walls or people costs nothing.",
 						"Hit a person, Bandit or a street cat by accident and nobody gets hurt: they flinch, yelp and complain in Turkish (\"Ay, acıdı!\", \"Ne yapıyorsun?!\", \"Dikkat et!\") and sometimes hurry off grumbling. No penalty.",
-						"Imps sometimes squeak \"Şaka yapıyorsun!\" (You're kidding!) in a tiny chipmunk voice, mostly when you hit them or they miss you."
+						"Imps sometimes squeak \"Şaka yapıyorsun!\" (You're kidding!) in a tiny chipmunk voice, mostly when you hit them or they miss you.",
+						"💬 Take your time reading: speech, taunts and messages now stay on screen until you close them (Enter, or click; E at the tavla table). Too many at once? They wait in line (\"+2 more\") instead of vanishing, and PAUSE → 💬 MESAJLAR · LOG shows the last 30 so you can read anything again. Prefer them to close by themselves? PAUSE → 💬 TEXT: MANUAL / SLOW / NORMAL."
 					]
 				]
 			]

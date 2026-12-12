@@ -53,6 +53,7 @@ var clock := 60.0
 var clock_max := 60.0
 var nagged := false
 var taunt := {}
+var _tq: Array = []        # 💬 8.6: taunts waiting their turn (one at a time; the game waits until she's read them)
 var fly := {}
 var spin := {}
 var drag := {}
@@ -153,7 +154,7 @@ func set_auto(on: bool) -> void:
 # ================================================================ match + game flow
 func begin(N: Dictionary, target: int, stake: int) -> void:
 	M = {"npc": N, "target": target, "my": 0, "opp": 0, "stake": stake}
-	clock_max = float(N.get("time", 60)); clock = clock_max; nagged = false; taunt = {}; fly = {}; spin = {}; drag = {}
+	clock_max = float(N.get("time", 60)); clock = clock_max; nagged = false; taunt = {}; _tq = []; fly = {}; spin = {}; drag = {}
 	who_l.text = "⚂ [b]%s[/b] · [color=#8ff2ff]%s[/color] · [color=#ffd66b]ZORLUK %d/10[/color] [color=#ff5fa2]%s[/color]" % [N["name"], N["title"], int(N["diff"]), Tavla.diff_stars(int(N["diff"]))]
 	root.visible = true; Overlay.open("tavla")
 	_score()
@@ -173,7 +174,8 @@ func _after(sec: float, cb: Callable) -> void:
 	get_tree().create_timer(sec).timeout.connect(func(): if gid == _gid and root.visible: cb.call())
 
 func new_game(first: bool) -> void:
-	_gid += 1; taunt = {}; taunt_box.visible = false
+	_gid += 1
+	if first: taunt = {}; _tq = []; taunt_box.visible = false
 	var a := Tavla.d6(); var b := Tavla.d6()
 	while a == b: a = Tavla.d6(); b = Tavla.d6()
 	var who := 1 if a > b else -1
@@ -250,7 +252,7 @@ func refresh_legal() -> void:
 	_buttons()
 	if auto and not (G["rolled"] as Array).is_empty() and (G["dice"] as Array).is_empty() and fly.is_empty():
 		var g2 := G
-		_after(.6, func(): if is_same(G, g2) and G["turn"] == 1 and not G["busy"] and (G["dice"] as Array).is_empty() and taunt.is_empty(): end_turn())
+		_after(.6, func(): _when_read(func(): if is_same(G, g2) and G["turn"] == 1 and not G["busy"] and (G["dice"] as Array).is_empty(): end_turn()))
 
 func deselect() -> void:
 	G["sel"] = null; G["dests"] = []; G["off_ok"] = false
@@ -338,9 +340,7 @@ func ai_turn() -> void:
 	if int(G["cheat"]) > 0 and a != b and a + b < 7:
 		G["cheat"] = int(G["cheat"]) - 1
 		var c: Array = (T.D["KAANCHEAT"] as Array).pick_random()
-		taunt = {"tr": c[0], "en": c[1], "size": "lg", "ttl": 5.0, "tilt": randf_range(-.04, .04), "flavor": "*picks the dice straight back up*"}
-		_show_taunt()
-		_voice(c)
+		_push_taunt({"tr": c[0], "en": c[1], "size": "lg", "ttl": _ttl(c), "tilt": randf_range(-.04, .04), "flavor": "*picks the dice straight back up*", "v": c, "quiet": true})
 		Shops.sfx("no"); Shops.sfx("coinflip")
 		_msg("😤 [b]KAAN ZARI TEKRAR ATTI![/b] (%d cheat left) — [i]he re-rolled a bad throw. There is no rule for this.[/i]" % int(G["cheat"]))
 		_score()
@@ -413,9 +413,9 @@ func game_over(w: int) -> void:
 	Shops.sfx("fanfare" if w > 0 else "no")
 	_after(.9, func(): say_taunt("theyLose" if w > 0 else "theyWin"))
 	_score()
-	_after(3.2, func():
+	_after(3.2, func(): _when_read(func():
 		if int(M["my"]) >= int(M["target"]) or int(M["opp"]) >= int(M["target"]): _match_over()
-		else: new_game(false))
+		else: new_game(false)))
 
 func _match_over() -> void:
 	var m := M
@@ -423,7 +423,7 @@ func _match_over() -> void:
 
 func _close() -> void:
 	_gid += 1
-	root.visible = false; Overlay.close("tavla"); G = {}; drag = {}; fly = {}; spin = {}; taunt = {}; taunt_box.visible = false
+	root.visible = false; Overlay.close("tavla"); G = {}; drag = {}; fly = {}; spin = {}; taunt = {}; _tq = []; taunt_box.visible = false
 
 # the ÇIK button / Esc
 func quit() -> void:
@@ -448,12 +448,28 @@ func say_taunt(kind: String) -> void:
 	if is_kaan and size == "mega": t = (T.D["KAANTALK"] as Array).pick_random()
 	var fl = null
 	if size != "sm" and randf() < (.9 if size == "mega" else .45): fl = (T.D["TVFLAVOR"] as Array).pick_random()
-	taunt = {"tr": t[0], "en": t[1], "size": size, "ttl": 5.0, "tilt": 0.0 if size == "sm" else randf_range(-.045, .045), "flavor": fl}
-	if size != "sm":
+	_push_taunt({"tr": t[0], "en": t[1], "size": size, "ttl": _ttl(t), "tilt": 0.0 if size == "sm" else randf_range(-.045, .045), "flavor": fl, "v": t})
+
+# 💬 TEXT (Reading): MANUAL = up until she closes it (click, E or Enter); SLOW = 6 s + .12 s a letter, x2 (it's Turkish); NORMAL = 5 s
+func _ttl(t: Array) -> float:
+	return INF if Reading.manual() else Reading.secs("%s (%s)" % [t[0], t[1]], 5.0)
+
+# one taunt on the table at a time: a new one while she's still reading waits in the queue (nothing is dropped)
+func _push_taunt(d: Dictionary) -> void:
+	if not taunt.is_empty(): _tq.append(d); _show_taunt(); return      # the box's "+N more" counter goes up
+	taunt = d; _present()
+
+func _present() -> void:
+	if taunt.get("quiet", false) == false and taunt["size"] != "sm":
 		Shops.sfx("thud")
 		if Fx.me: Fx.me.shake(.3)
-	if size == "mega": Shops.sfx("rev")
-	_show_taunt(); _voice(t)
+	if taunt["size"] == "mega": Shops.sfx("rev")
+	_show_taunt(); _voice(taunt["v"])
+
+# run cb once every taunt has been read (the next game / the result screen wait for her)
+func _when_read(cb: Callable) -> void:
+	if taunt.is_empty() and _tq.is_empty(): cb.call()
+	else: _after(.25, func(): _when_read(cb))
 
 func _voice(t: Array) -> void:
 	if Audio.me: Audio.me.mob_talk(str(M["npc"]["mob"]), T.opp_pos(str(M["npc"]["id"])), true, [t[0], t[1]])
@@ -467,6 +483,8 @@ func _show_taunt() -> void:
 	var tx := "[center][font_size=%d]%s[b]%s[/b][/font_size]\n[font_size=%d][color=#bfb0e0][i](%s)[/i][/color][/font_size]" % [sz, face, taunt["tr"], maxi(13, sz / 2), taunt["en"]]
 	if taunt["flavor"] != null: tx += "\n[font_size=13][color=#8a7aae]%s[/color][/font_size]" % taunt["flavor"]
 	tx += "[/center]"
+	var more := ("+%d more ▸    " % _tq.size()) if _tq.size() else ""
+	tx += "\n[right][font_size=12][color=#7bf7ff]%s%s[/color][/font_size][/right]" % [more, "E/Enter ✓" if float(taunt["ttl"]) == INF else "E/Enter ✓ · or it closes by itself"]
 	taunt_l.custom_minimum_size = Vector2(520 if taunt["size"] != "mega" else 760, 0)
 	var fr_ := {"sm": 34.0, "lg": 46.0, "mega": 64.0}.get(taunt["size"], 34.0) as float
 	taunt_face.type = str(M["npc"]["mob"]); taunt_face.angry = taunt["size"] != "sm"; taunt_face.r = fr_
@@ -479,7 +497,9 @@ func _show_taunt() -> void:
 
 func close_taunt() -> bool:
 	if taunt.is_empty(): return false
-	taunt = {}; taunt_box.visible = false; Shops.sfx("drop"); return true
+	Shops.sfx("drop")
+	if _tq.size(): taunt = _tq.pop_front(); _present(); return true
+	taunt = {}; taunt_box.visible = false; return true
 
 # ================================================================ geometry (tvPtX / tvCkPos / tvHit)
 static func pt_x(i: int) -> float:
@@ -563,6 +583,8 @@ func _unhandled_input(e: InputEvent) -> void:
 		match e.keycode:
 			KEY_Z, KEY_BACKSPACE: undo()
 			KEY_ESCAPE: quit()
+			KEY_E, KEY_ENTER, KEY_KP_ENTER:                  # 💬 8.6: done reading the taunt
+				if not close_taunt(): return
 			_: return
 		get_viewport().set_input_as_handled()
 
@@ -586,8 +608,9 @@ func _process(dt: float) -> void:
 			var cb: Callable = fly["cb"]; fly = {}
 			if cb.is_valid(): cb.call()
 	if not taunt.is_empty():
-		taunt["ttl"] = float(taunt["ttl"]) - dt
-		if float(taunt["ttl"]) <= 0: close_taunt()
+		if float(taunt["ttl"]) != INF:
+			taunt["ttl"] = float(taunt["ttl"]) - dt
+			if float(taunt["ttl"]) <= 0: close_taunt()
 	# her clock waits while a taunt is up — she shouldn't be punished for reading it
 	if not G.is_empty() and G["turn"] == 1 and not (G["rolled"] as Array).is_empty() and not G["busy"] and fly.is_empty() and taunt.is_empty() and spin.is_empty() and not QuizUI.open:
 		clock -= dt

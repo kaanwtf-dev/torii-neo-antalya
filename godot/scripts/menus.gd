@@ -25,7 +25,7 @@ const PINK := Color("ff5fa2")
 const CYAN := Color("7bf7ff")
 const GOLD := Color("ffd66b")
 const PURP := Color("b06bff")
-var GAME_VER := "ALPHA 8.7 · ÖĞRETMEN"
+var GAME_VER := "ALPHA 8.7.1 · OKU"
 var PATCHES: Array = []
 var _gpatches := 0                     # how many of PATCHES are Godot notes (shown in full)
 var torii: CharacterBody3D
@@ -37,6 +37,7 @@ var _confirm: Control
 var _pause: Control
 var _guide: Control
 var _patch: Control
+var _log: Control             # 📜 the message log (8.6), opened from PAUSE
 var _bar: VBoxContainer
 var _ver: Label
 var _prompt: Label
@@ -251,6 +252,9 @@ func _unhandled_input(e: InputEvent) -> void:
 	if _patch:
 		if k in [KEY_ESCAPE, KEY_ENTER, KEY_KP_ENTER, KEY_E, KEY_SPACE]: close_patch(); get_viewport().set_input_as_handled()
 		return
+	if _log:
+		if k in [KEY_ESCAPE, KEY_P, KEY_ENTER, KEY_KP_ENTER]: close_log(); get_viewport().set_input_as_handled()
+		return
 	if _pause:
 		if k in [KEY_ESCAPE, KEY_P]: close_pause(); get_viewport().set_input_as_handled()
 		elif k == KEY_X: toggle_fullscreen()
@@ -292,10 +296,12 @@ func open_pause() -> void:
 	var r5 := _row(v)
 	_opt_btns["text"] = _btn(r5, "", _cycle_fs, CYAN, 15)
 	_opt_btns["review"] = _btn(r5, "", func(): Review.cycle_level(); _opt_text(), CYAN, 15)     # 8.5
+	_opt_btns["read"] = _btn(_row(v), "", func(): Reading.cycle(); _opt_text(), CYAN, 15)       # 8.6 💬 TEXT: MANUAL / SLOW / NORMAL
 	UiScale.apply(_fs_prev)
 	var r3 := _row(v)
 	_btn(r3, "📘 REHBER · GUIDE", func(): open_guide(true), GOLD, 15)
 	_btn(r3, "📜 WHAT'S NEW", func(): show_patch(true), GOLD, 15)
+	_btn(r3, "💬 MESAJLAR · LOG", open_log, GOLD, 15)
 	var r4 := _row(v)
 	_btn(r4, "▶ DEVAM (resume)", close_pause, PINK, 18, false)
 	_btn(r4, "💾 SAVE & LOAD", func():
@@ -336,6 +342,7 @@ func _opt_text() -> void:
 	_opt_btns["shades"].text = "🕶 SHADES: %s" % ("ON" if _shades_on() else "OFF")
 	_opt_btns["fs"].text = "⛶ FULLSCREEN [X]"
 	if _opt_btns.has("review"): _opt_btns["review"].text = Review.level_label()
+	if _opt_btns.has("read"): _opt_btns["read"].text = Reading.label() + ["  (stays until you close it: Enter)", "  (closes slowly by itself)", "  (the old quick timers)"][Reading.mode()]
 	if _opt_btns.has("text"): _opt_btns["text"].text = "🔠 YAZI BOYUTU · TEXT SIZE: %s" % UiScale.label()
 
 func _flag(k: String) -> bool: return SaveBridge.data.get(k, false) == true
@@ -549,6 +556,31 @@ func open_guide(from_pause := false) -> void:
 	_btn(r, "◀ GERİ · BACK [ESC]", close_guide, PINK, 16, false)
 	UiScale.apply(p); UiScale.apply(idx, 1.25); _fit(p, _guide_scroll)       # the index chips grow less: more room to read
 	_guide = _center_layer(p, .6)
+
+# ---------------------------------------------------------------- 💬 the message log (8.6): the last 30 lines, newest at the bottom
+func open_log() -> void:
+	if _log or not _pause: return
+	_pause.visible = false
+	var p := _panel(GOLD, Vector2(760, 0))
+	var v := _vbox(p, 8)
+	_rich(v, "[b]💬 MESAJLAR · MESSAGE LOG[/b]  [color=#9a94a8][font_size=14]everything people said lately — read it again[/font_size][/color]", 22, GOLD, 720)
+	var sc := ScrollContainer.new(); sc.custom_minimum_size = Vector2(720, 440)
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; v.add_child(sc)
+	var body := _vbox(sc, 8); body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if Reading.lines.is_empty(): _rich(body, "[i]Nothing yet. Go talk to someone![/i]", 15, Color("9a94a8"), 690)
+	for L in Reading.lines:
+		var who := str(L["who"])
+		_rich(body, ("[color=#ff5fa2][b]%s[/b][/color]  " % who if who != "" else "· ") + str(L["t"]), 15, Color("e8e4f8"), 690)
+	_btn(_row(v), "◀ GERİ · BACK [ESC]", close_log, PINK, 16, false)
+	UiScale.apply(p); _fit(p, sc)
+	_log = _center_layer(p, .6)
+	await get_tree().process_frame; await get_tree().process_frame
+	if is_instance_valid(sc): sc.scroll_vertical = int(sc.get_v_scroll_bar().max_value)       # newest in view
+
+func close_log() -> void:
+	if not _log: return
+	_log.queue_free(); _log = null
+	if _pause: _pause.visible = true
 
 func _guide_jump(id: String) -> void:
 	if _guide_secs.has(id) and _guide_scroll: _guide_scroll.scroll_vertical = int((_guide_secs[id] as Control).position.y)

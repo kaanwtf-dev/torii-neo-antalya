@@ -234,10 +234,15 @@ func puff(at: Vector3, color, n: int, spread: float, up: float, life: float, gro
 
 # 7.2: label(x,y,z,txt,color,life,bubble). Plain labels float up; bubbles (people talking) stay put
 # lift >= 0: the label's BOTTOM sits that many px above the point (a monster's bubble clears its Lv plate)
+# 💬 8.6 (Reading): a bubble with a real sentence in it stays up for SLOW's time (MANUAL / SLOW), goes in the 📜 log,
+# at most 3 are up at once (the oldest folds into the HUD's reading box, never just vanishes) and they stack, not overlap
+const BUBBLES_MAX := 3
 func label(at: Vector3, text: String, color := Color.WHITE, life := 1.1, bubble := false, lift := -1.0) -> void:
-	var L: Dictionary = _labs[0]
-	for x in _labs:
-		if x["life"] <= 0: L = x; break
+	var readable := bubble and Reading.plain(text).length() >= 12
+	if bubble: Reading.note(text)
+	if readable: life = Reading.secs(text, life)
+	var L: Dictionary = _free_lab(readable)
+	L["bub"] = readable; L["born"] = Time.get_ticks_msec()
 	var n: Label = L["n"]
 	n.text = text; n.add_theme_color_override("font_color", color)
 	n.add_theme_font_size_override("font_size", 15 if bubble else 18)
@@ -248,6 +253,30 @@ func label(at: Vector3, text: String, color := Color.WHITE, life := 1.1, bubble 
 	else: n.remove_theme_stylebox_override("normal")
 	n.reset_size()
 	L["p"] = at; L["vy"] = 0.0 if bubble else 1.1; L["life"] = life; L["max"] = life; L["lift"] = lift
+
+func _free_lab(readable: bool) -> Dictionary:
+	if readable and not Reading.normal():
+		var up: Array = []
+		for x in _labs: if x["life"] > 0 and x.get("bub", false): up.append(x)
+		if up.size() >= BUBBLES_MAX:
+			up.sort_custom(func(a, b): return int(a["born"]) < int(b["born"]))
+			_fold(up[0])
+	for x in _labs: if x["life"] <= 0: return x
+	# every label busy: a damage number gives way before anyone's sentence does
+	var best = null
+	for x in _labs: if not x.get("bub", false) and (best == null or x["life"] < best["life"]): best = x
+	if best != null: return best
+	var old: Dictionary = _labs[0]
+	for x in _labs: if int(x.get("born", 0)) < int(old.get("born", 0)): old = x
+	_fold(old)
+	return old
+
+# a bubble that has to make room: its line goes to the reading box so she can still read it
+# (not at the tavla table: those bubbles are the taunts, which the table queues itself)
+func _fold(x: Dictionary) -> void:
+	var n: Label = x["n"]
+	if x.get("bub", false) and not Overlay.is_open("tavla") and Lessons.me and Lessons.me.hud and Lessons.me.hud.has_method("read_push"): Lessons.me.hud.read_push(n.text)
+	x["life"] = 0.0; x["bub"] = false; n.visible = false
 
 func shake(t: float) -> void: shake_t = maxf(shake_t, t)
 
@@ -667,6 +696,7 @@ func _process(dt: float) -> void:
 		mat.set_shader_parameter("t", age); mat.set_shader_parameter("alpha", minf(1.0, P["life"] / (P["max"] * .6)))
 	var ratio := Vector2.ONE
 	if cam: ratio = get_viewport().get_visible_rect().size / cam.get_viewport().get_visible_rect().size
+	var placed: Array = []            # bubbles placed this frame: a new one stacks above instead of on top
 	for L in _labs:
 		var n: Label = L["n"]
 		if L["life"] <= 0: n.visible = false; continue
@@ -675,4 +705,12 @@ func _process(dt: float) -> void:
 		n.visible = true
 		var lift: float = L.get("lift", -1.0)
 		n.position = cam.unproject_position(L["p"]) * ratio - (n.size / 2.0 if lift < 0 else Vector2(n.size.x / 2.0, n.size.y + lift))
+		if L.get("bub", false):
+			var r := Rect2(n.position, n.size)
+			for _i in 3:
+				var hit := false
+				for q in placed:
+					if r.intersects(q): r.position.y = (q as Rect2).position.y - r.size.y - 4.0; hit = true
+				if not hit: break
+			n.position = r.position; placed.append(r)
 		n.modulate.a = minf(1.0, L["life"] / L["max"] * 2.0)

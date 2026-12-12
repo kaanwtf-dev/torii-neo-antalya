@@ -69,6 +69,7 @@ static func dev(main: Node, hud: Hud) -> void:
 		if a.begins_with("--fsdemo="): _demo(main, hud, a.substr(9))
 		if a.begins_with("--menudemo="): _menudemo(main, hud, a.substr(11))
 		if a.begins_with("--smoke82="): _smoke(main, hud, a.substr(10))
+		if a.begins_with("--readdemo="): Reading.demo(main, hud, a.substr(11))
 
 static func _shot(main: Node, dir: String, n: String) -> void:
 	await main.get_tree().create_timer(.5, true).timeout
