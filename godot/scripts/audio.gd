@@ -52,14 +52,14 @@ const VOICE := {
 	"witch": [1.35, 1.75, .6], "skeleton": [1.05, .45, .6], "mummy": [.45, .28, .65], "driver": [1.45, 1.05, .75],
 	"cruze": [.7, .25, .75], "karen": [1.3, 1.45, .85], "spirit": [.7, .85, .5], "scorpion": [1.55, 1.7, .5],
 	"wisp": [.65, 1.25, .4], "alien": [1.5, 1.85, .6], "drone": [1.7, .6, .55], "kaan": [1.02, .86, .9], "okuz": [.42, .24, .85],
-	"lory": [1.15, 1.5, .6], "vergi": [1.3, 1.3, .75], "kapici": [.8, .5, .7], "aga": [.75, .4, .8],
+	"lory": [1.15, 1.5, .6], "vergi": [1.3, 1.3, .75], "kapici": [.8, .5, .7], "aga": [.75, .4, .8], "keko": [.8, .34, .85],
 }
 # each monster's own 7.2 sound (ENEMY[k].snd) and how high its grunts sit
 const ARCH := {
 	"imp": ["chitter", 1.6], "witch": ["cackle", 1.3], "skeleton": ["rattle", .9], "mummy": ["moan", .6], "driver": ["honk", 1.0],
 	"lory": ["sass", 1.35], "vergi": ["karen", 1.2], "kapici": ["groan", .7], "zombie": ["groan", .65], "thot": ["sass", 1.3],
 	"ghost": ["boo", .8], "cruze": ["rev", .55], "karen": ["karen", 1.2], "spirit": ["boo", .85], "scorpion": ["sting", 1.5],
-	"wisp": ["woosh2", 1.1], "okuz": ["groan", .5], "aga": ["karen", .6],
+	"wisp": ["woosh2", 1.1], "okuz": ["groan", .5], "aga": ["karen", .6], "keko": ["groan", .78],
 }
 # everything in the bank. 7.2's fx names first (exact), then the Godot build's
 const NAMES := ["chuckle", "bark", "ding", "whoosh", "stab", "bassHit", "groan", "chitter", "fanfare", "yes", "no", "hurt",

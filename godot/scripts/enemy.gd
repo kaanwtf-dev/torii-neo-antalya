@@ -21,6 +21,7 @@ const NEW_STATS := {   # NEW kinds: 7.2-style stat rows
 	"cat": {"hp": 14, "sp": 6.6, "dmg": 4, "xp": 5, "snd": "meow", "name": "Sokak Kedisi"},
 	"thug": {"hp": 55, "sp": 4.2, "dmg": 11, "xp": 24, "snd": "honk", "name": "Scooter Thug"},
 	"jinn": {"hp": 80, "sp": 3.0, "dmg": 14, "xp": 40, "snd": "woosh2", "name": "Neon Cin", "ghost": true},
+	"keko": {"hp": 40, "sp": 4.6, "dmg": 8, "xp": 18, "snd": "groan", "name": "Keko"},
 }
 # kind -> archetype, attack list, gait, Lv tag height (7.2 MOBH), body radius
 const KIND := {
@@ -45,6 +46,7 @@ const KIND := {
 	"cat": {"arch": "swarm", "atk": ["pounce"], "gait": "cat", "h": .95, "r": .28},
 	"thug": {"arch": "lobber", "atk": ["lob", "jab"], "gait": "walk", "h": 2.4, "r": .4},
 	"jinn": {"arch": "caster", "atk": ["orb3", "curse"], "gait": "float", "h": 2.6, "r": .45},
+	"keko": {"arch": "skirm", "atk": ["jab", "whip", "whip"], "gait": "keko", "h": 2.35, "r": .4},
 }
 const ARCH := {
 	"skirm": {"poise": 10.0, "orbit": 3.4, "turn": 10.0},
@@ -73,6 +75,7 @@ const ATK := {
 	"orb3": {"rng": 30.0, "min": 3.0, "wind": .6, "rec": .6, "mult": .7, "pose": "cast", "cd": 3.2, "shot": "orb3"},
 	"lob": {"rng": 18.0, "min": 4.0, "wind": .55, "rec": .5, "mult": 1.1, "pose": "throw", "cd": 2.6, "shot": "lob"},
 	"curse": {"rng": 22.0, "min": 0.0, "wind": .4, "rec": .6, "mult": 1.3, "pose": "cast", "cd": 7.0, "shot": "curse"},
+	"whip": {"rng": 3.0, "wind": .45, "act": .16, "rec": .6, "mult": 1.15, "reach": 3.0, "arc": 1.7, "lunge": 2.5, "pose": "whip", "cd": 2.6},   # 8.10 keko's tespih
 	"bslam": {"rng": 4.5, "wind": 1.1, "act": .15, "rec": 1.2, "mult": 1.8, "pose": "slam", "cd": 6.0, "shot": "bslam", "tell": "⚠"},
 }
 # 7.2 MOBTALK (Turkish + English gloss) — and lines for the ones 7.2 had none for
@@ -198,6 +201,11 @@ var _q66 := false
 var _q33 := false
 var _tok := false
 var dead_t := 0.0
+# 8.10 keko: squats with his crew (meta "crew"), stands up to block her way and talk trash, then fights; calls friends once
+var tespih: Node3D
+var cay: Node3D
+var _called := false
+var _block_to := Vector3.ZERO
 var fall_dir := 1.0
 # plate (Lv tag + HP bar), drawn crisp at window resolution like Fx labels
 var plate: Control
@@ -253,6 +261,7 @@ func setup(kind_: String, target: CharacterBody3D, is_elite: bool, opts := {}) -
 	cap.radius = radius * (1.2 if elite else 1.0); cap.height = maxf(cap.radius * 2.0 + .1, minf(tag_h * .8, 2.2))
 	cs.shape = cap; cs.position.y = cap.height / 2.0; add_child(cs)
 	_build_model()
+	if type == "keko" and opts.get("squat", false): state = "squat"
 	_shadow()
 	_make_plate()
 	if flags.has("mini"): _mini_appears()
@@ -269,6 +278,9 @@ func _build_model() -> void:
 		if not _scenes.has(path): _scenes[path] = load(path)
 		model = (_scenes[path] as PackedScene).instantiate(); Tint.apply(model)
 	vis.add_child(model)
+	if model.has_meta("keko"):
+		MobModels.keko_dress(model, randi())
+		tespih = model.find_child("tespih", true, false); cay = model.find_child("cay", true, false)
 	pose = model.get_meta("pose") if model.has_meta("pose") else null
 	for i in 2:
 		legs.append(model.find_child("leg_%d" % i, true, false)); arms.append(model.find_child("arm_%d" % i, true, false))
@@ -438,6 +450,7 @@ func apply_status(id: String, sec := 3.0) -> void:
 # she (or Bandit, a skill, an ally) hits it. from_dir = the direction of the hit (knockback).
 # opts: heavy, kb (force), stagger (secs), status (+ status_t), crit, src
 func hit(d: float, from_dir := Vector3.ZERO, opts := {}) -> void:
+	if type == "keko" and is_alive(): _keko_hit()
 	if not is_alive(): return
 	if phase_t > 0:                                   # a ghost that's phased out: the hit goes through it
 		if Fx.me: Fx.me.label(global_position + Vector3(0, tag_h, 0), "✧ boş", Color("cfc0e8"), .7)
@@ -445,7 +458,7 @@ func hit(d: float, from_dir := Vector3.ZERO, opts := {}) -> void:
 	var heavy := bool(opts.get("heavy", false)); var crit := bool(opts.get("crit", false))
 	hp -= d; flash_t = .14; hitstop = .1 if heavy else .05
 	last_src = str(opts.get("src", ""))
-	if not noticed or state == "idle" or state == "notice": noticed = true; _set_state("chase")
+	if not noticed or state in ["idle", "notice", "squat", "block"]: noticed = true; _set_state("chase")
 	var dv := Vector3(from_dir.x, 0, from_dir.z)
 	if dv.length_squared() < .001: dv = -fwd()
 	dv = dv.normalized(); fall_dir = 1.0 if dv.dot(fwd()) < 0 else -1.0
@@ -528,6 +541,7 @@ func _die() -> void:
 			"ghost": Lessons.me.teach("hayalet")
 			"karen": Lessons.me.teach("patron")
 			"scorpion": Lessons.me.teach("akrep")
+	if type == "keko": Sehir.teach("tespih" if randf() < .5 else "keko", global_position)
 	var p := global_position
 	sfx(snd, p); sfx("enemy_die", p)
 	var hud := _hud()
@@ -597,7 +611,19 @@ func _physics_process(dt: float) -> void:
 			if d < aggro and not her_down: _notice()
 		"notice":
 			st_t -= dt; _face(dir, dt, 2.0)
-			if st_t <= 0: _set_state("chase")
+			if st_t <= 0:
+				if type == "keko" and not her_down: _keko_block()
+				else: _set_state("chase")
+		"squat":                                       # keko: sitting on his heels with the crew
+			if d < 17.0 and not her_down: _keko_wake()
+		"block":                                       # keko: in her way, talking trash
+			st_t -= dt; _face(dir, dt, 1.5)
+			var fw := Vector3(sin(float(torii.get("yaw"))) * -1.0, 0, cos(float(torii.get("yaw"))) * -1.0) if "yaw" in torii else -dir
+			var want_at := torii.global_position + fw * 3.2 + _block_to
+			var tw := want_at - global_position; tw.y = 0
+			if tw.length() > .7 and d > 2.4: move = tw.normalized() * spd * .8
+			_talk(dt * .8)
+			if st_t <= 0 or d > 26.0: _set_state("chase")
 		"chase":
 			if her_down or (d > aggro * 1.6 and not flags.has("boss")): _set_state("idle")
 			else:
@@ -920,6 +946,7 @@ func _imp_quip(chance: float) -> void:
 func _talk(chance: float) -> void:
 	if talk_cd > 0 or randf() > chance or not Fx.me: return
 	talk_cd = 4.0
+	if type == "keko": _keko_say("keko"); return
 	var lines: Array = TALK.get(type, [["Hey!", ""]])
 	var ln: Array = lines.pick_random()
 	var txt := "\"%s\"" % ln[0] + ((" (%s)" % ln[1]) if str(ln[1]) != "" else "")
@@ -928,6 +955,47 @@ func _talk(chance: float) -> void:
 	var now := Time.get_ticks_msec()
 	if voice_on and str(ln[1]) != "" and now - _voice_ms > 2600 and global_position.distance_to(torii.global_position) < 20.0:
 		_voice_ms = now; Tts.say(str(ln[0]))
+
+# ---------------------------------------------------------------- 8.10 keko: the crew
+func _crew() -> Array:
+	var out := []
+	if not has_meta("crew"): return out
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e != self and e is Enemy and e.is_alive() and e.get_meta("crew", -1) == get_meta("crew"): out.append(e)
+	return out
+
+func _keko_wake() -> void:                     # she came close: the whole crew stands up
+	if state != "squat": return
+	_notice()
+	var i := 0
+	for e in _crew():
+		if e.state == "squat":
+			e._notice(); e.st_t = .45 + .25 * (i + 1); e.talk_cd = 1.2 + 1.4 * (i + 1); i += 1
+
+func _keko_block() -> void:                    # stand in her way and talk trash before the fight
+	_block_to = Vector3(randf_range(-1.6, 1.6), 0, randf_range(-1.6, 1.6))
+	_set_state("block", randf_range(3.0, 4.2))
+	_talk(1.0)
+
+func _keko_hit() -> void:                      # the first hit: "Abi, gel!" — the crew comes, maybe a friend runs in
+	for e in _crew():
+		if e.state in ["squat", "block", "idle", "notice"]: e.noticed = true; e._set_state("chase")
+	if _called: return
+	_called = true
+	for e in _crew(): e._called = true
+	if randf() > .55 or _crew().size() >= 3: return
+	talk_cd = 0.0; _keko_say("keko_call")
+	var a := randf() * TAU
+	var at := global_position + Vector3(cos(a) * 13.0, 0, sin(a) * 13.0)
+	var f := Enemy.spawn(get_parent(), "keko", at, torii, false, {"roam": has_meta("roam")})
+	if has_meta("crew"): f.set_meta("crew", get_meta("crew"))
+	f._called = true; f.noticed = true; f._set_state("chase")
+
+func _keko_say(who: String) -> void:
+	var ln := Sehir.line(who)
+	if ln[0] == "": return
+	if Audio.me: Audio.me.mob_talk("keko", global_position, false, [ln[0], ln[1]])
+	else: say("\"%s\" (%s)" % [ln[0], ln[1]])
 
 # ---------------------------------------------------------------- looks: gaits (7.2's per-species), tells, reactions
 func _process(dt: float) -> void:
@@ -946,6 +1014,8 @@ func _process(dt: float) -> void:
 	vis.visible = not (phase_t > 0 and fmod(t, .1) < .05)
 	if hitstop <= 0: _animate(dt)
 	if crown: crown.rotation.y += dt * 2.0
+	if tespih: tespih.rotation.x += dt * (16.0 if state in ["windup", "strike"] else 9.0)
+	if cay: cay.visible = state in ["squat", "idle"]
 	_plate_update()
 
 func _animate(dt: float) -> void:
@@ -974,6 +1044,7 @@ func _animate(dt: float) -> void:
 			hop = absf(sin(gp * (2.0 if type == "cat" else 1.0))) * (.08 if type == "cat" else .06) * mv
 			hx = sin(gp) * .08 * mv
 		"lory": hop = absf(sw) * .07 * mv; ry = sw * .05 * mv; rz = sw * .03; amp = .5
+		"keko": hop = absf(sw) * .06 * mv; rz = sw * .12 * mv; ry = sw * .1 * mv; amp = .5   # the swagger
 		_: hop = absf(sw) * .05 * mv; rz = sw * .08 * mv; amp = .5
 	if amp > 0:                                       # 7.2 walkPerson
 		L0 = sw * amp * mv; L1 = -L0
@@ -1020,18 +1091,28 @@ func _animate(dt: float) -> void:
 				"throw":
 					if striking: A1 = -.6 * k; E1 = 0.0; rx = .25 * k
 					else: A1 = -2.9 * k; E1 = -1.2 * k; rx = -.2 * k
+				"whip":                               # the tespih over the shoulder, then a backhand crack
+					if striking: A1 = -1.5 * k; S1 = -.9 * k; E1 = 0.0; ry = -.7 * k; rx = .15 * k
+					else: A1 = -2.6 * k; S1 = .9 * k; E1 = -1.3 * k; ry = .45 * k
 		"flinch": rx -= .35; hx = -.4; A0 = .4; A1 = .4
 		"stagger": rx -= .55 * clampf(st_t / st_len, 0.0, 1.0); rz += sin(t * 9) * .1; A0 = .6; A1 = -.3
 		"stun", "daze": rz = sin(t * 22) * .14; hop = maxf(0.0, hop * .2) if not floater else hop; hx = sin(t * 6) * .3
 		"notice": hop += absf(sin(w * PI)) * .25
 		"cwind": hop = absf(sin(t * 26)) * .06; rx = .15; hx = .25
+		"block": A0 = -.15; S0 = .35; E0 = -.6; hx = -.12 + sin(t * 2.0) * .05; rz = sin(t * 1.6 + ph) * .05   # chest out, chin up
 		"crun": rx = .12
 	if (state == "stun" or state == "daze") and Fx.me and randf() < dt * 3: Fx.me.puff(global_position + Vector3(0, tag_h + .1, 0), Color("ffd66b"), 1, .5, .3, .5)
 	vis.position.y = hop
 	vis.rotation = Vector3(rx, ry, rz)
 	vis.scale = Vector3(base_scale / sqrt(sq), base_scale * sq, base_scale / sqrt(sq))
 	# limbs: bone rigs (people / Lory) through ToriiPose, the exported mobs' joint nodes directly
-	if pose:
+	if pose and state == "squat":                    # keko on his heels: knees up, forearms on the knees
+		vis.position.y = 0.0; vis.rotation = Vector3.ZERO
+		pose.leg(-1, -2.05, .25); pose.leg(1, -2.05, -.25); pose.knee(-1, 2.45); pose.knee(1, 2.45)
+		pose.arm(-1, -.95, 0, .15); pose.arm(1, -.95 + sin(t * 3 + ph) * .08, 0, -.15)
+		pose.elbow(-1, -1.0); pose.elbow(1, -.8 + sin(t * 3 + ph) * .1)
+		pose.body(.18, 0, 0, -.72); pose.head(-.12 + sin(t * .7 + ph) * .05, sin(t * .4 + ph) * .3)
+	elif pose:
 		pose.leg(-1, L0); pose.leg(1, L1); pose.knee(-1, K0); pose.knee(1, K1)
 		pose.arm(-1, A0, 0, S0); pose.arm(1, A1, 0, -S1); pose.elbow(-1, E0); pose.elbow(1, E1)
 		pose.body(0, 0, 0); pose.head(hx, hy)

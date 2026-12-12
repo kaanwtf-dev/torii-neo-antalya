@@ -52,6 +52,8 @@ func setup(w: Node3D, p: CharacterBody3D) -> void:
 	Bus.on("respawn", func(_d): _calm = maxf(_calm, 8.0))
 	_clock_night()
 	_init_stink()
+	for x in OS.get_cmdline_user_args():
+		if x.begins_with("--kekoshots="): _dev_keko.call_deferred(x.substr(12))   # dev (8.10): keko crew shots -> DIR/keko_*.png
 
 func add_safe(at: Vector3, r: float) -> void: safe.append([at.x, at.z, r])
 
@@ -135,7 +137,23 @@ func _tick(done: bool) -> void:
 			var off := Vector3(randf_range(-2.5, 2.5), 0, randf_range(-2.5, 2.5))
 			_spawn("cat", at + off, randf() < elite_ch * .5)
 		return
+	if kind == "keko":                                                # 8.10: kekos squat in a crew of 2-3
+		keko_crew(at, randi_range(2, 3), elite_ch)
+		return
 	_spawn(kind, at, randf() < elite_ch)
+
+static var _crew_n := 0
+func keko_crew(at: Vector3, n: int, elite_ch := 0.0) -> Array:
+	_crew_n += 1
+	var out := []
+	var a0 := randf() * TAU
+	for i in n:
+		var a := a0 + TAU * i / float(n)
+		var p := at + Vector3(sin(a) * 1.15, 0, cos(a) * 1.15)
+		var e := Enemy.spawn(world, "keko", p, torii, randf() < elite_ch * .5, {"roam": true, "night": night, "squat": true})
+		e.set_meta("crew", _crew_n); e.rotation.y = a + PI         # facing the middle
+		out.append(e)
+	return out
 
 func _is_mini(kind: String) -> bool:
 	Enemy._load_data()
@@ -170,6 +188,7 @@ func _pool(zone: String, L: int, _at: Vector3, g: Dictionary) -> Array:
 	# NEW kinds
 	if L >= 2: pool.append("cat")
 	if L >= 4: pool.append("thug")
+	if L >= 2 and (night or (SkyCycle.me != null and SkyCycle.me.hour >= 17.5)): pool.append_array(["keko", "keko"])   # 8.10: evenings + nights
 	if night:
 		pool.append_array(["ghost", "zombie"])
 		if L >= 5: pool.append("jinn")
@@ -256,3 +275,55 @@ func _stink_tick(dt: float) -> void:
 			_stink_told = true
 			hud.toast("🤢 [b]THAT SMELL![/b] Your car has not been washed since 2017 · Turkish: [i]koku[/i] = smell", 6.0, true)
 		if Lessons.me: Lessons.me.teach("koku")
+
+# ---------------------------------------------------------------- dev (8.10): --kekoshots=DIR [--at=x,z,yaw]
+# a crew squatting at dusk (free camera), a close-up, one talking trash (game camera), a fight (a whip wind-up)
+func _dev_keko(dir: String) -> void:
+	enabled = false
+	await get_tree().create_timer(4.0).timeout
+	var hs := get_tree().root.find_children("*", "Hud", true, false)
+	if hs.size(): await get_parent().call("_dev_clear", hs[0])
+	for e in get_tree().get_nodes_in_group("enemies"): e.queue_free()
+	if SkyCycle.me: SkyCycle.me._pin_h = 19.2
+	var p := torii.global_position; var yaw: float = torii.get("yaw")
+	var fw := Vector3(-sin(yaw), 0, -cos(yaw))
+	var at := p + fw * 30.0
+	torii.global_position = p - fw * 6.0                      # far enough that they stay squatting
+	var crew := keko_crew(at, 3)
+	for e in crew: e.dmg = 0
+	var cam := Camera3D.new(); cam.fov = 55.0; world.add_child(cam)
+	var side := Vector3(fw.z, 0, -fw.x)
+	var layers := get_tree().root.find_children("*", "CanvasLayer", true, false)
+	var shots := [["squat", at - fw * 5.5 + side * 2.0 + Vector3(0, 1.9, 0), at + Vector3(0, .6, 0), 19.2],
+		["close", crew[0].global_position + Vector3(sin(crew[0].rotation.y), 0, cos(crew[0].rotation.y)) * 2.0 + Vector3(0, 1.0, 0), crew[0].global_position + Vector3(0, .7, 0), 13.0]]
+	for v in shots:
+		if SkyCycle.me: SkyCycle.me._pin_h = float(v[3])
+		cam.global_position = v[1]; cam.look_at(v[2]); cam.make_current()
+		for n in layers: (n as CanvasLayer).visible = false
+		for _i in 50: await get_tree().process_frame
+		get_viewport().get_texture().get_image().save_png(dir.path_join("keko_%s.png" % v[0]))
+		print("KEKOSHOT ", v[0], " states ", crew.map(func(e): return e.state))
+	# standing close-up (day) of one in his fighting pose
+	crew[1].state = "recover"; crew[1].st_t = 99.0; crew[1].st_len = 99.0; crew[1].global_position += Vector3(sin(crew[1].rotation.y), 0, cos(crew[1].rotation.y)) * -1.2
+	cam.global_position = crew[1].global_position + Vector3(sin(crew[1].rotation.y + .5), 0, cos(crew[1].rotation.y + .5)) * -2.4 + Vector3(0, 1.5, 0)
+	cam.look_at(crew[1].global_position + Vector3(0, 1.1, 0))
+	for _i in 30: await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png(dir.path_join("keko_stand.png"))
+	print("KEKOSHOT stand")
+	cam.queue_free()
+	for n in layers: (n as CanvasLayer).visible = true
+	if SkyCycle.me: SkyCycle.me._pin_h = 19.2
+	crew[1].state = "squat"
+	# walk her up: they wake, block and talk (the game's own camera)
+	torii.global_position = at - fw * 7.0; torii.set("yaw", yaw); torii.call("snap_camera")
+	for _i in 100: await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png(dir.path_join("keko_talk.png"))
+	print("KEKOSHOT talk states ", crew.map(func(e): return e.state), " called ", crew[0]._called)
+	# the fight: she hits one (the crew joins), one winds up the tespih whip
+	crew[0].hit(1.0, fw)
+	for _i in 40: await get_tree().process_frame
+	crew[1]._start_attack("whip")
+	for _i in 18: await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png(dir.path_join("keko_fight.png"))
+	print("KEKOSHOT fight states ", crew.map(func(e): return e.state), " kekos ", get_tree().get_nodes_in_group("enemies").filter(func(e): return e.type == "keko").size())
+	get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)

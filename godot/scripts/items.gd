@@ -739,6 +739,7 @@ func _on_kill(d: Dictionary) -> void:
 	if kind == "zombie" and r < .45: spawn_pickup("cocktail" if r < .25 else "tavla", _street(at.x, at.z, .3), 0.0)
 	elif kind == "imp" and r < .14: spawn_pickup("cocktail", _street(at.x, at.z, .3), 0.0)
 	elif kind == "thot" and r < .3: spawn_pickup("cocktail", _street(at.x, at.z, .3), 0.0)
+	elif kind == "keko" and r < .35: spawn_pickup("cay", _street(at.x, at.z, .3), 0.0)          # 8.10: his çay
 	elif kind == "ghost" and r < .25: spawn_pickup("tavla", _street(at.x, at.z, .3), 0.0)
 	if mini:                                # (enemy.gd already paid the 120-260₺ and played the fanfare)
 		spawn_pickup(roll_weapon(), _street(at.x, at.z, .5), 0.0)

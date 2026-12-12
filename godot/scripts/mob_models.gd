@@ -57,6 +57,7 @@ static func build(kind: String) -> Node3D:
 		"alien": return alien()
 		"drone": return drone()
 		"josh": return josh()
+		"keko": return keko()
 	return null
 
 # 7.2 makeOkuz: the ox. Brown hide (lighter than 7.2's so it reads at night), cream horns, red eyes, gold nose ring
@@ -256,3 +257,88 @@ static func josh() -> Node3D:
 	box(hd, Vector3(.3, .05, .05), Vector3(0, .17, .17), Color("d8dce8"), Vector3.ZERO, true)
 	box(on_bone(g, "elb_p"), Vector3(.03, .03, .14), Vector3(0, -.36, .06), Color("ffb03a"), Vector3.ZERO, true)
 	return g
+
+# ---------------------------------------------------------------- 8.10: the KEKO (street tough, comedic)
+# An NPC male base dressed by NpcLook (flat colours) in a no-brand 3-stripe tracksuit (navy or black), white
+# sneakers, a "hırt tıraşı" buzzcut with shaved lines, a unibrow, a tespih spinning in his right hand and
+# sometimes a çay glass in the left. keko() makes the bare body; keko_dress() runs once he is in the tree
+# (NpcLook measures the mesh there). Pieces: "tespih" (spun by Enemy), "cay" (hidden when he fights).
+const KEKO_SUITS := ["2e4278", "34343c", "2a3c6e", "3c3c46"]   # navy / black, kept mid-tone (no near-black)
+static func keko() -> Node3D:
+	var g := person("male", "res://assets/npc/male_0.png", 1.0)
+	g.set_meta("keko", true)
+	return g
+
+static func keko_dress(g: Node3D, seed_: int) -> void:
+	var sk: Skeleton3D = g.get_meta("sk") if g.has_meta("sk") else null
+	if not sk: return
+	var r := RandomNumberGenerator.new(); r.seed = seed_
+	var suit: String = KEKO_SUITS[r.randi() % KEKO_SUITS.size()]
+	var skin: String = ["e6c4a6", "dcb48e", "cc9e76", "b88660"][r.randi() % 4]
+	var L := {"age": "young", "man": true, "build": 1 + r.randi() % 2, "h": r.randf_range(.96, 1.04), "skin": skin,
+		"hair": "bald", "hair_c": "2a2420", "hat": "", "hat_c": "000000", "glasses": "", "beard": "", "bag": "", "bag_c": "000000",
+		"skirt": "", "coat": "", "body_c": suit, "arms_c": suit, "legs_c": suit}
+	var tex: Texture2D = load("res://assets/npc/male_0.png")
+	NpcLook.dress(g, g, sk, "male", tex, L)
+	var K: Dictionary = NpcLook._kinds.get("male", {})
+	var white := Color("f2f2ee"); var dark := Color(suit).darkened(.25)
+	# three white stripes down the outside of each sleeve and trouser leg
+	for s in [-1, 1]:
+		var sd := "p" if s > 0 else "m"
+		var sh := sk.get_bone_global_rest(sk.find_bone("arm_" + sd)).origin
+		var el := sk.get_bone_global_rest(sk.find_bone("elb_" + sd)).origin
+		var hp := sk.get_bone_global_rest(sk.find_bone("leg_" + sd)).origin
+		var kn := sk.get_bone_global_rest(sk.find_bone("kn_" + sd)).origin
+		_stripes(on_bone(g, "arm_" + sd), el - sh, .058, s, white)
+		_stripes(on_bone(g, "elb_" + sd), (el - sh) * .95, .048, s, white)
+		_stripes(on_bone(g, "leg_" + sd), kn - hp, .078, s, white)
+		var shin := (kn - hp) * .92
+		_stripes(on_bone(g, "kn_" + sd), shin, .062, s, white)
+		# white sneakers (a grey sole)
+		var ft := on_bone(g, "kn_" + sd)
+		box(ft, Vector3(.13, .1, .27), shin + Vector3(0, .05, .045), white)
+		box(ft, Vector3(.135, .03, .28), shin + Vector3(0, .0, .045), Color("8a8c90"))
+	# jacket: white zip line + a white collar band
+	if K.has("torso"):
+		var T: AABB = K.torso
+		var b := on_bone(g, "body")
+		box(b, Vector3(.022, T.size.y * .72, .012), Vector3(T.get_center().x, T.position.y + T.size.y * .42, T.end.z + .004), white)
+		box(b, Vector3(T.size.x * .52, .045, T.size.z * .9), Vector3(T.get_center().x, T.end.y - .02, T.get_center().z), dark)
+	# head: buzzcut cap with shaved lines, unibrow
+	if K.has("head"):
+		var H: AABB = K.head
+		var ho := sk.get_bone_global_rest(sk.find_bone("head")).origin
+		var hs := H.size; var top := H.end.y - ho.y; var cx := H.get_center().x - ho.x; var cz := H.get_center().z - ho.z
+		var front := H.end.z - ho.z; var hy := hs.y
+		var hd := on_bone(g, "head")
+		box(hd, Vector3(hs.x * .94, hy * .08, hs.z * .86), Vector3(cx, top - hy * .03, cz - hs.z * .06), Color("4a403a"))
+		for s in [-1, 1]:          # the shaved lines (two slashes over each ear, on the stubble)
+			box(hd, Vector3(hs.x * .03, hy * .1, hs.z * .62), Vector3(cx + s * hs.x * .46, top - hy * .16, cz - hs.z * .1), Color("4a403a"))
+			for i in 2:
+				box(hd, Vector3(.006, .01, hs.z * .3), Vector3(cx + s * hs.x * .48, top - hy * (.13 + i * .045), cz - hs.z * .08), Color(skin).lightened(.1), Vector3(.35, 0, 0))
+		var ey := top - hy * .42
+		box(hd, Vector3(hs.x * .5, hy * .032, .016), Vector3(cx, ey + hy * .06, front - .002), Color("2a2220"))   # the unibrow
+	# the tespih: a loop of amber beads + a tassel, swinging round the right hand (Enemy spins "tespih")
+	var sh_p := sk.get_bone_global_rest(sk.find_bone("arm_p")).origin
+	var el_p := sk.get_bone_global_rest(sk.find_bone("elb_p")).origin
+	var hand := on_bone(g, "elb_p")
+	var piv := Node3D.new(); piv.name = "tespih"; piv.position = (el_p - sh_p) * .98; hand.add_child(piv)
+	var t := TorusMesh.new(); t.inner_radius = .062; t.outer_radius = .082; t.rings = 11; t.ring_segments = 4
+	_put(piv, t, Vector3(0, -.075, 0), Color("c8842a"), Vector3(0, 0, PI / 2))
+	box(piv, Vector3(.02, .07, .02), Vector3(0, -.19, 0), Color("8a2a1e"))
+	# sometimes a çay glass in the left hand (while they sit around)
+	if r.randf() < .5:
+		var sh_m := sk.get_bone_global_rest(sk.find_bone("arm_m")).origin
+		var el_m := sk.get_bone_global_rest(sk.find_bone("elb_m")).origin
+		var cay := Node3D.new(); cay.name = "cay"; cay.position = (el_m - sh_m) * .98; on_bone(g, "elb_m").add_child(cay)
+		cyl(cay, .032, .022, .085, Vector3(0, .02, .02), Color("b8401a"), Vector3.ZERO, 6)
+		cyl(cay, .036, .034, .012, Vector3(0, .07, .02), Color("e8eef2"), Vector3.ZERO, 6)
+
+static func _stripes(holder: Node3D, seg: Vector3, rad: float, side: int, c: Color) -> void:
+	var y := seg.normalized()
+	var out := Vector3(side, 0, 0); out = (out - y * out.dot(y)).normalized()
+	var z := out.cross(y).normalized()
+	var bs := Basis(out, y, z)
+	for i in 3:
+		var mi := box(holder, Vector3(.012, seg.length() * .96, .013), seg * .5 + out * rad + z * ((i - 1) * .026), c)
+		mi.basis = bs

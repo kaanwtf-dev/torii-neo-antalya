@@ -706,6 +706,7 @@ func _pool() -> Array:
 	if L >= 3: p.append("thot")
 	if L >= 4 or night: p.append_array(["ghost", "skeleton"])
 	if L >= 4: p.append("thug")
+	if L >= 2 and night: p.append("keko")
 	return p
 
 func _s_portal() -> bool:
