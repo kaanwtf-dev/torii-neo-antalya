@@ -292,6 +292,8 @@ static func from_people(world: Node3D, d: Dictionary, i0: int, who: Node3D) -> N
 	n.setup(kind, outfit, float(d.get("sc", 1.0)), who, -1 if fixed else i0 * 13 + 5, nm)
 	n.npc_name = nm
 	n.position = Vector3(float(d["x"]), float(d["y"]), float(d["z"])); n.rotation.y = float(d.get("ry", 0.0)); n.base_y = float(d["y"])
+	# 8.9: only plain unnamed passers-by get E small talk (not story people, givers, vendors or tutors)
+	if nm == "" and d.get("kind") != "kaan" and str(d.get("role", "")) == "": n.set_meta("ambient", true)
 	if d.get("kind") == "kaan": n.mode = "kaan"
 	elif d.get("kind") == "ped" and d.get("ped") is Dictionary:
 		var pd: Dictionary = d["ped"]

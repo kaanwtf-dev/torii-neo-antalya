@@ -442,7 +442,7 @@ func _race_start(st: Dictionary) -> void:
 	if st.has("rival"):
 		var R := Node3D.new(); world.add_child(R)
 		if ResourceLoader.exists("res://assets/bike/bike.glb"):
-			var b: Node3D = load("res://assets/bike/bike.glb").instantiate(); Tint.apply(b); R.add_child(b)
+			var b: Node3D = load("res://assets/bike/bike.glb").instantiate(); Tint.apply(b); BikeLook.fix_bars(b); R.add_child(b)
 		var n := Npc.new(); R.add_child(n); n.setup("male", "res://assets/npc/male_2.png", 1.0, torii); n.mode = "sit"; n.position.y = .1
 		var s := Shops.sign3d(st["rival"].get("name", "RAKİP"), Color("ff5fa2"), 50); s.position.y = 3.2; R.add_child(s)
 		R.position = Vector3(float(pts[0][0]) + 2.5, Shops.ground_y(pts[0][0], pts[0][1]), pts[0][1])

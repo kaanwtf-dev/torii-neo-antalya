@@ -49,7 +49,7 @@ func _ready() -> void:
 	var au := Audio.new(); au.name = "Audio"; add_child(au); au.setup(world, p.cam)
 	# the red bike, parked where it is in 7.2, and Bandit next to her (both exported from 7.2)
 	var bike: Node3D = load("res://assets/bike/bike.glb").instantiate()
-	Tint.apply(bike)
+	Tint.apply(bike); BikeLook.fix_bars(bike)
 	world.add_child(bike); bike.position = Vector3(-20, 0, -11); bike.rotation.z = .13
 	p.set_bike(bike)
 	var ban := Node3D.new(); ban.name = "Bandit"; ban.set_script(load("res://scripts/bandit.gd"))
@@ -686,9 +686,9 @@ func _dev_bikeclose(p: Node3D, base: String) -> void:
 		var miss := []
 		for s in ["m", "p"]:
 			var hand: Vector3 = sk.global_transform * (sk.get_bone_global_pose(sk.find_bone("elb_" + s)) * p.pose._ikr["hand" + s])
-			var gx: float = -.33 if s == "m" else .33
-			miss.append("%s hand %.3f" % [s, hand.distance_to(p.bike.global_transform * Vector3(gx, 1.28, .72))])
-		print("BIKECLOSE ", mode, " speed %.1f crank %.2f " % [p.bspeed, p.crank.rotation.x], miss)
+			var gx: float = -BikeLook.GRIP.x if s == "m" else BikeLook.GRIP.x
+			miss.append("%s hand %.3f" % [s, hand.distance_to(p.bike.global_transform * Vector3(gx, BikeLook.GRIP.y, BikeLook.GRIP.z))])
+		print("BIKECLOSE ", mode, " lean %.0f" % rad_to_deg(Quaternion(sk.get_bone_pose_rotation(sk.find_bone("body"))).get_euler().x), " speed %.1f crank %.2f " % [p.bspeed, p.crank.rotation.x], miss)
 		for v in [["side", Vector3(3.6, 1.3, 0)], ["front", Vector3(-1.2, 1.6, -3.6)], ["back", Vector3(.6, 2.0, 3.8)], ["feet", Vector3(3.2, .5, .4)], ["chase", null]]:
 			if v[1] == null: p.cam.make_current()
 			else:

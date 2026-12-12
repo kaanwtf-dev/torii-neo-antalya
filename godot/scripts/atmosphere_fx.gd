@@ -9,7 +9,7 @@
 #   spray    sea spray along the shore when she's at the beach, stronger in the gusts
 #   moths    circling the lamp heads round her after dark (not in the rain)
 #   motes    dust in the sunlight on clear days
-#   litter   leaves (orange-tree orange, green, brown) and bits of paper skittering along the ground in the wind
+#   litter   leaves (orange-tree orange, green, brown, yellow) skittering along the ground in the wind
 extends Node
 
 const PI2 := 6.2831853
@@ -120,8 +120,8 @@ void vertex() {
 	vec3 cp = INV_VIEW_MATRIX[3].xyz;
 	float dist = length(p - cp);
 	vis *= smoothstep(0.8, 1.6, dist) * (1.0 - smoothstep(5.0, 7.5, dist)) * (0.55 + 0.45 * sin(tm * 2.0 + r.x * 50.0));
-	vcol = vec4(1.0, 0.95, 0.78, 0.7);
-	vec3 w = bill(p, VERTEX.xy, 0.075, INV_VIEW_MATRIX);
+	vcol = vec4(1.0, 0.86, 0.55, 0.5);
+	vec3 w = bill(p, VERTEX.xy, 0.04, INV_VIEW_MATRIX);
 	VERTEX = (VIEW_MATRIX * vec4(w, 1.0)).xyz;
 	NORMAL = vec3(0.0, 0.0, 1.0);
 }
@@ -195,15 +195,15 @@ func _ready() -> void:
 			i.set_pixel(x, y, Color(1, 1, 1, 1.0 if d > 2.4 and d < 3.7 else 0.0)))
 	var moth := _img(4, 4, func(i: Image):
 		i.fill(Color(1, 1, 1, 0)); i.fill_rect(Rect2i(0, 1, 4, 2), Color(1, 1, 1)); i.set_pixel(1, 3, Color(1, 1, 1)); i.set_pixel(2, 3, Color(1, 1, 1)))
-	# litter: an orange leaf, a green leaf, a brown leaf, a bit of white paper (8 x 8 each, clean flat colours)
+	# litter: an orange leaf, a green leaf, a brown leaf, a yellow leaf (8 x 8 each, clean flat colours)
 	var litter := _img(32, 8, func(i: Image):
 		i.fill(Color(0, 0, 0, 0))
-		var cols := [Color("e8892f"), Color("6f9b3c"), Color("9c6b3a")]
-		for k in 3:
+		var cols := [Color("e8892f"), Color("6f9b3c"), Color("9c6b3a"), Color("d9b23a")]   # 8.9: a yellow leaf, no paper square
+		for k in 4:
 			for y in 8: for x in 8:
 				var u := (x - 3.5) / 3.6; var v := (y - 3.5) / 2.2
 				if u * u + v * v < 1.0: i.set_pixel(k * 8 + x, y, cols[k] if x != 4 else (cols[k] as Color).darkened(.2))
-		i.fill_rect(Rect2i(25, 1, 6, 6), Color("f2efe6")); i.fill_rect(Rect2i(26, 3, 4, 1), Color("b9c2cf")); i.fill_rect(Rect2i(26, 5, 3, 1), Color("b9c2cf")))
+		)
 	var pud := _img(16, 16, func(i: Image):
 		i.fill(Color(0, 0, 0, 0))
 		for y in 16: for x in 16:
@@ -216,7 +216,7 @@ func _ready() -> void:
 	_field("steam", 64, V_PUFF, puff, Vector3.ONE)
 	_field("spray", 72, V_PUFF, puff, Vector3.ONE)
 	_field("moths", 36, V_MOTH, moth, Vector3.ONE)
-	_field("motes", 70, V_MOTE, white, Vector3(12, 6, 12))
+	_field("motes", 40, V_MOTE, puff, Vector3(12, 6, 12))   # 8.9: round warm specks, not white squares
 	_field("litter", 44, V_LITTER, litter, Vector3(30, 4, 30))
 	var sp: ShaderMaterial = fields["spray"]["mat"]
 	sp.set_shader_parameter("rise", 1.7); sp.set_shader_parameter("rate", .55); sp.set_shader_parameter("size0", .3)

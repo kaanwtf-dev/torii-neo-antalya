@@ -65,7 +65,7 @@ func head(x: float, y: float = 0.0, z: float = 0.0) -> void:
 # bike's live transform (so lean, drift slide and bumps carry over), and each arm and leg is solved as a 2-bone
 # chain (shoulder-elbow-hand, hip-knee-ankle). The torso leans forward just as far as her arms need to reach.
 # crank_a = the bike's crank angle (its pedals turn with it); push 0..1 = how hard she is pedalling (bob + sway).
-const BK_GRIP := Vector3(.33, 1.28, .72)      # the +x grip (her left hand); the right one is mirrored
+const BK_GRIP := BikeLook.GRIP      # the +x grip (her left hand); the right one is mirrored
 const BK_SEAT := Vector3(0, 1.21, -.21)       # where the middle of her hip joints sits: the front half of the saddle
 const BK_CRANK := Vector3(0, .5, .05)         # crank axle
 const BK_PEDAL := Vector3(.135, .16, 0)        # pedal: out from the frame, crank arm length

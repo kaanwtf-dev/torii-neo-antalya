@@ -112,7 +112,7 @@ func _pick() -> String:
 	var h := _hour(); var L := SaveBridge.get_i("lvl", 1)
 	var questing: bool = Quests.me != null and not Quests.me.qa.is_empty()
 	var busy := _fighting()
-	if Missions.me and Missions.me.step >= 0 and str(Missions.me._st().get("t", "")) in ["boss", "zone", "deliver", "choice"]: busy = true
+	if Missions.me and Missions.me.step >= 0 and str(Missions.me._st().get("t", "")) in ["boss", "kill", "zone", "deliver", "choice"]: busy = true   # 8.9: + kill steps
 	var pool := []; var tot := 0.0
 	for id in EV:
 		var E: Dictionary = EV[id]

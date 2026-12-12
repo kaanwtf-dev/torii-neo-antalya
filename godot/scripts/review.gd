@@ -117,7 +117,7 @@ static func level_label() -> String: return "🔁 WORD REVIEW: %s" % ["OFF", "SO
 static func cycle_level() -> void: SaveBridge.data["rvset"] = (level() + 1) % 3
 
 # every word she has met that the course can quiz (book words + the city words Sehir merged in)
-static func met_words() -> Array:
+static func met_words(every := false) -> Array:   # every: + words outside WORDS (the book only)
 	if Lessons.me == null: return []
 	var ws = SaveBridge.data.get("words", [])
 	if not (ws is Array): return []
@@ -132,6 +132,13 @@ static func met_words() -> Array:
 		var f: Dictionary = out[at[tr]]; var en := str(x.get("en", ""))
 		if en != "" and not (en.to_lower() in str(f.get("en", "")).to_lower()):
 			f = f.duplicate(); f["en"] = "%s / %s" % [f.get("en", ""), en]; out[at[tr]] = f
+	# 8.9: words she learnt from the city (Sehir cards) or a story line aren't in WORDS: list them too, so the
+	# book shows every word the save (and the HUD's WORDS count) has
+	for tr in (have.keys() if every else []):
+		if at.has(tr): continue
+		var e := Sehir.by_tr(tr)
+		at[tr] = out.size()
+		out.append({"tr": tr, "en": str(e.get("en", "…")), "e": str(e.get("e", "💬"))})
 	return out
 
 static func unit_tip(u := -1) -> String:
@@ -254,7 +261,7 @@ func _after(score: Array) -> void:
 func try_talk(p: Node3D) -> bool:
 	if _talk_cd > 0.0 or p.global_position.x > 400 or hud == null: return false
 	var n := Npc.find_near(p.global_position, 2.2)
-	if n == null or n.mode in ["kaan", "puppet"]: return false
+	if n == null or n.mode in ["kaan", "puppet"] or not n.has_meta("ambient"): return false   # 8.9: passers-by only
 	_talk_cd = 1.0
 	n.face(p.global_position)
 	var id := n.get_instance_id()
@@ -294,7 +301,7 @@ func try_talk(p: Node3D) -> bool:
 # ---------------------------------------------------------------- the word book (inventory_ui.gd's 📚 SÖZLÜK tab)
 # rows weakest first: [tr, en, emoji, box]
 static func book_rows() -> Array:
-	var rows := met_words().map(func(w): return [str(w["tr"]), str(w["en"]), str(w.get("e", "")), box(str(w["tr"]))])
+	var rows := met_words(true).map(func(w): return [str(w["tr"]), str(w["en"]), str(w.get("e", "")), box(str(w["tr"]))])
 	rows.sort_custom(func(a, b): return a[3] < b[3] or (a[3] == b[3] and a[0] < b[0]))
 	return rows
 

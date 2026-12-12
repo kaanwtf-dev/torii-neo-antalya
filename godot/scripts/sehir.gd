@@ -83,6 +83,12 @@ static func w(id: String) -> Dictionary:
 	_warn("no word '%s' in sehir.json" % id)
 	return {}
 
+# 8.9: the entry whose Turkish is tr (the save stores the Turkish, not the id); {} if none
+static func by_tr(tr: String) -> Dictionary:
+	data()
+	for e in _ids.values(): if str((e as Dictionary).get("tr", "")) == tr: return e
+	return {}
+
 static func has(id: String) -> bool:
 	data(); return _ids.has(id)
 

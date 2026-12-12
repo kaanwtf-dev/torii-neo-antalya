@@ -25,6 +25,44 @@ var _tires: Array = []
 var _dev: Array = []
 var _t := 0.0
 
+# 8.9: bike.glb's bar sat ~1 m ahead of the saddle and floated over the wheel (no stem, no fork), so she
+# leaned ~45° to reach it. The bar + grips move back/up to GRIP (ToriiPose.BK_GRIP reads it) and a head
+# tube, a stem and a two-blade fork are added in the frame's / bar's own materials. main + quests call it.
+const GRIP := Vector3(.30, 1.46, .36)          # the +x grip; the -x one is mirrored
+const _OLD_BAR := Vector3(0, 1.28, .72)
+static func fix_bars(b: Node3D) -> void:
+	if b == null or b.has_meta("bars89"): return
+	b.set_meta("bars89", true)
+	var frame_m: Material = null; var bar_m: Material = null
+	for c in b.find_children("*", "MeshInstance3D", true, false):
+		var mi := c as MeshInstance3D
+		if mi.get_parent() != b and mi.get_parent().name != "bike": continue
+		if mi.position.distance_to(Vector3(0, 1.02, 0)) < .01: frame_m = _surf(mi)
+		if absf(mi.position.y - _OLD_BAR.y) < .01 and absf(mi.position.z - _OLD_BAR.z) < .01:
+			if mi.position.x == 0.0: bar_m = _surf(mi)
+			mi.position = Vector3(signf(mi.position.x) * GRIP.x, GRIP.y, GRIP.z)
+	var par: Node3D = b.find_child("bike", true, false) as Node3D
+	if par == null: par = b
+	var head_lo := Vector3(0, .96, .6); var head_hi := Vector3(0, 1.12, .55)
+	_tube(par, head_lo, head_hi, .035, frame_m)                                   # head tube
+	_tube(par, head_hi, Vector3(0, GRIP.y, GRIP.z), .025, bar_m)                  # stem up to the bar
+	for x in [-.075, .075]:                                                       # fork blades to the hub
+		_tube(par, Vector3(x * .6, head_lo.y, head_lo.z), Vector3(x, .5, .78), .02, frame_m)
+
+static func _surf(mi: MeshInstance3D) -> Material:
+	if mi.material_override: return mi.material_override
+	if mi.get_surface_override_material(0): return mi.get_surface_override_material(0)
+	return mi.mesh.surface_get_material(0) if mi.mesh.get_surface_count() > 0 else null
+
+static func _tube(par: Node3D, a: Vector3, z: Vector3, r: float, m: Material) -> void:
+	var cm := CylinderMesh.new(); cm.top_radius = r; cm.bottom_radius = r; cm.height = a.distance_to(z)
+	cm.radial_segments = 6; cm.rings = 1
+	var mi := MeshInstance3D.new(); mi.mesh = cm; mi.material_override = m; mi.name = "Bar89"
+	var up := (z - a).normalized()
+	var side := up.cross(Vector3.RIGHT).normalized() if absf(up.x) < .9 else Vector3.FORWARD
+	mi.transform = Transform3D(Basis(up.cross(side).normalized(), up, side).orthonormalized(), (a + z) * .5)
+	par.add_child(mi)
+
 func setup(b: Node3D, p: Node) -> void:
 	bike = b; player = p
 	for a in OS.get_cmdline_user_args():
@@ -127,14 +165,14 @@ func _build() -> void:
 	# zil: a gold half-dome bell on the left of the handlebar
 	var sm := SphereMesh.new(); sm.radius = .06; sm.height = .06; sm.is_hemisphere = true
 	sm.radial_segments = 10; sm.rings = 3
-	_bell = _mi(sm, _mat(_col("zil"), .35), Vector3(-.22, 1.33, .72), bike)
+	_bell = _mi(sm, _mat(_col("zil"), .35), Vector3(-.19, GRIP.y + .05, GRIP.z), bike)
 	# zincirb: a chrome chainring beside the crank (axis along x, like the cranks turn)
 	var tm := TorusMesh.new(); tm.inner_radius = .12; tm.outer_radius = .16; tm.rings = 18; tm.ring_segments = 6
 	_ring = _mi(tm, _mat(_col("zincirb"), .25), Vector3(.06, .5, .05), bike)
 	_ring.rotation.z = PI / 2
 	var mm := _ring.material_override as StandardMaterial3D; mm.metallic = .8; mm.roughness = .25
 	# far: a lamp under the bar — housing in the item's neon colour, a warm white face, a halo and a spot
-	_lamp = Node3D.new(); _lamp.name = "Headlight"; _lamp.position = Vector3(0, 1.18, .84); bike.add_child(_lamp)
+	_lamp = Node3D.new(); _lamp.name = "Headlight"; _lamp.position = Vector3(0, 1.14, .66); bike.add_child(_lamp)
 	var hb := BoxMesh.new(); hb.size = Vector3(.16, .12, .08)
 	_mi(hb, _mat(_col("far"), .6), Vector3(0, 0, -.01), _lamp)
 	var lb := BoxMesh.new(); lb.size = Vector3(.12, .08, .02)
