@@ -160,7 +160,7 @@ static func is_new() -> bool:
 # a brand-new save that 7.2 also loads as a fresh 7.0+ game
 static func _defaults() -> void:
 	for kv in [["v", 3], ["lvlv", 2], ["lvl", 1], ["xp", 0], ["need", 60], ["mh", 100], ["mm", 100], ["ms", 100],
-			["lira", 0], ["kills", 0], ["weap", ["katana"]], ["wi", 0], ["dur", {"katana": 46}], ["next", 0], ["mid", null]]:
+			["lira", 0], ["kills", 0], ["weap", ["katana"]], ["wi", 0], ["dur", {"katana": 46}], ["next", 0], ["mid", null], ["tarih", []]]:
 		if not data.has(kv[0]): data[kv[0]] = kv[1]
 
 static func get_i(k: String, def := 0) -> int:

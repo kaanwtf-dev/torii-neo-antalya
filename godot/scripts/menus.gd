@@ -25,7 +25,7 @@ const PINK := Color("ff5fa2")
 const CYAN := Color("7bf7ff")
 const GOLD := Color("ffd66b")
 const PURP := Color("b06bff")
-var GAME_VER := "ALPHA 9.3 · ESKİ ŞEHİR"
+var GAME_VER := "ALPHA 9.4 · TARİH"
 var PATCHES: Array = []
 var _gpatches := 0                     # how many of PATCHES are Godot notes (shown in full)
 var torii: CharacterBody3D
@@ -516,6 +516,7 @@ func _guide_list() -> Array:
 		"Out in the city: the three [b]trickster gods[/b] bet 40₺ on a coin toss, [b]fountains[/b] heal you, [b]simit carts[/b] sell simit, and the [b]DJ decks[/b] at Club Holo are yours."],
 		"x": ["Missions done: [b]%d / 20[/b]%s" % [mini(20, SaveBridge.get_i("next")), " · 🌴 FREE PLAY" if SaveBridge.data.get("done") == true else ""]]})
 	out.append(Sehir.guide())             # 📖 reading the city (8.3)
+	out.append(Tarih.guide())             # 📜 history plaques (9.4)
 	out.append(Review.guide())            # 🔁 remembering words (8.5)
 	out.append({"id": "saves", "ic": "💾", "n": "Saving", "t": "KAYIT · SAVING", "l": [
 		"The game saves by itself, all the time. [b]💾 SAVE & LOAD[/b] on this pause menu gives you a file to keep somewhere safe.",
@@ -630,7 +631,7 @@ func _process(dt: float) -> void:
 
 # setPrompt's picks, in 7.2's order: vendors, quest givers, tutors, tavla, Kaan, the gods / fountains / simit
 # / DJ, chests, the bike. Looked up by class name so a system that isn't wired yet just doesn't speak.
-const PROMPTERS := ["Shops", "Quests", "Encounters", "Tutors", "Tavla", "Hotspots", "Sacramento", "Interactables", "Missions", "Items"]
+const PROMPTERS := ["Shops", "Quests", "Encounters", "Tutors", "Tavla", "Hotspots", "Sacramento", "Tarih", "Interactables", "Missions", "Items"]
 static var _cls := {}
 static func _sys(cname: String) -> Object:
 	if _cls.is_empty():

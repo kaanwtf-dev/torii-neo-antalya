@@ -398,6 +398,7 @@ func _kaan() -> void:
 
 # ---------------------------------------------------------------- E: ring Kaan at work
 func _near(p: Node3D) -> bool:
+	if Quests.me and is_instance_valid(Quests.me.kaan_out): return false       # 9.4: he is standing right here
 	return p != null and Vector2(p.global_position.x, p.global_position.z).distance_to(KDOOR) < 2.2 and absf(p.global_position.y) < 2.0
 
 func prompt(p: Node3D) -> String:

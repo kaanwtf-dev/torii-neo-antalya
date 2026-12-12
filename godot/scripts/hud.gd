@@ -347,7 +347,7 @@ func say(who_: String, lines: Array, done := Callable()) -> void:
 
 func _show_line() -> void:
 	box.visible = true; Overlay.open("say")
-	if UiScale.k() != 1.0: box.size = Vector2(720, 130)      # bigger text: the box fits each line again
+	box.size = Vector2(720, 130)      # bigger text: the box fits each line again
 	who.text = _say_who; line.text = str(_say_q[0]); hint.text = "[E/Enter ✓] continue  ·  ESC skip"
 	Reading.note(str(_say_q[0]), _say_who)
 
@@ -464,6 +464,7 @@ func _process(dt: float) -> void:
 	# bigger text (UiScale): the call box grows up from the bottom edge, the toasts and a tall choice box stay on screen
 	# (y measured from the bottom edge: Screen.bottom = as built at 720 high)
 	if UiScale.k() == 1.0: toasts.position.y = Screen.bottom(210.0 if box.visible else 300.0)
+	if UiScale.k() == 1.0 and box.visible: box.position.y = minf(Screen.bottom(560.0), Screen.bottom(700.0) - box.size.y)      # 9.4: a long line grows upwards, never off the screen
 	else:
 		if box.visible: box.position.y = maxf(8.0, minf(Screen.bottom(560.0), Screen.bottom(690.0) - box.size.y))      # bottom at 690 like 100%: clear of SAVE & LOAD
 		toasts.position.y = minf(Screen.bottom(210.0), box.position.y - 350.0) if box.visible else Screen.bottom(300.0)

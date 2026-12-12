@@ -334,7 +334,11 @@ func _quests() -> void:
 		_rich(body, "\n[color=#9a94a8]Side quests started: %d — talk to people with a gold [b]![/b] over their heads.[/color]" % q.size(), 13, 840)
 
 # 8.5 📚 SÖZLÜK: every word she has met, weakest first, with its review stars (Review's Leitner boxes); click = hear it
+var _tarih := false                          # 9.4: the TARİH page (history plaques) is open
 func _words_tab() -> void:
+	var hb := _btn("📜 TARİH · history  %d/%d   %s" % [Tarih.found().size(), Tarih.data().size(), "▲ close" if _tarih else "▼ open"], func(): _tarih = not _tarih; render(), GOLD, 14)
+	hb.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; body.add_child(hb)
+	if _tarih: Tarih.page(self, body); return
 	var rows := Review.book_rows()
 	var m := rows.filter(func(r): return r[3] >= 5).size()
 	_rich(body, "[b]📚 SÖZLÜK · your word book[/b] — [color=#ffd66b]%d[/color] words met · [color=#ffd66b]%d[/color] with ★★★★★ · next 🧠 INT at %d\n[color=#9a94a8]Weakest first. Click a word to hear it. Words come back as quick questions; every right answer adds a star.[/color]" % [

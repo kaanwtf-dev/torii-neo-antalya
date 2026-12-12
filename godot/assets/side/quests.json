@@ -49,6 +49,93 @@
     "Queen of the mountain. I say it with only a little pain. 🚲",
     "Rematch next year. Maybe."
    ]
+  },
+  {
+   "id": "nese",
+   "name": "SİMİTÇİ NEŞE 🥯",
+   "x": -198.4,
+   "z": -23.5,
+   "y": 0.22,
+   "npc": {
+    "kind": "female",
+    "img": 4,
+    "ry": 1.57,
+    "look": 211,
+    "cart": "simit"
+   },
+   "chat": [
+    "<i>Taze simit!</i> Fresh simit! 🥯 Kaan already ate two today.",
+    "<i>Afiyet olsun!</i> Enjoy it! 😊"
+   ]
+  },
+  {
+   "id": "madenci",
+   "name": "HAYALET MADENCİ 👻",
+   "x": -186.0,
+   "z": -79.5,
+   "y": 0.05,
+   "npc": {
+    "kind": "male",
+    "img": 1,
+    "ry": 0.0,
+    "look": -1,
+    "ghost": true
+   },
+   "chat": [
+    "<i>Tavam burada.</i> My pan is here. I am a happy ghost now. 👻",
+    "<i>Altın ağır, dostluk hafif.</i> Gold is heavy, friendship is light."
+   ]
+  },
+  {
+   "id": "deniz",
+   "name": "KAPTAN DENİZ 🚢",
+   "x": -197.6,
+   "z": -51.5,
+   "y": 0.22,
+   "npc": {
+    "kind": "male",
+    "img": 3,
+    "ry": 1.57,
+    "look": 377
+   },
+   "chat": [
+    "<i>Gemiye hoş geldin!</i> Welcome aboard! 🚢",
+    "The whole ship still talks about your dance. <i>Ne güzel bir gece!</i> (What a lovely night!)"
+   ]
+  },
+  {
+   "id": "gul",
+   "name": "BAHÇIVAN GÜL 🌹",
+   "x": -56.5,
+   "z": 47.6,
+   "y": 0.07,
+   "npc": {
+    "kind": "female",
+    "img": 2,
+    "ry": 3.14,
+    "look": 145
+   },
+   "chat": [
+    "<i>Sincaplar seni seviyor.</i> The squirrels love you. 🐿",
+    "<i>Güller çok güzel, değil mi?</i> The roses are very pretty, aren't they? 🌹"
+   ]
+  },
+  {
+   "id": "deren",
+   "name": "DEREN 📘",
+   "x": -238,
+   "z": -100,
+   "y": 0.05,
+   "npc": {
+    "kind": "female",
+    "img": 5,
+    "ry": 1.57,
+    "look": 93
+   },
+   "chat": [
+    "<i>Ödevim bitti!</i> My homework is finished! 📘",
+    "My teacher gave me a star. <i>Teşekkür ederim, öğretmenim!</i> (Thank you, my teacher!)"
+   ]
   }
  ],
  "QUESTS": [
@@ -1121,6 +1208,587 @@
        "lv": 1,
        "n": "Işıkdağ Zinciri"
       }
+     }
+    }
+   ]
+  },
+  {
+   "id": "mola",
+   "giver": "nese",
+   "t": "KAAN'IN MOLASI · KAAN'S BREAK",
+   "parts": [
+    {
+     "n": "Simit ve çay · Simit and tea",
+     "rl": 1,
+     "xp": 160,
+     "who": "KAAN ❤",
+     "intro": [
+      "Torii! <i>Kaan bugün çok çalışıyor.</i> 😟 (Kaan is working a lot today.)",
+      "He works in the <b>Ziggurat</b>, over the bridge. He forgot his lunch and his <b>mola</b> (break) is short!",
+      "<i>Ona simit ve çay götür!</i> (Take him a simit and a tea!) 🥯☕ Go before the tea is cold."
+     ],
+     "steps": [
+      {
+       "t": "deliver",
+       "to": [
+        -242.4,
+        -50,
+        "<i>Çay hâlâ sıcak!</i> (The tea is still hot!)"
+       ],
+       "from": [
+        -198.4,
+        -23.5
+       ],
+       "time": 75,
+       "bn": "SİMİT VE ÇAY",
+       "lab": "Cross Tower Bridge to Kaan's office door at the Ziggurat 🥯☕",
+       "kaan": [
+        -244.3,
+        -50.0,
+        1.5708
+       ]
+      },
+      {
+       "t": "choice",
+       "x": -243,
+       "z": -50,
+       "who": "KAAN ❤",
+       "whoShort": "Kaan",
+       "lab": "Talk to Kaan ❤",
+       "q": "\"Torii! Canım! <b>Bana ne getirdin?</b>\" <i>(Torii! My dear! What did you bring me?)</i>",
+       "opts": [
+        {
+         "t": "Sana simit ve çay getirdim.",
+         "en": "I brought you a simit and a tea.",
+         "r": "Simit! Çay! Sen bir meleksin. 😍 <i>(You are an angel.)</i>",
+         "ok": true
+        },
+        {
+         "t": "Ben bir simitim.",
+         "en": "I am a simit.",
+         "r": "Then I will have to eat you. 😏"
+        },
+        {
+         "t": "Çayı Bandit içti.",
+         "en": "Bandit drank the tea.",
+         "r": "Bandit! Not again! 🐕"
+        },
+        {
+         "t": "Simit yok, çay yok.",
+         "en": "No simit, no tea.",
+         "r": "I can smell it, aşkım. 😄"
+        }
+       ],
+       "kaan": [
+        -244.3,
+        -50.0,
+        1.5708
+       ]
+      },
+      {
+       "t": "choice",
+       "x": -243,
+       "z": -50,
+       "who": "KAAN ❤",
+       "whoShort": "Kaan",
+       "lab": "Talk to Kaan ❤",
+       "q": "*he is already eating* \"Mmm! <b>Ellerine sağlık!</b>\" <i>(Health to your hands!)</i> What do you say back?",
+       "opts": [
+        {
+         "t": "Afiyet olsun!",
+         "en": "Enjoy your meal!",
+         "r": "Aferin sana! ❤ <i>(Well done!)</i>",
+         "ok": true
+        },
+        {
+         "t": "Geçmiş olsun!",
+         "en": "Get well soon!",
+         "r": "I am not sick, I am just hungry! 😂"
+        },
+        {
+         "t": "İyi yolculuklar!",
+         "en": "Have a good trip!",
+         "r": "I am only going back to my desk. 😂"
+        },
+        {
+         "t": "Hoş geldin!",
+         "en": "Welcome!",
+         "r": "I work here, aşkım. 😂"
+        }
+       ],
+       "kaan": [
+        -244.3,
+        -50.0,
+        1.5708
+       ]
+      }
+     ],
+     "outro": [
+      "<i>Molam bitti.</i> (My break is over.) But now I can finish the day. ❤",
+      "<i>mola</i> = break · <i>simit</i> = sesame ring · <i>aç</i> = hungry. <i>Artık aç değilim!</i> (I'm not hungry any more!)",
+      "<i>Seni seviyorum, Torii. Akşam görüşürüz!</i> (I love you, Torii. See you this evening!)"
+     ],
+     "reward": {
+      "lira": 200,
+      "bag": {
+       "lokum": 1
+      },
+      "teach": [
+       "mola",
+       "simit",
+       "çay",
+       "aç"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "altin",
+   "giver": "madenci",
+   "t": "HAYALETİN TAVASI · THE GHOST'S PAN",
+   "parts": [
+    {
+     "n": "Altın tava · The gold pan",
+     "rl": 2,
+     "xp": 240,
+     "intro": [
+      "<i>Ooooo... Korkma!</i> (Don't be afraid!) 👻 I came here for gold in 1849. I never left.",
+      "<i>Tavam kayıp!</i> (My pan is lost!) Every miner has a <b>tava</b>: you wash the river sand in it and look for <b>altın</b>, gold.",
+      "A goblin took it just now. <i>Hırsız orada!</i> (The thief is over there!) Please, catch him!"
+     ],
+     "steps": [
+      {
+       "t": "chase",
+       "mk": "goblin",
+       "tag": "🍳 HIRSIZ",
+       "path": [
+        [
+         -189,
+         -50
+        ],
+        [
+         -189,
+         -62
+        ],
+        [
+         -189,
+         -78.5
+        ],
+        [
+         -176,
+         -79.5
+        ],
+        [
+         -164.2,
+         -79
+        ],
+        [
+         -162.5,
+         -62
+        ],
+        [
+         -163.5,
+         -45
+        ],
+        [
+         -176,
+         -43.5
+        ],
+        [
+         -188,
+         -43.5
+        ]
+       ],
+       "sp": 7.4,
+       "lose": 70,
+       "bn": "HIRSIZI YAKALA · CATCH THE THIEF",
+       "caught": "He drops the pan and the gold!",
+       "lab": "Catch the goblin with the gold pan 🍳"
+      },
+      {
+       "t": "collect",
+       "item": "altin",
+       "n": 5,
+       "pickups": [
+        [
+         -189.5,
+         -50
+        ],
+        [
+         -187.2,
+         -57.5
+        ],
+        [
+         -189.8,
+         -66
+        ],
+        [
+         -187,
+         -77.5
+        ],
+        [
+         -174.5,
+         -62.9
+        ]
+       ],
+       "lab": "Pick up the gold he lost on Front Street ✨"
+      },
+      {
+       "t": "choice",
+       "x": -186.0,
+       "z": -79.5,
+       "who": "HAYALET MADENCİ 👻",
+       "whoShort": "the ghost",
+       "lab": "Give the pan back 👻",
+       "q": "\"<b>Tavam nerede?</b>\" <i>(Where is my pan?)</i>",
+       "opts": [
+        {
+         "t": "Tavan burada!",
+         "en": "Your pan is here!",
+         "r": "Tavam! Canım tavam! 😭 <i>(My pan! My dear pan!)</i>",
+         "ok": true
+        },
+        {
+         "t": "Tavan çok komik.",
+         "en": "Your pan is very funny.",
+         "r": "It is a serious pan. 😐"
+        },
+        {
+         "t": "Tavanı yedim.",
+         "en": "I ate your pan.",
+         "r": "You... ate... iron? 😨"
+        },
+        {
+         "t": "Hayalet yok.",
+         "en": "There is no ghost.",
+         "r": "I am right here! Boo! 👻"
+        }
+       ]
+      }
+     ],
+     "outro": [
+      "<i>Teşekkür ederim!</i> Keep this gold. A ghost has no pockets.",
+      "I will tell you something true. <i>Altın için geldik, ama burası Nisenan halkının eviydi.</i> (We came for gold, but this was the home of the Nisenan people.) We did them great harm. People should know that.",
+      "<i>altın</i> = gold · <i>tava</i> = pan · <i>hayalet</i> = ghost · <i>halk</i> = a people."
+     ],
+     "reward": {
+      "lira": 350,
+      "teach": [
+       "altın",
+       "tava",
+       "hayalet",
+       "halk"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "parti",
+   "giver": "deniz",
+   "t": "GEMİDE PARTİ · PARTY ON THE SHIP",
+   "parts": [
+    {
+     "n": "Işıklar ve dans · Lights and dancing",
+     "rl": 1,
+     "xp": 220,
+     "intro": [
+      "<i>Hoş geldin!</i> This is the TORİİ SULTAN. Yes, like you! 🚢",
+      "<i>Bu akşam gemide parti var!</i> (There is a party on the ship this evening!) But five light bulbs are out.",
+      "They are lying around on all four <b>decks</b> (<i>güverte</i>). <i>Işıkları bulur musun?</i> (Can you find the lights?) 💡"
+     ],
+     "steps": [
+      {
+       "t": "collect",
+       "item": "ampul",
+       "n": 5,
+       "y3": true,
+       "pickups": [
+        [
+         -205.7,
+         -44,
+         1.4
+        ],
+        [
+         -211.2,
+         -93,
+         1.4
+        ],
+        [
+         -207.6,
+         -79.5,
+         5.0
+        ],
+        [
+         -214.4,
+         -73.5,
+         8.4
+        ],
+        [
+         -211.2,
+         -67.6,
+         11.6
+        ]
+       ],
+       "lab": "Find the five light bulbs on the ship, up to the top deck 💡"
+      },
+      {
+       "t": "choice",
+       "x": -197.6,
+       "z": -51.5,
+       "who": "KAPTAN DENİZ 🚢",
+       "whoShort": "the captain",
+       "lab": "Tell the captain 🚢",
+       "q": "\"<b>Işıklar yanıyor mu?</b>\" <i>(Are the lights on?)</i>",
+       "opts": [
+        {
+         "t": "Evet, ışıklar yanıyor!",
+         "en": "Yes, the lights are on!",
+         "r": "Harika! <i>(Wonderful!)</i> Müzik! 🎶",
+         "ok": true
+        },
+        {
+         "t": "Evet, gemi yanıyor!",
+         "en": "Yes, the ship is burning!",
+         "r": "WHAT?! 🔥 ...Oh. Very funny."
+        },
+        {
+         "t": "Hayır, ben ışığım.",
+         "en": "No, I am the light.",
+         "r": "That is beautiful, but I need bulbs."
+        },
+        {
+         "t": "Işık ne kadar?",
+         "en": "How much is the light?",
+         "r": "It is not for sale!"
+        }
+       ]
+      },
+      {
+       "t": "dance",
+       "x": -207.6,
+       "z": -79.5,
+       "y": 5.0,
+       "r": 3.5,
+       "secs": 10,
+       "party": [
+        [
+         -209.6,
+         -81.4,
+         1.0,
+         "female",
+         1
+        ],
+        [
+         -205.9,
+         -81.9,
+         -0.7,
+         "male",
+         5
+        ],
+        [
+         -210.2,
+         -78.6,
+         1.6,
+         "male",
+         2
+        ]
+       ],
+       "lab": "Dance at the party on the second deck 💃"
+      }
+     ],
+     "outro": [
+      "<i>Çok güzel dans ediyorsun!</i> (You dance so well!) 💃 My ship is proud of her name.",
+      "<i>ışık</i> = light · <i>parti</i> = party · <i>dans</i> = dance · <i>güverte</i> = deck."
+     ],
+     "reward": {
+      "lira": 250,
+      "bag": {
+       "cay": 1
+      },
+      "teach": [
+       "ışık",
+       "parti",
+       "dans",
+       "güverte"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "sincap",
+   "giver": "gul",
+   "t": "PARKTAKİ SİNCAPLAR · SQUIRRELS IN THE PARK",
+   "parts": [
+    {
+     "n": "Sincap fotoğrafı · Squirrel photos",
+     "rl": 1,
+     "xp": 180,
+     "intro": [
+      "<i>Merhaba!</i> I look after Capitol Park. 🌳 <i>Burada çok ağaç var, çok sincap var!</i> (There are many trees here, and many squirrels!)",
+      "I want three photos for our wall. But they are shy: go too close and they run up the <b>ağaç</b> (tree).",
+      "<i>Yavaş yavaş!</i> (Slowly, slowly!) 📸"
+     ],
+     "steps": [
+      {
+       "t": "photo",
+       "n": 3,
+       "squirrels": true,
+       "range": 26,
+       "bn": "SİNCAP AVI · SQUIRREL HUNT",
+       "lab": "Photograph three squirrels in Capitol Park 🐿"
+      },
+      {
+       "t": "choice",
+       "x": -56.5,
+       "z": 47.6,
+       "who": "BAHÇIVAN GÜL 🌹",
+       "whoShort": "Gül",
+       "lab": "Show Gül the photos 📸",
+       "q": "\"Ne tatlı! <b>Bu sincap ne yiyor?</b>\" <i>(How sweet! What is this squirrel eating?)</i>",
+       "opts": [
+        {
+         "t": "Fındık yiyor.",
+         "en": "It is eating a hazelnut.",
+         "r": "Evet! Sincaplar fındık sever. 🌰 <i>(Squirrels love hazelnuts.)</i>",
+         "ok": true
+        },
+        {
+         "t": "Kebap yiyor.",
+         "en": "It is eating a kebab.",
+         "r": "In MY park? 😂"
+        },
+        {
+         "t": "Beni yiyor.",
+         "en": "It is eating me.",
+         "r": "They are small, but brave. 😂"
+        },
+        {
+         "t": "Çay içiyor.",
+         "en": "It is drinking tea.",
+         "r": "A very Turkish squirrel! ☕"
+        }
+       ]
+      },
+      {
+       "t": "choice",
+       "x": -56.5,
+       "z": 47.6,
+       "who": "BAHÇIVAN GÜL 🌹",
+       "whoShort": "Gül",
+       "lab": "Answer Gül 🌳",
+       "q": "\"<b>Sincap nerede?</b>\" <i>(Where is the squirrel?)</i> It sits up in the tree.",
+       "opts": [
+        {
+         "t": "Sincap ağaçta.",
+         "en": "The squirrel is in the tree.",
+         "r": "Doğru! <i>(Right!)</i> ağaç + ta = in the tree. 🌳",
+         "ok": true
+        },
+        {
+         "t": "Sincap denizde.",
+         "en": "The squirrel is in the sea.",
+         "r": "Can they swim?! 😂"
+        },
+        {
+         "t": "Sincap uçakta.",
+         "en": "The squirrel is on the plane.",
+         "r": "Where is it flying? ✈️"
+        },
+        {
+         "t": "Sincap ofiste.",
+         "en": "The squirrel is in the office.",
+         "r": "With Kaan? 😂"
+        }
+       ]
+      }
+     ],
+     "outro": [
+      "<i>Çok teşekkürler!</i> These go on the wall today. Here, a rose for you. 🌹",
+      "<i>sincap</i> = squirrel · <i>fındık</i> = hazelnut · <i>ağaç</i> = tree · <i>gül</i> = rose. My name is a rose too!"
+     ],
+     "reward": {
+      "lira": 180,
+      "teach": [
+       "sincap",
+       "fındık",
+       "ağaç",
+       "gül"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "odev",
+   "giver": "deren",
+   "t": "TÜRKÇE ÖDEVİ · TURKISH HOMEWORK",
+   "parts": [
+    {
+     "n": "Ödev · Homework",
+     "rl": 1,
+     "xp": 200,
+     "intro": [
+      "<i>Merhaba...</i> Do you speak Turkish? I work here at <b>CalSTRS</b>. We look after teachers' pensions.",
+      "And in the evening I go to a Turkish class! <i>Ödevim çok zor.</i> 😩 (My homework is very hard.)",
+      "It is all about word endings. <i>Bana yardım eder misin?</i> (Will you help me?)"
+     ],
+     "steps": [
+      {
+       "t": "drill",
+       "n": 3,
+       "x": -238,
+       "z": -100,
+       "who": "DEREN 📘",
+       "whoShort": "Deren",
+       "lab": "Help Deren with three word endings 📘"
+      },
+      {
+       "t": "choice",
+       "x": -238,
+       "z": -100,
+       "who": "DEREN 📘",
+       "whoShort": "Deren",
+       "lab": "One last question 📘",
+       "q": "\"Last one! How do I write: <b>I am a student</b>?\"",
+       "opts": [
+        {
+         "t": "Ben öğrenciyim.",
+         "en": "I am a student.",
+         "r": "Ben öğrenciyim! Yes! ✍️",
+         "ok": true
+        },
+        {
+         "t": "Ben öğretmensin.",
+         "en": "I are a teacher.",
+         "r": "Hmm, that says 'you are'... 🤔"
+        },
+        {
+         "t": "Ben ödevim.",
+         "en": "I am homework.",
+         "r": "That is how I FEEL. 😂"
+        },
+        {
+         "t": "Sen öğrencisin.",
+         "en": "You are a student.",
+         "r": "That's you, not me! 😄"
+        }
+       ]
+      }
+     ],
+     "outro": [
+      "<i>Ödev bitti! Sen çok iyi bir öğretmensin!</i> (The homework is finished! You are a very good teacher!) 🎉",
+      "<i>ödev</i> = homework · <i>öğretmen</i> = teacher · <i>zor</i> = hard, difficult."
+     ],
+     "reward": {
+      "lira": 200,
+      "int": 1,
+      "teach": [
+       "ödev",
+       "öğretmen"
+      ]
      }
     }
    ]

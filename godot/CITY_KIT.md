@@ -532,3 +532,11 @@ photo studio / post office: west / east side) with an alley at z -62.9 that line
 - Signs: `_plate(text, at, yaw, w, opts)` while building; `_signs()` paints all on one sheet (one mesh). Shop fronts share one sheet too.
 - Own people: `_walkers` (paths with heights), `PERSON` roles placed in `_people()`. 41_victorian skips `on_lot` (counted, not built).
 - Dev: `--cfold=DIR [--oldviews=street,ship] [--oldfps]`, `--cfoldwalk[=DIR]` (she walks promenade -> top deck -> alley -> overboard), `--noold`.
+
+**History + quests (9.4, class `Tarih`, quests.gd)**: 13 plaques in `assets/side/tarih.json` (id, x, z, ry = reading side, y = floor, where, word, tr, en);
+save field `tarih` = ids read. Facts were looked up (Wikipedia, NPS, parks.ca.gov, capitolmuseum.ca.gov): look new ones up too, don't write from memory.
+- Givers with an `npc` ({kind, img, ry, look, ghost, cart}) in `assets/side/quests.json` bring their own body and need `y` (they're made before these places are built).
+  Neşe (-198.4, -23.5), ghost miner (-186, -79.5), Kaptan Deniz (-197.6, -51.5), Gül (-56.5, 47.6), Deren (-238, -100). One part each is fine (the log counts).
+- New step kinds: `drill` (n word endings from Teach at her unit), `dance` (spot + `party` people), photo with `squirrels`, chase `mk: "goblin"`, collect points with
+  a height ([x, z, y] + `y3`), `kaan: [x, z, yaw]` (he stands at his office door while that quest runs).
+- Dev: `--tarihcheck` (headless, 15 s: every spot free and reachable, plays the five quests and all plaques; want `done bad=0`), `--tarihshots=DIR [--tarihviews=p_kopru,g_nese,ui]`.

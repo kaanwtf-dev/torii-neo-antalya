@@ -6,6 +6,11 @@ Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on to
 
 ## Current state (2026-12-11)
 
+- **ALPHA 9.4 · TARİH is on `build/next` = `main`** (published as a release). Lore + quests for the Sacramento places: 13 history
+  plaques (`scripts/tarih.gd`, `assets/side/tarih.json`, save field `tarih`, TARİH page inside the word book tab, reward for all)
+  and five one-part side quests in `assets/side/quests.json` (Kaan's lunch, the ghost's gold pan, party on the ship, squirrel
+  photos, Deren's homework). Details + step kinds: CITY_KIT.md section 13. The talk box now grows upwards when a line is long.
+  Dev: `--tarihcheck`, `--tarihshots=DIR`. This was the last part of the Sacramento run.
 - **ALPHA 9.3 · ESKİ ŞEHİR is on `build/next` = `main`** (published as a release). `scripts/eski_sehir.gd` (class EskiSehir): Old
   Sacramento on the downtown bank just north of Tower Bridge (four gold-rush shops with two fronts each, alley, steam engine, railroad
   museum, water tower, promenade, horses, saz player, strollers) and the riverboat TORİİ SULTAN, walkable up to the 4th deck.
@@ -226,6 +231,8 @@ Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on to
 - Never put Torii's real photo (`assets/screenshots/torii face.jpg`) in git — it's ignored on purpose.
 
 ## Log
+- 2026-12-12 Claude (9.4 builder): history plaques + five side quests (see Current state). Checked headless: all spots reachable, all five
+  quests and the plaque reward play through, `tarih` is saved. Cost at the promenade: 4.28 ms a frame with, 4.15 without (`--tarihfps`).
 - 2026-12-12 Claude (9.3 builder): Old Sacramento + the TORİİ SULTAN (see Current state). Walked headless: promenade to top deck, alley,
   overboard rescue. Frame cost on Front Street about 6-7 % (with / without, uncapped); the view from the bridge was not re-measured after the last savings.
 - 2026-12-12 Claude (builder): **9.2 KONGRE shipped**: Capitol, Capitol Park, Capitol Mall; fps with / without it the same (120-150). Boot close/reload clean, steps walked and ridden.

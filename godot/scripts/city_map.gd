@@ -666,6 +666,7 @@ static func _fill_keep_clear() -> void:
 						if not (st.get(k) is Array): continue
 						for pt in st[k]:
 							if pt is Array and pt.size() >= 2: keep_clear(float(pt[0]), float(pt[1]), 4.0 if k == "pts" else 2.5, "quest")
+	for tp in Tarih.data(): keep_clear(float(tp["x"]), float(tp["z"]), 1.6, "plaque")       # 9.4
 	var T = _json("res://assets/side/tutors.json")
 	if T is Dictionary:
 		for n in T.get("NPCS", []): keep_clear(float(n["x"]), float(n["z"]), 3.0, "tutor")

@@ -53,7 +53,8 @@ func setup(w: Node3D, p: Node3D, h: Hud) -> void:
 	line.add_theme_color_override("font_outline_color", Color(0, 0, 0, .85)); line.add_theme_constant_override("outline_size", 6)
 	_layer.add_child(line)
 	for G in D["QGIVERS"]:
-		var y := Shops.ground_y(G["x"], G["z"])
+		var y := float(G["y"]) if G.has("y") else Shops.ground_y(G["x"], G["z"])      # 9.4: the Sacramento places are built after this
+		if G.has("npc"): _body(G)
 		var m := Shops.sign3d("!", Color("ffd66b"), 150, 6.0); m.position = Vector3(G["x"], y + 3.3, G["z"]); world.add_child(m)
 		var lo := Shops.sign3d("⏳", Color("9a88c0"), 90, 6.0); lo.position = Vector3(G["x"], y + 3.2, G["z"]); lo.visible = false; world.add_child(lo)
 		var nm := Shops.sign3d(G["name"], Color("8ff2ff"), 34, 6.0); nm.position = Vector3(G["x"], y + 2.55, G["z"]); world.add_child(nm)
@@ -77,6 +78,30 @@ func setup(w: Node3D, p: Node3D, h: Hud) -> void:
 		await get_tree().create_timer(4.0).timeout
 		if qa.is_empty():
 			start(str(sq["id"])); hud.toast("📜 Your side quest picks up where it started.", 4.5)
+
+# 9.4: a giver with an "npc" brings their own body ({kind, img, ry, look}; ghost = see-through). The older five stand in people.json.
+func _body(G: Dictionary) -> void:
+	var d: Dictionary = G["npc"]
+	var n := Npc.new(); world.add_child(n)
+	n.setup(str(d["kind"]), "res://assets/npc/%s_%d.png" % [d["kind"], int(d["img"])], 1.0, torii, int(d.get("look", -1)))
+	n.position = Vector3(G["x"], G["y"], G["z"]); n.rotation.y = float(d.get("ry", 0)); n.base_y = float(G["y"]); n.npc_name = G["name"]
+	if d.has("cart"):                                  # her cart, at her left hand
+		var c := Node3D.new(); c.position = n.position + Vector3(.15, 0, 1.25); c.rotation.y = n.rotation.y; world.add_child(c)
+		var mi := MeshInstance3D.new(); mi.mesh = load("res://scripts/life/life_look.gd").cart_mesh(d["cart"], Sehir.sign("simitci")); mi.visibility_range_end = 90.0; c.add_child(mi)
+		var sb := StaticBody3D.new(); var cs := CollisionShape3D.new(); var cy := CylinderShape3D.new(); cy.radius = .55; cy.height = 1.0; cs.shape = cy; cs.position.y = .5; sb.add_child(cs); c.add_child(sb)
+	if d.get("ghost", false):
+		for mi in n.find_children("*", "MeshInstance3D", true, false):
+			var m = (mi as MeshInstance3D).material_override
+			if m is StandardMaterial3D:
+				m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS; m.albedo_color = Color(.72, .95, 1.0, .62)
+				m.emission_enabled = true; m.emission = Color(.2, .42, .5); (mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var hat := Node3D.new(); n._model.add_child(hat); hat.scale = Vector3.ONE / n.scale.x
+		var sk := n.find_children("*", "Skeleton3D", true, false)
+		if sk.size():                                  # a felt miner's hat that follows his head
+			var at := BoneAttachment3D.new(); sk[0].add_child(at); at.bone_name = "head"
+			hat.reparent(at, false); hat.global_position = n.global_position; hat.global_rotation = n.global_rotation
+			hat.global_position.y = n.global_position.y + float(Npc.PERSON_H) * .955
+		MobModels.cyl(hat, .3, .3, .035, Vector3.ZERO, Color("8fd0d8")); MobModels.cyl(hat, .13, .17, .17, Vector3(0, .09, 0), Color("8fd0d8"))
 
 func _on_bus_pickup(d: Dictionary) -> void:
 	if not d.get("side", false): _on_item(Quests.pickup_kind(d))
@@ -155,8 +180,8 @@ func _part_done() -> void:
 		if _done(id) >= Q["parts"].size(): hud.toast("🏆 [b]%s[/b] — you finished their whole story!" % Q["t"], 8.0)
 		else: hud.toast("📜 [b]%s[/b] will have more for you soon — watch for the [color=#ffd66b]![/color]" % G.get("name", "They"), 6.0)
 		SaveBridge.write()
-	if P.has("outro"): _when_free(func(): hud.say(G.get("name", Q["t"]), _bbs(P["outro"]), fin))
-	else: fin.call()
+	if P.has("outro"): _when_free(func(): hud.say(P.get("who", G.get("name", Q["t"])), _bbs(P["outro"]), func(): fin.call(); _kaan_off()))
+	else: fin.call(); _kaan_off()
 
 func _reward(R: Dictionary) -> void:
 	if R.has("lira"): Shops.add_lira(int(R["lira"]))
@@ -177,7 +202,7 @@ func abandon() -> void:
 	var st := cur_step()
 	if not st.is_empty(): _end(st)
 	if is_instance_valid(boss): boss.queue_free()
-	boss = null; qa = {}; r = {}; SaveBridge.data["qa"] = null; _hud_line()
+	boss = null; qa = {}; r = {}; SaveBridge.data["qa"] = null; _hud_line(); _kaan_off()
 	hud.toast("📜 Quest put on hold — talk to them again whenever you like.", 4.5); SaveBridge.write()
 
 func _when_free(cb: Callable) -> void:
@@ -243,7 +268,7 @@ func try_interact(_p: Node3D) -> bool:
 			hud.say(G["name"], [_bb(P["intro"][0]), "This one needs someone a little tougher. Come back at [b]level %d[/b]. 💪" % int(P["rl"])])
 		"ok":
 			hud.say(G["name"], _bbs(P["intro"]), func():
-				hud.choose(G["name"], "[b]%s[/b] · part %d/3 · recommended level %d" % [P["n"], pi + 1, int(P["rl"])],
+				hud.choose(G["name"], "[b]%s[/b] · part %d/%d · recommended level %d" % [P["n"], pi + 1, Q["parts"].size(), int(P["rl"])],
 					["Yardım ederim! (I'll help!)", "Sonra (later)"], _accept.bind(Q["id"])))
 		_:
 			hud.say(G["name"], [_bb((G["chat"] as Array).pick_random())])
@@ -301,6 +326,7 @@ func _unhandled_input(e: InputEvent) -> void:
 # ---------------------------------------------------------------- steps
 func _begin(st: Dictionary) -> void:
 	r = {}
+	if st.has("kaan"): _kaan_on(st["kaan"])
 	match st["t"]:
 		"kill":
 			qa["left"] = int(st["n"])
@@ -312,7 +338,7 @@ func _begin(st: Dictionary) -> void:
 			Shops.sfx("groan")
 		"collect":
 			qa["left"] = int(st["n"])
-			for s in st.get("pickups", []): Shops.me.drop_item(st["item"], Vector3(s[0], 0, s[1]), _on_item)
+			for s in st.get("pickups", []): Shops.me.drop_item(st["item"], Vector3(s[0], float(s[2]) if s.size() > 2 else 0.0, s[1]), _on_item, s.size() > 2)
 		"boss":
 			boss = Enemy.spawn(world, st["boss"], Vector3(st["x"], 0, st["z"]), torii)
 			if boss.has_method("set_phases"): boss.set_phases(st.get("phases", []))
@@ -323,6 +349,8 @@ func _begin(st: Dictionary) -> void:
 		"escort": _escort_start(st)
 		"deliver": _deliver_start(st)
 		"photo": _photo_start(st)
+		"drill": r = {"asked": false, "cool": 0.0, "n": 0}
+		"dance": _dance_start(st)
 		"choice": r = {"asked": false, "cool": 0.0}; Shops.tip("choice", TIPS["choice"][0], TIPS["choice"][1])
 
 func _boss_died(_e, st: Dictionary) -> void:
@@ -331,6 +359,7 @@ func _boss_died(_e, st: Dictionary) -> void:
 func _end(st: Dictionary) -> void:
 	for k in ["rings", "nodes"]:
 		for n in r.get(k, []): if is_instance_valid(n): n.queue_free()
+	for o in r.get("marks", []): if is_instance_valid(o): o.queue_free()
 	for k in ["runner", "riv", "who"]:
 		if is_instance_valid(r.get(k)): r[k].queue_free()
 	if st.get("t") == "collect": Shops.me.clear_items(_on_item)
@@ -346,6 +375,8 @@ func _tick(st: Dictionary, dt: float) -> void:
 		"deliver": _deliver(st, dt)
 		"photo": _photo(st, dt)
 		"choice": _choice(st, dt)
+		"drill": _drill(st, dt)
+		"dance": _dance(st, dt)
 
 func target() -> Variant:
 	var st := cur_step()
@@ -380,14 +411,14 @@ func target() -> Variant:
 		"photo":
 			for o in r.get("tg", []):
 				if is_instance_valid(o) and not r["shot"].has(o): return o.global_position
-	if st.has("x"): return Vector3(st["x"], 0, st["z"])
+	if st.has("x"): return Vector3(st["x"], float(st.get("y", 0.0)), st["z"])
 	return null
 
 func _hud_line() -> void:
 	if qa.is_empty(): line.text = ""; return
 	var Q := _chain(qa["id"]); var st := cur_step()
 	if st.is_empty(): return
-	var h := "[right]📜 [b]%s[/b] [color=#c8b8a0](%d/3)[/color]\n%s" % [Q["parts"][qa["part"]]["n"], int(qa["part"]) + 1, _bb(st["lab"])]
+	var h := "[right]📜 [b]%s[/b] [color=#c8b8a0](%d/%d)[/color]\n%s" % [Q["parts"][qa["part"]]["n"], int(qa["part"]) + 1, Q["parts"].size(), _bb(st["lab"])]
 	var extra := _step_hud(st)
 	if extra == "":
 		var tg = target()
@@ -412,6 +443,8 @@ func _step_hud(st: Dictionary) -> String:
 			if r.get("ph") == "pick": return "📦 pick it up"
 			return "📦 %s⏱ %.1fs" % [("%d/%d · " % [r["i"] + 1, r["stops"].size()]) if r["stops"].size() > 1 else "", maxf(0.0, r["time"] - r["t"])]
 		"photo": return "📸 %d/%d · press T when it's on screen" % [r.get("n", 0), int(st["n"])]
+		"drill": return "📘 %d/%d" % [r.get("n", 0), int(st["n"])]
+		"dance": return "💃 %d / %ds" % [int(r.get("t", 0.0)), int(st["secs"])] if r.get("t", 0.0) > 0.0 else ""
 		"choice": return "💬 answer %s in Turkish" % st.get("whoShort", st.get("who", ""))
 	return ""
 
@@ -498,9 +531,10 @@ func _chase_start(st: Dictionary) -> void:
 	var g: Node3D
 	if st.get("mk") == "imp" and ResourceLoader.exists("res://assets/imp/imp.glb"):
 		g = Node3D.new(); var m: Node3D = load("res://assets/imp/imp.glb").instantiate(); Tint.apply(m); g.add_child(m); world.add_child(g)
+	elif st.get("mk") == "goblin": g = LootGoblin.new(); world.add_child(g); g.set("mode", "run")
 	else:
 		var n := Npc.new(); world.add_child(n); n.setup("male", "res://assets/npc/male_4.png", 1.0, torii); n.mode = "puppet"; g = n
-	var s := Shops.sign3d(st.get("tag", "💰 HIRSIZ"), Color("ff3b3b"), 46); s.position.y = 2.9; g.add_child(s)
+	var s := Shops.sign3d(st.get("tag", "💰 HIRSIZ"), Color("ff3b3b"), 46); s.position.y = 1.9 if g is LootGoblin else 2.9; g.add_child(s)
 	g.global_position = Vector3(path[0][0], Shops.ground_y(path[0][0], path[0][1]), path[0][1])
 	r = {"i": 1, "lost": 0.0, "runner": g, "path": path, "t": 0.0}
 	hud.banner("🏃 %s\n[font_size=18]%s[/font_size]" % [st.get("bn", "KOVALAMACA · CHASE"), _bb(st["lab"])])
@@ -518,7 +552,7 @@ func _chase(st: Dictionary, dt: float) -> void:
 	else: g.global_position += to.normalized() * sp * dt; g.rotation.y = atan2(to.x, to.z)
 	if g is Npc: (g as Npc).puppet_speed = sp
 	g.global_position.y = Shops.ground_y(g.global_position.x, g.global_position.z) + absf(sin(r["t"] * 11)) * .08
-	if pd < 2.3:
+	if pd < 2.3 or (g is LootGoblin and (g as LootGoblin).hit):
 		Shops.sfx("thud")
 		if Fx.me: Fx.me.shake(.3); Fx.me.puff(g.global_position + Vector3(0, 1.2, 0), [Color("ffd66b"), Color("ff5fa2")], 16, 2, 2, .8)
 		hud.banner("🤚 YAKALADIN! · GOT THEM!\n[font_size=18]%s[/font_size]" % st.get("caught", "")); Shops.sfx("fanfare")
@@ -610,6 +644,12 @@ func _photo_start(st: Dictionary) -> void:
 		g.global_position = Vector3(c[0], Shops.ground_y(c[0], c[1]), c[1]); g.rotation.y = randf() * TAU
 		g.set_meta("name", "🐱 Pamuk"); r["tg"].append(g); r["nodes"].append(g)
 		var ic := Shops.sign3d("📸", Color("ffd66b"), 70); ic.position.y = 1.4; g.add_child(ic)
+	if st.get("squirrels", false) and Kongre.me:          # 9.4: the park's own squirrels (they run up their trees when she comes too close)
+		r["marks"] = []
+		for q: Dictionary in Kongre.me._sq:
+			var n: Node3D = q["n"]; n.set_meta("name", "🐿 Sincap!"); r["tg"].append(n)
+			var ic := Shops.sign3d("📸", Color("ffd66b"), 60); ic.position.y = 1.0; n.add_child(ic); r["marks"].append(ic)
+		r["tg"].sort_custom(func(a, b): return Shops.flat2(a, -60, 30) < Shops.flat2(b, -60, 30))
 	hud.banner("📸 %s\n[font_size=18]%s · press T[/font_size]" % [st.get("bn", "FOTOĞRAF AVI · PHOTO HUNT"), _bb(st["lab"])])
 	Shops.teach("fotoğraf çekmek"); Shops.tip("photo", TIPS["photo"][0], TIPS["photo"][1])
 
@@ -680,6 +720,61 @@ func _choice_right(st: Dictionary) -> void:
 func _choice_wrong(st: Dictionary) -> void:
 	if cur_step() == st: r["asked"] = false
 
+# ---- drill (9.4): word endings at her unit, made by Teach (a wrong answer explains itself and brings another word) ----
+func _drill(st: Dictionary, dt: float) -> void:
+	r["cool"] -= dt
+	if r["asked"] or Overlay.any() or r["cool"] > 0: return
+	if st.has("x") and Shops.flat2(torii, st["x"], st["z"]) > 40: return
+	r["asked"] = true
+	var q := Teach.drill(Sehir.her_unit()); var order := range(q["opts"].size()); order.shuffle()
+	hud.choose(st["who"], "[i]Which ending is right?[/i] (%d/%d)\n%s" % [int(r["n"]) + 1, int(st["n"]), _bb(q["text"])], order.map(func(i): return q["opts"][i]), _drilled.bind(st, order, q))
+
+func _drilled(k: int, st: Dictionary, order: Array, q: Dictionary) -> void:
+	if cur_step() != st: return
+	if k < 0: r["asked"] = false; r["cool"] = 4.0; return
+	var ok: bool = order[k] == int(q["a"])
+	Teach.mark(int(q["u"]), ok); Shops.sfx("yes" if ok else "no")
+	hud.say(st["who"], [("Evet! Çok teşekkürler! ✍️ [i](Yes! Thank you!)[/i]\n" if ok else "Hmm, bence olmadı. [i](I don't think so.)[/i] My book says:\n") + str(q["expl"])], func():
+		if cur_step() != st: return
+		if ok: Shops.xp(15); Tts.say(str(q["say_after"])); r["n"] += 1
+		r["asked"] = false
+		if r["n"] >= int(st["n"]): next_step())
+
+# ---- dance (9.4): be on that spot for a while, she dances with the guests ----
+func _dance_start(st: Dictionary) -> void:
+	r = {"t": 0.0, "fx": 0.0, "marks": [], "pals": []}
+	for p in st.get("party", []):
+		var n := Npc.new(); world.add_child(n); n.setup(str(p[3]), "res://assets/npc/%s_%d.png" % [p[3], int(p[4])], 1.0, torii, int(p[4]) * 31 + 4)
+		Npc.all.erase(n); n.mode = "still"; n.position = Vector3(p[0], st["y"], p[1]); n.rotation.y = p[2]
+		r["marks"].append(n); r["pals"].append(n)
+	for i in 3:
+		var l := OmniLight3D.new(); world.add_child(l); l.position = Vector3(float(st["x"]) - 1.4 + i * 1.2, float(st["y"]) + 2.6, float(st["z"]) - 1.0 + (i % 2) * 1.4)
+		l.light_color = [Color("ff5fa2"), Color("ffd66b"), Color("7bf7ff")][i]; l.light_energy = 1.6; l.omni_range = 5.0; r["marks"].append(l)
+
+func _dance(st: Dictionary, dt: float) -> void:
+	for n in r["pals"]: if n.pose: n.pose.dance(n.t + n.ph)
+	if Shops.flat2(torii, st["x"], st["z"]) > pow(float(st["r"]), 2) or absf(torii.global_position.y - float(st["y"])) > 1.5 or torii.get("dead"): return
+	if r["t"] == 0.0: Shops.sfx("dance"); hud.banner("💃 HADİ, DANS! · LET'S DANCE!")
+	r["t"] += dt; r["fx"] -= dt
+	torii.set("dance_t", maxf(float(torii.get("dance_t")), .5))
+	if r["fx"] <= 0.0:
+		r["fx"] = 1.4
+		if Fx.me: Fx.me.puff(torii.global_position + Vector3(0, 2.4, 0), Fx.CONF, 14, 1.8, 2.2, 1.0)
+	if r["t"] >= float(st["secs"]): next_step()
+
+# 9.4: Kaan comes down to his office door while his quest runs ([x, z, yaw]); the phone line there rests meanwhile
+var kaan_out: Npc
+func _kaan_on(a: Array) -> void:
+	if is_instance_valid(kaan_out): return
+	kaan_out = Npc.from_people(world, {"x": a[0], "y": .05, "z": a[1], "ry": a[2], "kind": "kaan", "name": ""}, 0, torii)
+	kaan_out.mode = "idle"; kaan_out.position.y = Shops.ground_y(a[0], a[1], 3.0)
+	var s := Shops.sign3d("KAAN ❤", Color("ff9ecf"), 40, 4.0); s.position.y = 2.6; kaan_out.add_child(s)
+
+func _kaan_off() -> void:
+	if not is_instance_valid(kaan_out): return
+	if Fx.me: Fx.me.puff(kaan_out.global_position + Vector3(0, 1.6, 0), [Color("ff5fa2"), Color("ff9ecf")], 12, 1.0, 1.2, .8)
+	kaan_out.queue_free(); kaan_out = null
+
 # Nermin Hanım, waiting outside Five Sips for a letter forty years late
 func _spawn_nermin() -> void:
 	if is_instance_valid(nermin): return
@@ -705,7 +800,7 @@ func _process(dt: float) -> void:
 	if qa.is_empty(): marker.visible = false; nav.visible = false; return
 	var tg = target()
 	if tg is Vector3:
-		marker.visible = true; marker.global_position = Vector3(tg.x, Shops.ground_y(tg.x, tg.z, tg.y + 20), tg.z); marker.rotate_y(.03)
+		marker.visible = true; marker.global_position = Vector3(tg.x, Shops.ground_y(tg.x, tg.z, tg.y + (1.0 if st.get("y3", false) or st.has("y") else 20.0)), tg.z); marker.rotate_y(.03)
 		marker.get_node("oct").position.y = 3 + sin(tt * 3) * .3
 		nav.visible = true; nav.global_position = torii.global_position + Vector3(0, 4.1 + sin(tt * 4) * .12, 0)
 		nav.rotation.y = atan2(tg.x - torii.global_position.x, tg.z - torii.global_position.z) + PI

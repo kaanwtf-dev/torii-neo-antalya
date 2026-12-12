@@ -275,6 +275,11 @@ static func cart_mesh(kind: String, sign: String) -> ArrayMesh:
 		var r := RandomNumberGenerator.new(); r.seed = 7
 		for i in 14: m.box(Vector3(r.randf_range(-.3, .3), .955, r.randf_range(-.16, .16)), Vector3(.05, .04, .05), Color("7e4a2c"))
 		m.cyl(Vector3(-.34, .9, -.16), .04, .45, 5, dark)                 # the little chimney
+	elif kind == "simit":                              # 9.4: simit in stacks, a tea pot (the giver Neşe's cart)
+		for k in 3:
+			for j in 3 - k % 2:
+				for i in 6: _rbox(m, Vector3(-.28 + k * .2 + cos(i * PI / 3) * .075, .91 + j * .045, sin(i * PI / 3) * .075), Vector3(.05, .045, .08), Vector3(0, -i * PI / 3, 0), Color("b9702e") if i % 2 else Color("cf8a3e"))
+		m.cyl(Vector3(.32, .88, 0), .1, .18, 7, {"side": Color("c8ccd6"), "top": Color("8a8a94")}); m.cyl(Vector3(.32, 1.06, 0), .06, .1, 6, Color("c84a3c"))
 	else:
 		m.cyl(Vector3(-.18, .88, 0), .2, .26, 7, {"side": Color("b8bcc6"), "top": Color("e8dfa0")})
 		for i in 5: _rbox(m, Vector3(-.18 + cos(i * 1.3) * .09, 1.17, sin(i * 1.3) * .09), Vector3(.06, .2, .06), Vector3(sin(i) * .3, 0, cos(i) * .3), Color("ecc63c"))

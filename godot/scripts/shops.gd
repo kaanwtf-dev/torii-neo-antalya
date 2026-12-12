@@ -287,19 +287,19 @@ static func add_food(k: String, n := 1) -> bool:
 
 # ---- task items lying in the world (shells, simit, cocktails, Bandit's friend's bone, Mert's pages) ----
 var items: Array = []           # {node, kind, cb}
-func drop_item(kind: String, at: Vector3, cb: Callable) -> Node3D:
+func drop_item(kind: String, at: Vector3, cb: Callable, at_y := false) -> Node3D:      # at_y: at.y is the floor (a ship's deck)
 	var n := Node3D.new(); world.add_child(n)
 	var path := "res://assets/pickups/%s.glb" % kind
 	if ResourceLoader.exists(path):
 		var m: Node3D = load(path).instantiate(); Tint.apply(m); n.add_child(m)
 	else:
-		var col: Color = {"cocktail": Color("ff5fa2"), "bone": Color("f2ead8"), "sayfa": Color("fff8e8")}.get(kind, Color("ffd66b"))
+		var col: Color = {"cocktail": Color("ff5fa2"), "bone": Color("f2ead8"), "sayfa": Color("fff8e8"), "ampul": Color("fff0a8")}.get(kind, Color("ffd66b"))
 		var sz: Vector3 = {"cocktail": Vector3(.22, .4, .22), "bone": Vector3(.6, .12, .14), "sayfa": Vector3(.36, .46, .02)}.get(kind, Vector3(.3, .3, .3))
 		var mi := Npc._box(n, sz, Vector3.ZERO, col)
 		var mat: StandardMaterial3D = mi.material_override; mat.emission_enabled = true; mat.emission = col; mat.emission_energy_multiplier = .4
-	var s := sign3d({"cocktail": "🍹", "bone": "🦴", "sayfa": "📄", "shell": "🐚", "simit": "🥯"}.get(kind, "✨"), Color.WHITE, 48)
+	var s := sign3d({"cocktail": "🍹", "bone": "🦴", "sayfa": "📄", "shell": "🐚", "ampul": "💡", "simit": "🥯"}.get(kind, "✨"), Color.WHITE, 48)
 	s.position.y = .9; n.add_child(s)
-	n.position = Vector3(at.x, ground_y(at.x, at.z) + .7, at.z)
+	n.position = Vector3(at.x, (at.y if at_y else ground_y(at.x, at.z)) + .7, at.z)
 	items.append({"node": n, "kind": kind, "cb": cb})
 	return n
 

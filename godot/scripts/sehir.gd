@@ -400,6 +400,7 @@ func _show_known(s: Dictionary) -> void:
 func _e_taken() -> bool:
 	var bk = torii.get("bike")
 	if bk is Node3D and is_instance_valid(bk) and (bk as Node3D).global_position.distance_to(torii.global_position) < 2.6 and torii.global_position.x < 400: return true
+	if Tarih.me and not Tarih.me.near.is_empty(): return true
 	return Props.me != null and is_instance_valid(Props.me) and Props.me._nearest_usable(torii) != null
 
 # main._interact asks last: E at a sign she can't read yet
