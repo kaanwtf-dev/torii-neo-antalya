@@ -1,6 +1,7 @@
 {
-	"ver": "ALPHA 8.7.1 · OKU",
+	"ver": "ALPHA 8.8 · KÖPRÜ",
 	"patches": [
+		{"v": "ALPHA 8.8", "t": "KÖPRÜ · THE BRIDGE", "groups": [["🌉 A new Tower Bridge", ["The bridge over the river is Sacramento's Tower Bridge now: two tall gold lattice towers with stepped tops, the lift span hanging between them on cables, gold railings, sidewalks and lamp posts.", "At night it glows warm gold, the lamps and the tower windows light up, and a row of little bulbs shines along the lift span.", "Same road as before: walk, run or ride your bike across it, every mission that crosses the river works like it did. (köprü = bridge)"]]]},
 		{"v": "ALPHA 8.7.1", "t": "OKU · READ AT YOUR PACE", "groups": [["💬 Text waits for you", ["Speech, taunts and story text now stay on screen until you close them (click, or press Enter; E in tavla). PAUSE → 💬 TEXT lets you switch to SLOW (closes by itself, with extra time for Turkish) or NORMAL.", "When lots of messages come at once, nothing disappears any more: they wait in line (+3 more ▸) and show one by one. Speech bubbles stack instead of piling on top of each other.", "PAUSE → 💬 MESAJLAR shows the last 30 lines, so you can read anything again.", "Tavla: the opponent's face is back on their trash talk, and the game waits until you've read it."]]]},
 		{
 			"v": "ALPHA 8.7",

@@ -6,6 +6,13 @@ Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on to
 
 ## Current state (2026-12-11)
 
+- **ALPHA 8.8 · KÖPRÜ is on `build/next` = `main`** (published as a release). Tower Bridge = Sacramento's (city_fix.gd
+  sec. 3 `_bridge_jobs` / `_bridge_done`): every 7.2 part above the road is cut (Material_1032/1033/1034/1054/1055 in
+  x -251..-177, Material_10 windows) and rebuilt in code with LowPoly + Kit tiles (`br_x`, `br_rail` alpha-cut lattice,
+  Kit "cut"/"solid"/"night"): gold lattice towers at x -228 / -200 (legs z ±7, portal truss, machinery house + stepped
+  tops, lit slits), lift span truss (y 3.55..9.6) on cables, counterweights, railings z ±5.62 with box colliders along
+  deck + ramps, sidewalks, 10 lamp posts; gold copies of the Kit mats glow .22 at night (Bus "night"). Road deck,
+  CityMap.BRIDGE and heights untouched. Dev: `--cfbridge=DIR` (game view, riverbank day/dusk/night, aerial, deck).
 - **ALPHA 8.7 · ÖĞRETMEN is on `build/next` = `main`** (published as a release). Teaching overhaul (TURKCE.md "Teaching
   methods (8.7)"): new `scripts/teach.gd` (class Teach: suffix drills per unit with vowel harmony in code, why-feedback,
   unit scenes from `assets/lessons/dialogues.json`, tile build / typed recall items, per-unit mastery save `um`
@@ -162,6 +169,8 @@ Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on to
 - Never put Torii's real photo (`assets/screenshots/torii face.jpg`) in git — it's ignored on purpose.
 
 ## Log
+- 2026-12-11 Claude (builder): **8.8 KÖPRÜ shipped**: Sacramento Tower Bridge (gold lattice towers, lift span, cables,
+  railings + colliders, sidewalks, lamps, night glow). Boot close/reload clean; shots riverbank day/dusk/night, aerial, deck, bike.
 - 2026-12-11 Claude (builder): **8.7 ÖĞRETMEN** (how the game teaches Turkish): teach.gd + dialogues.json, quiz_ui adaptivity /
   scenes / tiles, no HP on wrong answers, interleaved sessions, mastery % in the word book. --teachcheck bad=0, --sehircheck
   bad=0, boot close/reload clean, shots read (scratchpad shots87). Book not in assets/ (would help: real dialogues/exercises).
