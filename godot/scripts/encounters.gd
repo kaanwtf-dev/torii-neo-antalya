@@ -5,6 +5,7 @@
 # an event is a moment, it ends on its own (time out, she walks away, done) and cleans up after itself.
 #   street:  pickpocket (chase + tackle him for lira), oranges (a manav's cart spills, collect them), wedding (a
 #            honking convoy with a flag), musician (a small crowd, tip him with E), tourist (answer "X nerede?")
+#            goblin (8.12: 1-3 loot goblins sneak up, steal a little lira and run; catch them: all back + a bonus)
 #   mini quests (a passer-by with a gold !, E): cat (find my cat), simit (take a simit to my son), bags (carry them)
 #   ambush:  portal (a small wave of the usual monsters), nightboss (a night-only roaming miniboss)
 #   oddities: ufo (3 am, over the sea), dancer (an old man dancing; stand by him and she joins in), ghostbus
@@ -22,6 +23,7 @@ const MIDTOWN := Rect2(-44.5, 35.5, 129.0, 120.0)
 # k = kind, w = weight, cd = own cooldown (s), h = [from, to) hours (wraps past midnight), lv = her level, town = streets only
 const EV := {
 	"pickpocket": {"k": "street", "w": 1.0, "cd": 300, "h": [8, 24], "town": true},
+	"goblin": {"k": "street", "w": .9, "cd": 540, "h": [0, 24]},                    # x2 from dusk on (loot_goblin.gd)
 	"oranges": {"k": "street", "w": 1.0, "cd": 360, "h": [8, 20]},
 	"wedding": {"k": "street", "w": .8, "cd": 480, "h": [11, 22], "town": true},
 	"musician": {"k": "street", "w": 1.0, "cd": 420, "h": [10, 23]},
@@ -53,6 +55,7 @@ var _look := 0.0
 var _now := 0.0
 var auto := true                      # dev runs keep the city quiet (unless --encounter)
 var _mats := {}
+var gob_n := 0                        # dev: how many goblins (0 = roll it)
 var dev_dir := 0.0                    # dev shots: the convoy / ghost bus always comes the same way
 
 func setup(w: Node3D, p: Node3D, h: Hud) -> void:
@@ -62,6 +65,8 @@ func setup(w: Node3D, p: Node3D, h: Hud) -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--encounter="): _dev_force.call_deferred(a.substr(12))
 		elif a == "--enctest": _dev_test.call_deferred()
+		elif a == "--goblintest": LootGoblin.dev_test.call_deferred(self)
+		elif a.begins_with("--gobshots="): LootGoblin.dev_shots.call_deferred(self, a.substr(11))
 
 func _exit_tree() -> void:
 	_clear()
@@ -122,7 +127,9 @@ func _pick() -> String:
 		if busy and k != "odd": continue
 		if questing and k in ["quest", "street"] and id != "wedding" and id != "musician": continue
 		if ar == "hill" and k != "odd" and k != "ambush": continue
+		if id == "goblin" and not _gob_ok(): continue
 		var w := float(E["w"]) * (1.5 if town and k in ["street", "quest"] else 1.0)
+		if id == "goblin" and (h >= 18.5 or h < 5.0): w *= 2.0
 		pool.append([id, w]); tot += w
 	if pool.is_empty(): return ""
 	var r := randf() * tot
@@ -326,6 +333,161 @@ func _caught() -> void:
 	_done_banner("🤚 YAKALADIN! · GOT HIM!", "The lady gives you %d TL as thanks · hırsız = thief" % n)
 	r.mode = "idle"; r.puppet_speed = 0.0; r.face(_p())
 	ev["ph"] = 2; ev["t1"] = ev["t"]
+
+# ---- goblin (8.12): HIRSIZ GOBLİN, 1-3 of them. ph 0 = tiptoe up behind her, 1 = they have the money and run.
+# What they took waits in the save as "goblin_owed" until she catches one, so an escape (or a quit) never really costs her
+const GOB_MAX := 60
+func _gob_ok() -> bool:                        # nothing to steal, riding, or a mission step that is itself a chase: not now
+	if Shops.lira() < 20 or torii.get("on_bike") == true: return false
+	return not (Missions.me and Missions.me.step >= 0 and str(Missions.me._st().get("t", "")) in ["race", "chase", "escort", "photo"])
+
+func _s_goblin() -> bool:
+	if Shops.lira() < 20: return false
+	var at := Vector3.INF
+	for i in 8:                                  # behind her if there's room
+		var q := _spot(9, 14, false)
+		if q == Vector3.INF: continue
+		at = q
+		if (q - _p()).dot(_fwd()) < -2.0: break
+	if at == Vector3.INF: return false
+	var r := randf(); var n := gob_n if gob_n > 0 else (1 if r < .6 else (2 if r < .87 else 3))
+	var G := []
+	for i in n:
+		var g := LootGoblin.new(); _keep(g)
+		var p := at + Vector3(randf_range(-1.4, 1.4), 0, randf_range(-1.4, 1.4)) * (0.0 if i == 0 else 1.0)
+		p.y = _gy(p.x, p.z, at.y); g.global_position = p; g.say_t = 1.2 + i * 1.7
+		G.append(g)
+	ev.merge({"g": G, "ph": 0, "took": 0, "back": 0, "won": 0, "pp": _p(), "v": 0.0, "coins": []})
+	return true
+
+func _t_goblin(dt: float) -> void:
+	var G: Array = ev["g"]; var p := _p()
+	if torii.get("dead") == true: _end(); return
+	if Overlay.any() or Cutscene.busy() or QuizUI.open:              # a lesson, a shop, a scene: he waits; a sneaking one gives up
+		ev["t"] = float(ev["t"]) - dt
+		if int(ev["ph"]) == 0: _end()
+		return
+	ev["v"] = lerpf(float(ev["v"]), (p - (ev["pp"] as Vector3)).length() / maxf(dt, .001), minf(1.0, dt * 4.0)); ev["pp"] = p
+	_gob_coins(dt)
+	var left := 0
+	for i in G.size():
+		if not is_instance_valid(G[i]): continue
+		var g: LootGoblin = G[i]
+		if g.out: continue
+		left += 1
+		var gp := g.global_position; var flat := Vector2(gp.x - p.x, gp.z - p.z).length()
+		if g.hit: _gob_caught(g); continue
+		g.say_t -= dt
+		if int(ev["ph"]) == 0:                                        # tiptoe to just behind her shoulder
+			if g.say_t <= 0.0: g.say_t = randf_range(3.5, 5.0); g.say("goblin_sneak", "giggle", Color("a8cf8c"), 1.6)
+			var to := p - _fwd() * .9 if i == 0 else p + (gp - p).normalized() * 1.6
+			_go(g, to, clampf(float(ev["v"]) * 1.2, 3.0, 7.5) * (1.0 if flat < 12.0 else 1.25), dt)
+			if flat > .5: g.rotation.y = atan2(p.x - gp.x, p.z - gp.z)
+			if i == 0 and flat < 1.5 and absf(gp.y - p.y) < 2.0: _gob_steal(); return
+			if float(ev["t"]) > 24.0 or flat > 45.0:
+				g.poof(); _end(); return                                  # she was too quick: he'll try another day
+		else: _gob_run(g, dt, flat)
+	if left == 0:
+		if not ev.has("t1"): ev["t1"] = ev["t"]
+		elif float(ev["t"]) > float(ev["t1"]) + 3.0: _end()
+
+func _gob_steal() -> void:
+	var G: Array = ev["g"]; var have := Shops.lira()
+	var n := clampi(roundi(have * randf_range(.05, .08)), 1, GOB_MAX) if have >= 20 else 0
+	ev["ph"] = 1; ev["took"] = n; ev["t"] = 0.0
+	if n > 0: Shops.add_lira(-n)
+	SaveBridge.data["goblin_owed"] = SaveBridge.get_i("goblin_owed") + n
+	for i in G.size():
+		var g: LootGoblin = G[i]
+		g.share = n / G.size() + (n % G.size() if i == 0 else 0); g.mode = "grab"; g.laugh_t = 0.0; g.look_t = randf_range(3.0, 4.5); g.say_t = 3.0 + i * 1.5
+		var away := g.global_position - _p(); away.y = 0.0
+		g.dir = (away.normalized() if away.length() > .1 else -_fwd()).rotated(Vector3.UP, (i - (G.size() - 1) * .5) * .9)
+		g.on_map()
+	var g0: LootGoblin = G[0]
+	for k in 9 if n > 0 else 0:                                     # her coins hop into his sack
+		var c := LootGoblin.coin(world, _p() + Vector3(0, 1.0, 0)); nodes.append(c)
+		var a := c.global_position; var off := Vector3(randf_range(-.6, .6), randf_range(.5, 1.1), randf_range(-.6, .6))
+		var tw := c.create_tween(); tw.tween_interval(k * .045)
+		tw.tween_method(func(u: float):
+			if is_instance_valid(g0) and is_instance_valid(c): c.global_position = a.lerp(g0.global_position + Vector3(0, .8, 0), u) + off * sin(u * PI), 0.0, 1.0, .35)
+		tw.tween_callback(c.queue_free)
+	if Fx.me: Fx.me.label(_p() + Vector3(0, 2.3, 0), "-%d TL" % n, Color("ff8a7a"), 1.6); Fx.me.shake(.15)
+	Shops.sfx("coin", g0.global_position); g0.say("goblin_steal", "cackle", Color("c9ff9a"), 2.6)
+	hud.toast("💰 [b]Hırsız goblin![/b] %s stole [b]%d TL[/b]! Chase the coins and [b]hit or grab[/b] the thief to get it all back, with a bonus." % ["A goblin" if G.size() == 1 else "Goblins", n], 6.0)
+	Sehir.teach("altin")
+
+func _gob_run(g: LootGoblin, dt: float, flat: float) -> void:
+	g.st += dt
+	if g.st < .45: return                                            # the grab
+	if g.st > 1.3 and flat < (2.3 if torii.get("on_bike") == true else 1.45) and _near(g, 3.0): _gob_caught(g); return
+	var gp := g.global_position; var p := _p()
+	if g.say_t <= 0.0:
+		g.say_t = randf_range(5.0, 7.5)
+		if flat < 30.0: g.say("goblin_run", "giggle")
+	if g.laugh_t > 0.0:                                             # he stops, looks back, points and laughs: her chance
+		g.laugh_t -= dt; g.mode = "laugh"; g.rotation.y = lerp_angle(g.rotation.y, atan2(p.x - gp.x, p.z - gp.z), minf(1.0, dt * 14.0))
+		if flat < 4.5: g.laugh_t = 0.0
+		return
+	g.mode = "run"; g.look_t -= dt
+	if g.look_t <= 0.0 and flat > 8.0 and flat < 32.0:
+		g.look_t = randf_range(4.5, 6.5); g.laugh_t = 1.1
+		if Audio.me: Audio.me.goblin("", gp, "cackle")
+		return
+	g.probe -= dt
+	if g.probe <= 0.0:
+		g.probe = .3
+		var away := Vector3(gp.x - p.x, 0, gp.z - p.z).normalized(); var base := (g.dir * 1.5 + away).normalized()
+		for k in [0.0, .45, -.45, .9, -.9, 1.4, -1.4, 2.1, -2.1, PI]:
+			var d := base.rotated(Vector3.UP, k)
+			if _gob_free(gp, d, 3.6): g.dir = d; break
+	var zig := g.dir.rotated(Vector3.UP, sin(g.st * 5.2 + g.phase) * .62)
+	if not _ray(gp + Vector3(0, .6, 0), gp + Vector3(0, .6, 0) + zig * 1.1).is_empty(): zig = g.dir
+	if _ray(gp + Vector3(0, .6, 0), gp + Vector3(0, .6, 0) + zig * .8).is_empty():
+		var sp := 8.4 * (1.12 if flat < 7.0 else (.4 if flat > 38.0 else (.72 if flat > 24.0 else 1.0)))
+		if torii.get("on_bike") == true: sp *= 1.15
+		_go(g, gp + zig * 2.0, sp, dt)
+	else: g.probe = 0.0
+	g.coin_t -= dt
+	if g.coin_t <= 0.0 and (ev["coins"] as Array).size() < 40:
+		g.coin_t = .42; var c := LootGoblin.coin(world, gp); nodes.append(c); ev["coins"].append([c, 0.0])
+	if (g.st > 25.0 and flat > 9.0) or g.st > 38.0 or flat > 60.0:          # round the corner and gone
+		g.out = true; g.say("goblin_run", "cackle"); g.poof(); g.queue_free()
+		hud.toast("💨 [b]Kaçtı![/b] [i](He got away!)[/i] He still has your [b]%d TL[/b]: the next goblin you catch pays it back." % g.share, 6.0, true)
+		Shops.teach("hırsız")
+
+func _gob_free(a: Vector3, d: Vector3, n: float) -> bool:
+	var o := a + Vector3(0, .6, 0); var b := a + d * n
+	if not _ray(o, o + d * n).is_empty() or absf(_gy(b.x, b.z, a.y) - a.y) > 1.1: return false
+	var w = torii.get("water")
+	return not (w is Array and Spawner.me and Spawner.me._in_water(w, b.x, b.z))
+
+# the trail: coins that spin on the street for a few seconds so she can follow him (they pop when she runs over them)
+func _gob_coins(dt: float) -> void:
+	var C: Array = ev["coins"]
+	for x in C.duplicate():
+		x[1] = float(x[1]) + dt
+		var c = x[0]
+		if not is_instance_valid(c): C.erase(x); continue
+		(c as Node3D).rotation.y += dt * 4.0
+		if float(x[1]) > 9.0 or _near(c, .9):
+			if float(x[1]) <= 9.0:
+				Shops.add_lira(1); Shops.sfx("coin", (c as Node3D).global_position)
+			C.erase(x); nodes.erase(c); (c as Node).queue_free()
+
+func _gob_caught(g: LootGoblin) -> void:
+	g.out = true; g.mode = "caught"; g.face_her(_p())
+	var owed := SaveBridge.get_i("goblin_owed"); var others := 0
+	for o in ev["g"]: if is_instance_valid(o) and not o.out: others += o.share
+	var back := maxi(0, owed - others)                                  # his share + whatever older goblins got away with
+	var bonus := 12 + SaveBridge.get_i("lvl", 1) * 2
+	SaveBridge.data["goblin_owed"] = owed - back
+	Shops.add_lira(back + bonus); Shops.xp(40)
+	nodes.append(g.drop_sack(world))
+	Shops.sfx("thud"); Shops.sfx("cash"); g.say("goblin_caught", "squeal", Color("ffe9a0"), 2.6)
+	if Fx.me: Fx.me.shake(.25)
+	_done_banner("💰 YAKALADIN! · GOT HIM!", ("%d TL back + %d TL bonus" % [back, bonus] if back > 0 else "+%d TL bonus, and he never touched your money" % bonus) + " · çuval = sack")
+	Sehir.teach("cuval")
+	var tw := g.create_tween(); tw.tween_interval(1.3); tw.tween_callback(g.poof); tw.tween_callback(g.queue_free)
 
 # ---- oranges: a manav's cart tips over; pick the oranges up (walk over them)
 func _s_oranges() -> bool:

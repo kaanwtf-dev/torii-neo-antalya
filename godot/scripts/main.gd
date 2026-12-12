@@ -251,13 +251,13 @@ func _dev_quittest(mode: String) -> void:
 # dev runs (autoplay, lesson test, screenshots) never stop at the BRING YOUR SAVE screen
 func _dev() -> bool:
 	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--autoplay=") or a == "--lessontest" or a.begins_with("--shot=") or a == "--fps" or a == "--savecheck" or a == "--godkey" or a == "--fxtest" or a.begins_with("--probe=") or a.begins_with("--brawl=") or a.begins_with("--iconshot=") or a.begins_with("--aerial=") or a.begins_with("--cf") or a.begins_with("--sehir") or a.begins_with("--encshot=") or a == "--enctest" or a == "--bonktest" or a.begins_with("--kekoshots=") or a.begins_with("--animshots="): return true
+		if a.begins_with("--autoplay=") or a == "--lessontest" or a.begins_with("--shot=") or a == "--fps" or a == "--savecheck" or a == "--godkey" or a == "--fxtest" or a.begins_with("--probe=") or a.begins_with("--brawl=") or a.begins_with("--iconshot=") or a.begins_with("--aerial=") or a.begins_with("--cf") or a.begins_with("--sehir") or a.begins_with("--encshot=") or a == "--enctest" or a == "--bonktest" or a.begins_with("--kekoshots=") or a == "--goblintest" or a.begins_with("--gobshots=") or a.begins_with("--animshots="): return true
 	return false
 
 # dev checks that need a calm city: no roaming monsters walking into the shot / test
 func _quiet_dev() -> bool:
 	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--shot=") or a in ["--lessontest", "--fxtest", "--godkey", "--savecheck", "--fps"] or a.begins_with("--probe=") or a.begins_with("--iconshot=") or a.begins_with("--aerial=") or a.begins_with("--cf") or a.begins_with("--sehir") or a.begins_with("--encshot=") or a == "--enctest" or a == "--bonktest" or a.begins_with("--kekoshots=") or a.begins_with("--animshots="): return true
+		if a.begins_with("--shot=") or a in ["--lessontest", "--fxtest", "--godkey", "--savecheck", "--fps"] or a.begins_with("--probe=") or a.begins_with("--iconshot=") or a.begins_with("--aerial=") or a.begins_with("--cf") or a.begins_with("--sehir") or a.begins_with("--encshot=") or a == "--enctest" or a == "--bonktest" or a.begins_with("--kekoshots=") or a == "--goblintest" or a.begins_with("--gobshots=") or a.begins_with("--animshots="): return true
 	return false
 
 # 7.2's interact(): ONE E, first taker wins, in 7.2's order. The bike (player.gd) comes first, and the

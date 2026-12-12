@@ -422,14 +422,35 @@ func squeak(text: String, pos: Vector3) -> void:
 		_tasks.append(WorkerThreadPool.add_task(func():
 			if _abort: return
 			var s := Syn.new(); s.begin(2.0); s.babble(text, 2.9, 2.4); s.trim()
-			if not _abort: _keep_squeak.call_deferred(text, s.to_wav(), vol)))
+			if not _abort: _keep_squeak.call_deferred("squeak:" + text, s.to_wav(), vol)))
 	var now := Time.get_ticks_msec() / 1000.0
 	if now >= _voice_busy and _voice_for("tr") != "" and not DisplayServer.tts_is_speaking():
 		_voice_busy = now + 1.0
 		say(text, "tr", 1.8, 2.0, vol + .2, false)
 
-func _keep_squeak(text: String, w: AudioStreamWAV, vol: float) -> void:
-	_babble["squeak:" + text] = w; _play_babble(w, vol)
+# 8.12: the loot goblin's voice. Thinner and higher than the imp and slower, so it sounds sly: every noise is a run of
+# needle-thin "hi"s (two sines a sour semitone apart, a breath in front), then the line itself.
+# noise: giggle (sneaky hi hi hi) · cackle (long, tumbling down) · squeal (caught) · "" = only the line
+func goblin(text: String, pos: Vector3, noise := "") -> void:
+	if not voice_on or _abort: return
+	var pl := _player()
+	var dist := pl.global_position.distance_to(pos) if pl else 8.0
+	if dist > 34.0: return
+	var vol := (.45 if noise == "giggle" else .95) * (.35 + (1.0 - dist / 34.0) * .65)
+	var key := "gob:%s:%s" % [noise, text]
+	if _babble.has(key): _play_babble(_babble[key], vol)
+	else:
+		_tasks.append(WorkerThreadPool.add_task(func():
+			if _abort: return
+			var s := Syn.new(); s.begin(4.0); s.goblin(text, noise); s.trim()
+			if not _abort: _keep_squeak.call_deferred(key, s.to_wav(), vol)))
+	var now := Time.get_ticks_msec() / 1000.0
+	if text != "" and now >= _voice_busy and _voice_for("tr") != "" and not DisplayServer.tts_is_speaking():
+		_voice_busy = now + 1.6
+		say(text, "tr", 1.25, 2.0, vol + .15, false)
+
+func _keep_squeak(key: String, w: AudioStreamWAV, vol: float) -> void:
+	_babble[key] = w; _play_babble(w, vol)
 
 func _play_babble(w: AudioStreamWAV, vol: float) -> void:
 	if _abort: return                                          # quitting: a late job plays nothing
@@ -1058,6 +1079,34 @@ class Syn:
 			tone(F[0] * pitch * .5 + f0, .085 / rate, "triangle", .055 * vol, t0, F[0] * pitch * .42 + f0)
 			tone(F[1] * pitch * .42, .06 / rate, "sine", .028 * vol, t0 + .012, F[1] * pitch * .36)
 			if i < syl - 1: nz(.022, .05 * vol, 2200, t0 + step * .72)
+
+	func goblin(txt: String, noise: String) -> void:
+		var t0 := 0.0
+		if noise == "squeal":
+			tone(1150, .16, "sine", .15, 0, 2300); tone(1220, .5, "sine", .12, .15, 780); tone(2350, .42, "triangle", .05, .13, 1500); nz(.3, .03, 3200, .1)
+			t0 = .62
+		elif noise != "":
+			var n_ := 4 if noise == "giggle" else 11
+			var f := 1180.0 if noise == "giggle" else 1560.0
+			for i in n_:
+				var gap := .13 if noise == "giggle" else (.085 + .004 * i)
+				var g := f * r(.97, 1.03)
+				nz(.025, .035, 3600, t0)
+				tone(g, .07, "sine", .13, t0 + .012, g * .8); tone(g * 1.06, .06, "triangle", .045, t0 + .012, g * .84)
+				tone(g * 2.02, .04, "sine", .03, t0 + .012, g * 1.7)
+				t0 += gap; f *= .985 if noise == "giggle" else (.95 if i % 4 != 3 else 1.13)
+			t0 += .1
+		if txt == "": return
+		var vows := []
+		for ch in txt.to_lower():
+			if "aeıioöuü".contains(ch): vows.append(ch)
+		if vows.is_empty(): return
+		for i in mini(vows.size(), 10):                     # the words: a thin reed, the end of the line curling up
+			var F: Array = FORMANT.get(vows[i], FORMANT["a"])
+			var g := 640.0 * r(.93, 1.09) * (1.0 + .03 * i)
+			tone(g, .085, "triangle", .12, t0, g * (.86 if i < vows.size() - 1 else 1.35)); tone(g * 1.06, .07, "sine", .05, t0, g * .9)
+			tone(F[1] * 1.15, .05, "sine", .035, t0 + .01, F[1]); nz(.018, .03, 3400, t0 + .085)
+			t0 += .105
 
 	# a loop with an intro: everything past `le` folds back onto the start of the loop
 	func fold(lb: int, le: int) -> void:

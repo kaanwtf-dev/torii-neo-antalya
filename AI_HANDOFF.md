@@ -19,6 +19,8 @@ Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on to
   coded poses come back). NPCs (`Npc._steps/_clip_idle/_sit`) are `lazy`. Enemy `_clip_pose` + `ATK_CLIP`; all monsters
   step at 15/s. Bandit: trot, gallop, sit, sniff. Dev: `--animshots=DIR` (film strips in game), `--noclips` (coded poses),
   `tools/anim/strip.gd` (strips without the game). FPS at the spawn: 184-194 with clips, 150-168 without.
+- **ALPHA 8.12.1 · HIRSIZ** (small update from main, merged into 9.0): thief goblins, `scripts/loot_goblin.gd` +
+  encounters.gd (steal a little lira, run; catch = all back + bonus). Dev: `--encounter=goblin`, `--goblintest`, `--gobshots=DIR`.
 - **ALPHA 8.12 · SANAT is on `build/next` = `main`** (published as a release). Mood + art. Grit: `kinds/46_grit.gd`
   (grit_ground corners/kerbs, grit_wall torn posters + readable Sehir tags + stickers, grit_pole; `weight()` = 1.5 Old
   Soul, 1 downtown, .4 Midtown). sky.gd: `dusk` 0..1 (17:18-20:18) = dome bands on the sun's side, warm sun, violet
