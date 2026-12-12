@@ -234,6 +234,7 @@ func _dev_test(dir: String) -> void:
 		tree.root.get_viewport().get_texture().get_image().save_png(dir + "/" + n + ".png")
 		print("HOCATEST shot ", n)
 	await tree.create_timer(2.0).timeout
+	if Intro.me and is_instance_valid(Intro.me): Intro.me._to_menu(); await tree.create_timer(1.5).timeout
 	if Menus.me and Menus.me.title_up: Menus.me._continue()
 	SaveBridge.data["gPatch"] = Menus.me.GAME_VER
 	for i in 120:
@@ -259,7 +260,7 @@ func _dev_test(dir: String) -> void:
 	for i in 80:
 		if state == "prompt": break
 		await tree.create_timer(.1).timeout
-	print("HOCATEST prompt ", state)
+	print("HOCATEST prompt ", state, " pend ", not pend.is_empty(), " quiz ", QuizUI.open, " ov ", Overlay._open, " sehir ", Sehir.me._calm(), " fight ", Sehir.me._fight())
 	await shot.call("hoca_prompt")
 	_yes()
 	await shot.call("hoca_rule")

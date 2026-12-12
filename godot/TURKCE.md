@@ -232,3 +232,15 @@ t_drill, t_drill_wrong, t_build_freehint, t_harder, t_book).
 > text with `Kit.sign` / `Kit.text_tile` (one mesh per name, picked by the placement's `v`), and make it readable
 > (📖 E · OKU) with `"read": [id, text]` on the placement, or `[id, "", "meet"]` for a thing she meets; never call
 > `Sehir.spot` inside `place`. Rules, the word list by area and the Turkish capitals (İ / I): [TURKCE.md](TURKCE.md).
+
+## The goblin teacher (8.11 · HOCA)
+
+`scripts/hoca.gd` (class HocaGoblin, made in main.gd after Review). Listens to `QuizUI.answered`: any wrong answer
+(lesson, drill, review, scene) is kept and offered once it's calm (Sehir `_calm()` and no fight; no quiz/overlay open;
+dropped after 600 s, at most one offer per 25 s, two HAYIR in a row → 300 s of quiet). Corner card with a code-drawn
+portrait (GobFace) asks "Bunu biraz daha öğrenmek ister misin?" — EVET [Y] / HAYIR [N] / click (opens Overlay "hoca").
+EVET → `plan_for(q)`: drill item (now carries `pat` + `stem`; `Teach.drill_entry`, `Teach.drill_of(u, d, skip)`) → the
+suffix's shapes + the why, 3 other stems read aloud (show_dialogue), 3 drills + the typed twin; srs word → meaning +
+up to 2 unit-scene lines that use it, mean/listen/say + typed recall (Review.question, Teach.recall_q); anything else →
+the answer + expl, the item again (+ its hard twin). Items carry `gob` + `review`; a miss is re-queued (max 4 extra).
+Ends "Aferin!" + smoke puff + 40 XP. No new save fields. Dev: `--hocashots=DIR`.

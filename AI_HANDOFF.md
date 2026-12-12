@@ -6,6 +6,12 @@ Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on to
 
 ## Current state (2026-12-11)
 
+- **ALPHA 8.11 · HOCA is on `build/next` = `main`** (published as a release). The goblin teacher: `scripts/hoca.gd`
+  (HocaGoblin) — after any wrong quiz/review/lesson answer, once calm, a corner card (code-drawn goblin: glasses, tweed,
+  cigarette + plain red/white pack, smoke) asks "Bunu biraz daha öğrenmek ister misin?" EVET [Y]/HAYIR [N]/click. EVET =
+  mini lesson on the missed point + 3-4 item mini quiz (misses re-queued) → "Aferin!" +40 XP; HAYIR = shrug + drag; two
+  no's → 300 s quiet. Never in a fight. Teach.drill_of / drill_entry, drill items carry pat/stem. TURKCE.md "The goblin
+  teacher". Dev: `--hocashots=DIR`.
 - **ALPHA 8.10 · KEKO is on `build/next` = `main`** (published as a release). New mob "keko" (enemy.gd NEW_STATS/KIND,
   arch skirm, atk jab + new "whip" (tespih backhand), gait "keko" swagger). Body: MobModels.keko() = npc male base,
   `keko_dress(model, seed)` runs after it's in the tree (NpcLook.dress flat colours: mid-tone navy/black suit, 3 white
@@ -185,6 +191,8 @@ Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on to
 - Never put Torii's real photo (`assets/screenshots/torii face.jpg`) in git — it's ignored on purpose.
 
 ## Log
+- 2026-12-11 Claude (builder): **8.11 HOCA shipped**: the goblin teacher (hoca.gd). Boot close/reload clean,
+  --hocashots checked (prompt, lesson, quiz with a re-queued miss, Aferin, backoff after two no's).
 - 2026-12-11 Claude (builder): **8.10 KEKO shipped**: keko street-tough crews (squat, block + trash talk, tespih whip,
   call friends), 14 lines + 5 words via Sehir. Boot close/reload clean, --sehircheck bad=0, --kekoshots checked.
 - 2026-12-11 Claude (builder): **8.9 TAMİR shipped**: bike stem/upright pose, motes/litter, small talk passers-by only,
