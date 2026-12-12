@@ -1,6 +1,22 @@
 {
-	"ver": "ALPHA 8.5 · RUH",
+	"ver": "ALPHA 8.6 · GÖZLÜK",
 	"patches": [
+		{
+			"v": "ALPHA 8.6",
+			"t": "GÖZLÜK · THE SHADES",
+			"groups": [
+				[
+					"🕶 New shades, fewer accidents",
+					[
+						"Your sunglasses (G) are proper black Wayfarers now: thick frames, dark green-grey lenses, little silver rivets. Much cooler than the thin gold ones.",
+						"Faces fixed: Torii no longer has eyes painted on the sides of her head, and Kaan and the street people lost the dark smear down their cheeks. Clean skin there now.",
+						"Weapons only wear out when you actually hit a monster. Swinging at air, walls or people costs nothing.",
+						"Hit a person, Bandit or a street cat by accident and nobody gets hurt: they flinch, yelp and complain in Turkish (\"Ay, acıdı!\", \"Ne yapıyorsun?!\", \"Dikkat et!\") and sometimes hurry off grumbling. No penalty.",
+						"Imps sometimes squeak \"Şaka yapıyorsun!\" (You're kidding!) in a tiny chipmunk voice, mostly when you hit them or they miss you."
+					]
+				]
+			]
+		},
 		{
 			"v": "ALPHA 8.5",
 			"t": "RUH · THE SOUL",
@@ -8,7 +24,6 @@
 				[
 					"🌊 The edge of the world is gone",
 					[
-						"Faces fixed: Torii no longer has eyes painted on the sides of her head, and Kaan and the street people lost the dark smear down their cheeks. Clean skin there now.",
 						"The city is matte now, like a real PS1 game: no more shiny wet-looking streets, cars or walls. The haze is gone so the air is clear and crisp, colours are a little softer and more pastel, and the street lamps make gentle pools instead of hot glare.",
 						"The island no longer stops at a hard edge over flat water. Wild coasts get sand or pebble beaches that slope into the sea, white foam and grey boulders half in the water.",
 						"The town coasts get a promenade with a seawall, a white-and-blue railing and tetrapods piled in the water. The east beach has wet sand and foam where the waves come in.",

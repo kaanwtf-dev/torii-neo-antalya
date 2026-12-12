@@ -6,6 +6,15 @@ Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on to
 
 ## Current state (2026-12-11)
 
+- **ALPHA 8.6 · GÖZLÜK is on `build/next` = `main`** (published as a release). Torii's G sunglasses default to black
+  Ray-Ban Wayfarers (gear_look.gd `_wayfarer` / `_prism`; also for the aviator item; cat-eye / visor / round items
+  unchanged; dev `--gearshots=DIR --gearshades` = four close-ups). Weapons wear ONLY on a landed monster hit
+  (combat `_strike` first contact of a move, Arsenal `shot_landed` once per shot via cfg `wid`/`shot`, shock only if it
+  zapped something). New `scripts/friendly_hit.gd` (class FriendlyHit): group "friendly" = every Npc, Npc.critter
+  animals, Bandit (skipped while he fights, `Bandit.busy()`); melee/shots on them = no damage, flinch (`Npc.bonk`
+  tilts the model), pitched yelp, Sehir `lines.ouch` bubble, walkers `hurry_t` + `lines.ouch_grumble`. Imps:
+  `Enemy._imp_quip` (cd 10-20 s; on hit, dodged/blocked, whiff, rare in chase) -> `lines.imp` + `Audio.squeak`
+  (chipmunk babble + high fast TTS). Dev: `--bonktest [--bonkshot=PNG]`. Also ships the 1aba5ed face-texture fix.
 - **ALPHA 8.5 · RUH (the soul) is finished on `build/8.5`** (not merged, not pushed, not published). Version bumped (godot.json
   ver + patch notes, menus.gd fallback, export_presets 8.5). Four parts: coast/horizon (kinds/55_coast.gd, CITY_KIT sec. 12),
   bike riding IK (torii_pose.gd), encounters (encounters.gd), Turkish review/SRS (review.gd, TURKCE.md). CityFix now cuts the
@@ -147,6 +156,9 @@ Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on to
 - Never put Torii's real photo (`assets/screenshots/torii face.jpg`) in git — it's ignored on purpose.
 
 ## Log
+- 2026-12-11 Claude (builder): **8.6 GÖZLÜK shipped** (Wayfarers, wear only on monster hits, friendly hits harmless +
+  Turkish ouch lines, imp squeaks). --bonktest: air/cat swings 34->34, imp 34->33 once per move; boot close/reload clean;
+  --sehircheck bad=0. Shots: tools/shots/86_wayfarer.png, 86_bonk.png.
 - 2026-12-11 Claude (finisher): **8.5 RUH finished on build/8.5.** Boot close/reload clean, --sehircheck bad=0. Cross-checks:
   encounters don't start while a quiz is open, word reviews don't fire during an encounter (both already skip cutscenes/
   overlays; encounters skip boss/zone/deliver/choice steps). Fixes: the jagged grey "teeth" over the sea were 7.2's treeline
