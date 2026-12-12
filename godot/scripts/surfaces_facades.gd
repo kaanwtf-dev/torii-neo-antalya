@@ -101,7 +101,7 @@ func _apply(city: Node3D) -> void:
 				sm.set_shader_parameter("fam", int(fam))
 				sm.set_shader_parameter("night", 0.0)
 				sm.set_shader_parameter("rough", b.roughness)            # the same (lack of) shine as the material it replaces
-				sm.set_shader_parameter("spec", b.metallic_specular)
+				sm.set_shader_parameter("spec", 0.0)                       # 8.5 matte: no sheen at all
 				mats[b] = sm; _src[sm] = b
 				b.set_meta("facade_replaced", true)                  # no longer drawn: Atmosphere's flicker skips it
 				if b.emission_enabled and _probe == null: _probe = b
@@ -383,7 +383,7 @@ static func _p_tile(img: Image) -> void:
 # ---------------------------------------------------------------- the shader
 const SHADER := """
 shader_type spatial;
-render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_schlick_ggx;
+render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_disabled;   // 8.5 matte: PS1 had no shine
 
 uniform sampler2DArray facades : source_color, filter_nearest_mipmap, repeat_enable;
 uniform sampler2D bmap : filter_nearest, repeat_disable;

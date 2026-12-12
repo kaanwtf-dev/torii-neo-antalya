@@ -142,13 +142,13 @@ func _halo(parent: Node3D, at: Vector3, col: Color, size: float) -> MeshInstance
 # 7.2 carModel(): a tapered body, a four-sided glass cabin, four wheels with rims, bumpers, lights
 func _car(i: int) -> void:
 	var g := Node3D.new(); g.name = "Car%d" % i; world.add_child(g)
-	var paint := _mat(CAR_COLS[i]); paint.metallic = .3; paint.roughness = .35
+	var paint := _mat(CAR_COLS[i]); paint.roughness = 1.0               # 8.5 matte paint
 	_box(g, Vector3(2, .66, 4.3), Vector3(0, .68, 0), paint)
 	var nose := _box(g, Vector3(1.8, .2, 1.0), Vector3(0, 1.06, 1.55), paint); nose.rotation.x = .1
 	var cm := CylinderMesh.new(); cm.top_radius = .82; cm.bottom_radius = 1.08; cm.height = .6; cm.radial_segments = 4; cm.rings = 1
 	var cab := MeshInstance3D.new(); cab.mesh = cm; cab.position = Vector3(0, 1.3, -.2)
 	cab.rotation.y = PI / 4; cab.scale = Vector3(.92, 1, 1.52)
-	var glass := _mat(Color("2b3350")); glass.metallic = .6; glass.roughness = .2
+	var glass := _mat(Color("2b3350")); glass.roughness = 1.0
 	cab.material_override = glass; g.add_child(cab)
 	var tire := _mat(Color("1c1a22")); var rim := _mat(Color("b8bcc8"))
 	for wx in [-1.0, 1.0]:

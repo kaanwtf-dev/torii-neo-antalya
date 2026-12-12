@@ -31,8 +31,13 @@ const DAYK := [
 # the blue-hour night Kaan signed off on (main.gd's old fixed environment)
 const NIGHT_FOG := Color(.12, .15, .3)
 const NIGHT_UP := Color(.07, .09, .22)
-const NIGHT_FOG_D := .025
-const DAY_FOG_D := .006
+const NIGHT_FOG_D := .016          # 8.5: was .025 / .006: the air read hazy and washed out; now only the far side fogs
+const DAY_FOG_D := .0032
+# 8.5 matte: Kaan found the world "so shiny" and "washed off". PS1 = diffuse only, so every light and material loses
+# its sheen (matte()), and the PS1 pass adds one clean-contrast + soft pastel grade. PASTEL is its single strength
+# (0 = off, 1 = the signed-off look); LAMP_SOFT scales the street lamps' light pools.
+const PASTEL := 1.0
+const LAMP_SOFT := .62
 const MOON_COL := Color(.6, .68, 1)
 const MOON_E := .55
 const FOG_DAWN := Color("9a5a6e")
@@ -111,6 +116,14 @@ func setup(w: Node3D, e: Environment, sun_light: DirectionalLight3D, lamp_list: 
 		env.background_mode = Environment.BG_COLOR
 		env.fog_enabled = true; env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
 		env.fog_sky_affect = 0.0
+		env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED    # no sky / background sheen on anything
+	for i in lamps.size():                                  # softer, wider, less hot street-lamp pools
+		var l = lamps[i]
+		_lamp_e[i] = float(_lamp_e[i]) * LAMP_SOFT
+		if l is OmniLight3D: l.omni_range *= 1.2; l.omni_attenuation = .75
+	matte(w)
+	if w.is_inside_tree() and not w.get_tree().node_added.is_connected(_matte_node):
+		w.get_tree().node_added.connect(_matte_node)
 	_build_sky()
 	_scan_city(w)
 	_build_halos()
@@ -122,6 +135,7 @@ func attach_view(container: SubViewportContainer, camera: Camera3D = null) -> vo
 	box = container
 	if camera: cam = camera
 	ps1 = make_ps1_material()
+	ps1.set_shader_parameter("pastel", PASTEL)
 	box.material = ps1
 	_tick(true)
 
@@ -133,10 +147,23 @@ uniform float dither_on = 1.0;
 uniform float grade = 1.0;
 uniform float scan = 1.0;
 uniform float dawn = 0.0;
+uniform float pastel = 1.0;
 float b2(vec2 a){ a = floor(a); return fract(a.x / 2.0 + a.y * a.y * 0.75); }
 float b4(vec2 a){ return b2(0.5 * a) * 0.25 + b2(a); }
 void fragment(){
 	vec3 c = texture(TEXTURE, UV).rgb;
+	// 8.5 matte grade: clean contrast (blacks back down, a gentle S), then soften only the loudest colours
+	// toward a creamy pastel; bright neon keeps most of its punch, nothing gets hazed over
+	if (pastel > 0.0) {
+		vec3 g = clamp((c - 0.035) * 1.07, 0.0, 1.0);
+		g = mix(g, g * g * (3.0 - 2.0 * g), 0.22);
+		float l = dot(g, vec3(0.299, 0.587, 0.114));
+		float mx = max(g.r, max(g.g, g.b)); float sat = mx - min(g.r, min(g.g, g.b));
+		float soft = smoothstep(0.3, 0.85, sat) * (1.0 - 0.6 * smoothstep(0.75, 1.0, mx));
+		vec3 p = mix(vec3(l), g, 0.72) * vec3(1.02, 1.0, 0.96) + vec3(0.025, 0.02, 0.01);
+		g = mix(g, p, soft * 0.55);
+		c = mix(c, g, pastel);
+	}
 	// PlayStation 15-bit colour through a 4x4 ordered dither, per 3D pixel
 	if (dither_on > 0.5) {
 		vec2 px = floor(UV / TEXTURE_PIXEL_SIZE);
@@ -280,6 +307,55 @@ func _cloud_tex() -> ImageTexture:
 			if a > 0: img.set_pixel(x, y, Color(.75, .67, .88, minf(1.0, a * 1.6)))
 	return ImageTexture.create_from_image(img)
 
+# ---------------------------------------------------------------- 8.5 matte: no shine anywhere
+# Lights stop making highlights (light_specular 0), lit materials go fully rough, non-metal and specular-free.
+# Emission, unshaded glows and alpha are untouched, so neon, windows and lamp bulbs still glow.
+static func matte_mat(m: Material) -> void:
+	if m == null or m.has_meta("matte"): return
+	m.set_meta("matte", true)
+	if m is BaseMaterial3D:
+		var b := m as BaseMaterial3D
+		if b.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED: return
+		b.metallic = 0.0; b.metallic_specular = 0.0; b.roughness = 1.0
+		b.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+		b.clearcoat_enabled = false; b.rim_enabled = false
+		b.metallic_texture = null; b.roughness_texture = null
+	elif m is ShaderMaterial:
+		var sm := m as ShaderMaterial
+		if sm.shader and sm.shader.code.contains("uniform float spec"):
+			sm.set_shader_parameter("spec", 0.0); sm.set_shader_parameter("rough", 1.0)
+	if m.next_pass: matte_mat(m.next_pass)
+
+static func matte_node(x: Node) -> void:
+	if x is Light3D:
+		(x as Light3D).light_specular = 0.0
+	elif x is GeometryInstance3D:
+		var g := x as GeometryInstance3D
+		matte_mat(g.material_override)
+		if x is MeshInstance3D:
+			var mi := x as MeshInstance3D
+			for s in mi.get_surface_override_material_count(): matte_mat(mi.get_surface_override_material(s))
+			if mi.mesh: for s in mi.mesh.get_surface_count(): matte_mat(mi.mesh.surface_get_material(s))
+		elif x is MultiMeshInstance3D and (x as MultiMeshInstance3D).multimesh and (x as MultiMeshInstance3D).multimesh.mesh:
+			var mm := (x as MultiMeshInstance3D).multimesh.mesh
+			for s in mm.get_surface_count(): matte_mat(mm.surface_get_material(s))
+
+static func matte(n: Node) -> void:
+	var stack: Array = [n]
+	while not stack.is_empty():
+		var x: Node = stack.pop_back()
+		for c in x.get_children(): stack.append(c)
+		matte_node(x)
+
+# everything added later (cars, NPCs, mobs, her model, swapped surfaces): matte as it enters the tree, and once
+# more a frame later for code that sets its materials right after add_child
+func _matte_node(x: Node) -> void:
+	if x is Light3D or x is GeometryInstance3D:
+		matte_node(x); _matte_later.call_deferred(x)
+
+func _matte_later(x) -> void:
+	if is_instance_valid(x): matte_node(x)
+
 # ---------------------------------------------------------------- the city's night bits
 # lit windows (the 40 facade materials with an emission texture), lamp pools (Material_665) and haze
 # cones (Material_666): glTF can't say "additive", so they come in as plain alpha; make them glow again
@@ -412,10 +488,10 @@ func _tick(force: bool) -> void:
 	if env:
 		env.background_color = fogc
 		env.fog_light_color = fogc
-		env.fog_density = maxf(lerpf(DAY_FOG_D, NIGHT_FOG_D, k), fog_min) + wx_fog
+		env.fog_density = maxf(lerpf(DAY_FOG_D, NIGHT_FOG_D, k * k), fog_min) + wx_fog     # k²: dusk stays clear
 		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 		env.ambient_light_color = (st["hemiS"] as Color).lerp(st["hemiG"], .35)
-		env.ambient_light_energy = float(st["hemiI"]) * 1.05 * (1.0 - .3 * wx_dim)
+		env.ambient_light_energy = float(st["hemiI"]) * .88 * (1.0 - .3 * wx_dim)       # 8.5: was 1.05, lifted the shadows
 	# sun and moon ride the same arc, half a day apart
 	var v := sun_vec(h)
 	_sun_disc.position = v * 380; _sun_halo.position = _sun_disc.position
@@ -433,7 +509,7 @@ func _tick(force: bool) -> void:
 	_cloud_mat.albedo_color.a = .5
 	# neon, lamps and lit windows only after dark
 	for m in _win_mats: (m as BaseMaterial3D).emission_energy_multiplier = k
-	if _pool_mat: _pool_mat.albedo_color.a = .6 * k
+	if _pool_mat: _pool_mat.albedo_color.a = .6 * LAMP_SOFT * k
 	if _cone_mat: _cone_mat.albedo_color.a = .07 * k
 	for i in lamps.size():
 		if is_instance_valid(lamps[i]): lamps[i].light_energy = float(_lamp_e[i]) * k
