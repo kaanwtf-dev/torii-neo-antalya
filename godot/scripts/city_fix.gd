@@ -291,75 +291,188 @@ static func map_blocks(list: Array) -> Array:
 	for b in Airfield.BLOCKS: out.append(b.duplicate())
 	return out
 
-# ---------------------------------------------------------------- 3. Tower Bridge
-# 7.2 put a 5 x 7 x 15 stone block (y 0..7) right across the deck at each tower pair; it was walk-through. The
-# two shafts beside the deck (|z| 4.9..9.3, from the deck up to the blue roofs) stay: they are the legs. The block
-# goes; under the deck a pier takes its place, over the road a gatehouse with an arch joins the shafts.
-const BRIDGE_X := [-200.0, -228.0]
+# ---------------------------------------------------------------- 3. Tower Bridge (8.8: Sacramento's)
+# 8.8 "KÖPRÜ": the bridge is Sacramento's Tower Bridge now (1935, a vertical-lift bridge painted metallic gold). Every
+# 7.2 part above the road goes (gold trusses + railings, stone shafts, blue roofs, windows, the name boards) and is
+# rebuilt in code: two steel lattice towers (legs of see-through X panels from the Kit atlas, a portal truss over the
+# road, a machinery house with a stepped top and lit slit windows), the lift span between them (a through truss hanging
+# on cables, counterweights inside the legs), low lattice railings along the deck and both ramps (solid), sidewalks,
+# lamp posts. The road (Material_1023 + its dashes) and its height are untouched: CityMap.BRIDGE, rides and missions
+# work as before. Night: the lamps, the windows and a row of bulbs along the lift span glow warm (Kit "night").
+const BRIDGE_X := [-228.0, -200.0]  # the two towers
 const DECK_Y := 3.55                # the bridge's road (its dashes lie at 3.57)
-const ARCH_SPRING := 8.8            # where the arch leaves the shafts (5.2 m over the road)
-const ARCH_CROWN := 10.6
-const GATE_TOP := 14.2
+const BR_X0 := -236.0; const BR_X1 := -192.0; const BR_RAMP := 13.0
+const RAIL_Z := 5.62                # the railings, just outside the road (|z| 5.5)
+const LEG_Z := 7.0; const LEG_HZ := 1.1; const LEG_HX := 1.3
+const LEG_TOP := 26.0               # the machinery house starts here
+const SPAN_TOP := 9.6               # the lift span's top chord
+const GOLD := Color(1.0, .74, .2); const GOLD_D := Color(.86, .58, .16)
+
 func _bridge_jobs() -> Array:
 	var out := []
-	for x: float in BRIDGE_X: out.append(_job(AABB(Vector3(x - 2.6, -.1, -7.6), Vector3(5.2, 7.2, 15.2)), ["Material_1033"]))
+	out.append(_job(AABB(Vector3(-251, -.2, -10.2), Vector3(74, 34, 20.4)), ["Material_1032", "Material_1033", "Material_1034", "Material_1054", "Material_1055"]))
+	out.append(_job(AABB(Vector3(-232, 6.0, -8.0), Vector3(36, 16, 16)), ["Material_10"]))
 	return out
+
+# the road height along the bridge (CityMap.ground_y's bridge part)
+static func _deck_y(x: float) -> float:
+	if x >= BR_X0 and x <= BR_X1: return DECK_Y
+	var out: float = (x - BR_X1) if x > BR_X1 else (BR_X0 - x)
+	return DECK_Y * clampf(1.0 - out / BR_RAMP, 0.0, 1.0)
+
+static func _lattice(img: Image, w: int, h: int, c: Color, hi: Color, t := 2) -> void:
+	img.fill(Color(0, 0, 0, 0))
+	img.fill_rect(Rect2i(0, 0, w, t), hi); img.fill_rect(Rect2i(0, h - t, w, t), c)
+	img.fill_rect(Rect2i(0, 0, t, h), c); img.fill_rect(Rect2i(w - t, 0, t, h), c)
+	for i in w:
+		var y := int(float(i) / w * h)
+		img.fill_rect(Rect2i(i, y, 1, t), c); img.fill_rect(Rect2i(i, h - 1 - y - (t - 1), 1, t), c)
 
 func _bridge_done(cut: Array) -> void:
 	var ns := []
 	for j in cut: ns.append(str(j["n"]))
-	_info.append("bridge slabs cut: " + ", ".join(ns))
-	var stone: Material = _mats.get("Material_1033"); var gold: Material = _mats.get("Material_1032"); var lit: Material = _mats.get("Material_10")
-	if stone == null or gold == null or lit == null: return
+	_info.append("bridge 7.2 parts cut: " + ", ".join(ns))
+	var stone: Material = _mats.get("Material_1033")
+	var gx := Color(1.0, .84, .38); var gc := Color(.98, .7, .18)
+	var t_x := Kit.tile("br_x", 32, 32, func(i: Image): _lattice(i, 32, 32, gc, gx))
+	var t_rail := Kit.tile("br_rail", 32, 16, func(i: Image): _lattice(i, 32, 16, gc, gx))
+	var t_gold := Kit.tile_color(GOLD); var t_goldd := Kit.tile_color(GOLD_D)
+	var t_grey := Kit.tile_color(Color(.62, .6, .58)); var t_walk := Kit.tile_color(Color(.74, .72, .68))
+	var t_cable := Kit.tile_color(Color(.36, .34, .34)); var t_win := Kit.tile_color(Color(1.0, .78, .42))
+	var t_bulb := Kit.tile_color(Color(1.0, .9, .62))
+	var night := Kit.mat("night"); var plain := Kit.mat("solid")
+	# the gold (solid + see-through lattice): Kit's materials + a soft warm glow after dark, as if floodlit
+	var solid := Kit.mat("solid").duplicate() as StandardMaterial3D; var cutm := Kit.mat("cut").duplicate() as StandardMaterial3D
+	var rod := LowPoly.flat_mat(); rod.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX   # bars (no texture)
+	var cable := LowPoly.flat_mat(); cable.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
+	for m: StandardMaterial3D in [solid, cutm, rod]:
+		m.emission_enabled = true; m.emission = Color(1.0, .78, .45) if m != rod else Color(1.0, .7, .25)
+		if m != rod: m.emission_texture = Kit.atlas(); m.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+		m.emission_energy_multiplier = 0.0
+	var flood := func(d):
+		var on := bool(d.get("on", false))
+		for m: StandardMaterial3D in [solid, cutm, rod]: m.emission_energy_multiplier = .22 if on else 0.0
+	flood.call({"on": SkyCycle.me != null and SkyCycle.me.night})
+	Bus.on("night", flood)
+	var U := func(n: String) -> Rect2: return Kit.uv(n)
 	var b := LowPoly.new()
-	var white := Color.WHITE; var shade := Color(.86, .86, .88); var deep := Color(.7, .7, .74)
+	var W := Color.WHITE; var SH := Color(.86, .86, .86)
+	var kb := func(m: Material, tile: String, c: Vector3, s: Vector3, col: Color, skip: int):    # a box on one Kit tile
+		var uv: Rect2 = U.call(tile)
+		var bs := Vector3(s.x * .5, s.y * .5, s.z * .5)
+		for f in [[Vector3(1, 0, 0), 1], [Vector3(-1, 0, 0), 2], [Vector3(0, 0, 1), 4], [Vector3(0, 0, -1), 8], [Vector3(0, 1, 0), 16], [Vector3(0, -1, 0), 32]]:
+			if skip & int(f[1]): continue
+			var n: Vector3 = f[0]
+			var u := Vector3(n.z, 0, -n.x) if absf(n.y) < .5 else Vector3(1, 0, 0)
+			var v := Vector3.UP if absf(n.y) < .5 else Vector3(0, 0, -n.y)
+			var o := c + n * absf(n.dot(bs)); var uu := u * absf(u.dot(bs)); var vv := v * absf(v.dot(bs))
+			var k := 1.0 if n.y > .5 else (.92 if absf(n.x) > .5 else .84)
+			if n.y < -.5: k = .7
+			b.quad(m, o - uu - vv, o + uu - vv, o + uu + vv, o - uu + vv, n, Color(col.r * k, col.g * k, col.b * k), uv)
+	var gb := func(c: Vector3, s: Vector3, col: Color, skip: int): kb.call(solid, t_gold, c, s, col, skip)    # a gold box
+	# a lattice panel: an upright rectangle in the plane x = const (along z) or z = const (along x)
+	var panel := func(p0: Vector3, p1: Vector3, h: float, tile: String, n: Vector3, y1: float):
+		var top0 := p0 + Vector3.UP * h; var top1 := p1 + Vector3.UP * h
+		if y1 >= 0.0: top1 = p1 + Vector3.UP * (y1 - p1.y)
+		b.quad(cutm, p0, p1, top1, top0, n, W, U.call(tile))
 	for x: float in BRIDGE_X:
-		var hx := 2.2; var hz := 4.9
-		# the pier under the deck, as wide as the shafts outside it (solid: no walking under the bridge through it)
-		b.box(stone, Vector3(x, (-1.0 + 3.0) * .5, 0), Vector3(5.0, 4.0, 18.6), shade, 0.0, true, 0.0, LowPoly.NO_TOP | LowPoly.NO_BOTTOM)
-		b.box(gold, Vector3(x, 2.95, 0), Vector3(5.2, .3, 18.8), white, 0.0, false, 0.0, LowPoly.NO_BOTTOM)
-		# the gatehouse over the road: a stone block whose underside is a segmental arch (8 slices)
-		var n := 8
-		for i in n:
-			var z0 := -hz + 2.0 * hz * i / n; var z1 := -hz + 2.0 * hz * (i + 1) / n
-			var y0 := _arch_y(z0, hz); var y1 := _arch_y(z1, hz)
-			for s: float in [-1.0, 1.0]:              # east and west faces
-				var fx := x + s * hx
-				b.quad(stone, Vector3(fx, y0, z0), Vector3(fx, y1, z1), Vector3(fx, GATE_TOP, z1), Vector3(fx, GATE_TOP, z0), Vector3(s, 0, 0), white)
-			# the soffit (seen from the road), a shade darker
-			var nrm := Vector3(0, -(z1 - z0), (y1 - y0)).normalized()
-			if nrm.y > 0.0: nrm = -nrm
-			b.quad(stone, Vector3(x - hx, y0, z0), Vector3(x + hx, y0, z0), Vector3(x + hx, y1, z1), Vector3(x - hx, y1, z1), nrm, deep)
-			# gold voussoir trim round the arch on both faces
-			for s: float in [-1.0, 1.0]:
-				var fx := x + s * (hx + .06)
-				b.quad(gold, Vector3(fx, y0, z0), Vector3(fx, y1, z1), Vector3(fx, y1 + .35, z1), Vector3(fx, y0 + .35, z0), Vector3(s, 0, 0), white)
-		b.decal(stone, Vector3(x, GATE_TOP, 0), 2.0 * hx, 2.0 * hz, shade)
-		# gold bands: a parapet along the top and one at the spring line, the keystone
+		var inner := signf(-214.0 - x)      # towards the lift span
+		# the pier in the river under each tower (solid: no walking under the bridge through it)
+		if stone: b.box(stone, Vector3(x, 1.0, 0), Vector3(5.0, 4.0, 18.6), Color(.86, .86, .88), 0.0, true, 0.0, LowPoly.NO_TOP | LowPoly.NO_BOTTOM)
+		gb.call(Vector3(x, 2.95, 0), Vector3(5.2, .3, 18.8), W, 32)
 		for s: float in [-1.0, 1.0]:
-			b.box(gold, Vector3(x + s * (hx - .05), GATE_TOP + .2, 0), Vector3(.3, .4, 2.0 * hz), white)
-			for t: float in [-1.0, 1.0]:      # impost bands on the shafts where the arch springs
-				b.box(gold, Vector3(x + s * (hx + .08), ARCH_SPRING - .12, t * 7.1), Vector3(.16, .24, 4.6), white)
-			b.box(gold, Vector3(x + s * (hx + .1), ARCH_CROWN + .45, 0), Vector3(.2, .9, .7), white)
-			# three lit windows over the arch (the bridge's own window material, like the shafts' slits)
-			for wz in [-2.6, 0.0, 2.6]:
-				var fx := x + s * (hx + .03)
-				b.quad(lit, Vector3(fx, 12.0, wz - .45), Vector3(fx, 12.0, wz + .45), Vector3(fx, 13.5, wz + .45), Vector3(fx, 13.5, wz - .45), Vector3(s, 0, 0), white)
-		# solid where it looks solid: above the crown, and the two haunches beside it
-		b.shape_box(Vector3(x, (ARCH_CROWN + GATE_TOP) * .5, 0), Vector3(2.0 * hx, GATE_TOP - ARCH_CROWN, 2.0 * hz))
-		for s: float in [-1.0, 1.0]: b.shape_box(Vector3(x, (ARCH_SPRING + .9 + GATE_TOP) * .5, s * (hz - 1.0)), Vector3(2.0 * hx, GATE_TOP - ARCH_SPRING - .9, 2.0))
-	var mi := b.commit(_world, "BridgeGates")
-	Tint.apply(mi)
-
-# the arch's underside at z (|z| <= hz): ARCH_SPRING at the shafts, ARCH_CROWN in the middle (a circle segment)
-static func _arch_y(z: float, hz: float) -> float:
-	var rise := ARCH_CROWN - ARCH_SPRING
-	var r := (hz * hz + rise * rise) / (2.0 * rise)
-	return ARCH_CROWN - r + sqrt(maxf(0.0, r * r - z * z))
+			var zc := s * LEG_Z
+			# corner posts
+			for cx: float in [-1.0, 1.0]:
+				for cz: float in [-1.0, 1.0]:
+					gb.call(Vector3(x + cx * LEG_HX, (3.1 + LEG_TOP) * .5, zc + cz * LEG_HZ), Vector3(.42, LEG_TOP - 3.1, .42), W, 32)
+			# the lattice faces, panel by panel, with a gold band every second panel
+			var n_p := 9; var ph := (LEG_TOP - 3.1) / n_p
+			for i in n_p:
+				var y := 3.1 + ph * i
+				for cx: float in [-1.0, 1.0]:
+					panel.call(Vector3(x + cx * LEG_HX, y, zc - LEG_HZ), Vector3(x + cx * LEG_HX, y, zc + LEG_HZ), ph, t_x, Vector3(cx, 0, 0), -1.0)
+				for cz: float in [-1.0, 1.0]:
+					panel.call(Vector3(x - LEG_HX, y, zc + cz * LEG_HZ), Vector3(x + LEG_HX, y, zc + cz * LEG_HZ), ph, t_x, Vector3(0, 0, cz), -1.0)
+				if i % 2 == 0 and i > 0: gb.call(Vector3(x, y, zc), Vector3(2 * LEG_HX + .1, .3, 2 * LEG_HZ + .1), W, 0)
+			# the counterweight hanging inside the leg, and the leg's footing on the pier
+			kb.call(plain, t_grey, Vector3(x, 17.5, zc), Vector3(1.7, 3.2, 1.5), Color.WHITE, 0)
+			gb.call(Vector3(x, 3.4, zc), Vector3(2 * LEG_HX + .4, .6, 2 * LEG_HZ + .4), W, 32)
+			# the lift cables: from the sheaves under the house down to the lift span's corner
+			for dz: float in [-.18, .18]:
+				var cx := x + inner * (LEG_HX - .35)
+				b.beam(cable, Vector3(cx, SPAN_TOP + .2, s * 5.85 + dz), Vector3(cx, LEG_TOP, s * 5.85 + dz), .07, .07, Color(.4, .38, .38))
+			# the stepped top over each leg: two shrinking blocks, slit windows on the outside
+			gb.call(Vector3(x, 30.0, zc), Vector3(2 * LEG_HX + .2, 1.6, 2 * LEG_HZ + .6), W, 32)
+			gb.call(Vector3(x, 31.2, zc), Vector3(2 * LEG_HX - .6, .8, 2 * LEG_HZ - .2), W, 32)
+			gb.call(Vector3(x, 31.85, zc), Vector3(1.0, .5, 1.0), W, 32)
+		# the portal truss over the road (between the legs' tops) and the machinery house on it
+		for cx: float in [-1.0, 1.0]:
+			var n4 := 4; var pw := 2.0 * (LEG_Z - LEG_HZ) / n4
+			for i in n4:
+				var z0 := -(LEG_Z - LEG_HZ) + pw * i
+				panel.call(Vector3(x + cx * LEG_HX, 21.6, z0), Vector3(x + cx * LEG_HX, 21.6, z0 + pw), LEG_TOP - 21.6, t_x, Vector3(cx, 0, 0), -1.0)
+		gb.call(Vector3(x, 21.6, 0), Vector3(2 * LEG_HX + .3, .5, 2 * (LEG_Z - LEG_HZ)), W, 0)
+		gb.call(Vector3(x, (LEG_TOP + 29.2) * .5, 0), Vector3(2 * LEG_HX + .5, 29.2 - LEG_TOP, 2 * (LEG_Z + LEG_HZ) + .5), W, 0)
+		gb.call(Vector3(x, 29.35, 0), Vector3(2 * LEG_HX + .8, .3, 2 * (LEG_Z + LEG_HZ) + .8), Color(.92, .9, .9), 0)   # cornice
+		for cx: float in [-1.0, 1.0]:
+			var fx := x + cx * (LEG_HX + .26)
+			for wz: float in [-7.6, -6.4, -1.8, -.6, .6, 1.8, 6.4, 7.6]:
+				b.quad(night, Vector3(fx, 26.7, wz - .32), Vector3(fx, 26.7, wz + .32), Vector3(fx, 28.6, wz + .32), Vector3(fx, 28.6, wz - .32), Vector3(cx, 0, 0), W, U.call(t_win))
+	# the lift span: a through truss on both sides of the road between the towers, braced over the top
+	var sx0: float = BRIDGE_X[0] + LEG_HX + .2; var sx1: float = BRIDGE_X[1] - LEG_HX - .2
+	for s: float in [-1.0, 1.0]:
+		var z := s * 5.95
+		var n8 := 8; var pw := (sx1 - sx0) / n8
+		for i in n8:
+			panel.call(Vector3(sx0 + pw * i, DECK_Y, z), Vector3(sx0 + pw * (i + 1), DECK_Y, z), SPAN_TOP - DECK_Y, t_x, Vector3(0, 0, s), -1.0)
+		gb.call(Vector3((sx0 + sx1) * .5, SPAN_TOP, z), Vector3(sx1 - sx0 + .4, .45, .5), W, 0)
+		gb.call(Vector3((sx0 + sx1) * .5, DECK_Y + .25, z), Vector3(sx1 - sx0, .5, .5), W, 32)
+		for ex: float in [sx0, sx1]: gb.call(Vector3(ex, (DECK_Y + SPAN_TOP) * .5, z), Vector3(.5, SPAN_TOP - DECK_Y, .5), W, 32)
+		for i in 15:                       # bulbs along the top chord (glow at night)
+			var bx := sx0 + 1.0 + (sx1 - sx0 - 2.0) * i / 14.0
+			kb.call(night, t_bulb, Vector3(bx, SPAN_TOP + .3, z), Vector3(.18, .16, .18), W, 0)
+	for i in 5:
+		var bx := sx0 + (sx1 - sx0) * i / 4.0
+		gb.call(Vector3(bx, SPAN_TOP, 0), Vector3(.35, .35, 11.9), W, 0)
+	# the deck's gold edge girders + underside on the main spans
+	for s: float in [-1.0, 1.0]:
+		b.quad(solid, Vector3(BR_X0, 2.5, s * 5.52), Vector3(BR_X1, 2.5, s * 5.52), Vector3(BR_X1, DECK_Y, s * 5.52), Vector3(BR_X0, DECK_Y, s * 5.52), Vector3(0, 0, s), Color(.9, .9, .9), U.call(t_goldd))
+	b.quad(solid, Vector3(BR_X0, 2.5, 5.52), Vector3(BR_X1, 2.5, 5.52), Vector3(BR_X1, 2.5, -5.52), Vector3(BR_X0, 2.5, -5.52), Vector3.DOWN, Color(.7, .7, .7), U.call(t_goldd))
+	# railings (low lattice, solid) + sidewalks along the deck and both ramps, 2 m pieces
+	var rx0 := BR_X0 - BR_RAMP; var rx1 := BR_X1 + BR_RAMP
+	var segs := int(ceil((rx1 - rx0) / 2.0))
+	for i in segs:
+		var xa := rx0 + (rx1 - rx0) * i / segs; var xb := rx0 + (rx1 - rx0) * (i + 1) / segs
+		var ya := _deck_y(xa); var yb := _deck_y(xb)
+		for s: float in [-1.0, 1.0]:
+			var z := s * RAIL_Z
+			panel.call(Vector3(xa, ya, z), Vector3(xb, yb, z), 1.15, t_rail, Vector3(0, 0, s), yb + 1.15)
+			b.beam(rod, Vector3(xa, ya + 1.18, z), Vector3(xb, yb + 1.18, z), .14, .1, GOLD)
+			b.shape_box(Vector3((xa + xb) * .5, (ya + yb) * .5 + .7, z), Vector3(xb - xa, absf(yb - ya) + 1.4, .25))
+			# sidewalk: a pale strip with a kerb line on the inside
+			var lo := .012
+			b.quad(plain, Vector3(xa, ya + lo, s * 4.3), Vector3(xb, yb + lo, s * 4.3), Vector3(xb, yb + lo, s * 5.5), Vector3(xa, ya + lo, s * 5.5), Vector3.UP, W, U.call(t_walk))
+			b.quad(plain, Vector3(xa, ya + lo + .004, s * 4.22), Vector3(xb, yb + lo + .004, s * 4.22), Vector3(xb, yb + lo + .004, s * 4.36), Vector3(xa, ya + lo + .004, s * 4.36), Vector3.UP, W, U.call(t_grey))
+		if i == 0 or i == segs - 1:        # end posts
+			for s: float in [-1.0, 1.0]: gb.call(Vector3(xa if i == 0 else xb, (ya if i == 0 else yb) + .7, s * RAIL_Z), Vector3(.35, 1.4, .35), W, 32)
+	# lamp posts (gold, a warm lamp head that glows at night) on both railings
+	for lx: float in [-244.0, -233.0, -214.0, -195.0, -184.0]:
+		var ly := _deck_y(lx)
+		for s: float in [-1.0, 1.0]:
+			var z := s * (RAIL_Z + .12)
+			gb.call(Vector3(lx, ly + .2, z), Vector3(.36, .4, .36), W, 32)
+			b.beam(rod, Vector3(lx, ly + .4, z), Vector3(lx, ly + 4.4, z), .14, .14, GOLD)
+			b.beam(rod, Vector3(lx, ly + 4.3, z), Vector3(lx, ly + 4.3, z - s * .7), .1, .1, GOLD)
+			kb.call(night, t_bulb, Vector3(lx, ly + 4.12, z - s * .7), Vector3(.34, .3, .34), W, 0)
+			gb.call(Vector3(lx, ly + 4.38, z - s * .7), Vector3(.44, .1, .44), W, 0)
+	var mi := b.commit(_world, "TowerBridge")
+	Kit.flush()
 
 # ---------------------------------------------------------------- dev
 func _dev() -> void:
 	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--cfbridge="): _dev_bridge_shots(a.substr(11))   # dev (8.8): Tower Bridge views -> DIR/br_*.png
 		if a.begins_with("--cfground="):            # dev: --cfground=x,z;x,z... prints the ground height at each spot
 			for _i in 20: await get_tree().physics_frame
 			var out := []
@@ -382,6 +495,23 @@ func _dev() -> void:
 			get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
 		if a.begins_with("--cftravel="):            # dev: --cftravel=zone = E at the gate agent, fly there, E at the airstrip, fly home
 			_dev_travel(a.substr(11))
+
+# the game's own camera first (start with --at near the bridge, --bike for the ride view), then free cameras
+func _dev_bridge_shots(dir: String) -> void:
+	await get_tree().create_timer(5.0).timeout
+	var views := [["game", null, null, 13.0], ["bank_day", Vector3(-188, 3.0, 40), Vector3(-214, 13, 0), 13.0],
+		["aerial", Vector3(-160, 62, 58), Vector3(-214, 6, 0), 13.0], ["bank_dusk", Vector3(-188, 3.0, 40), Vector3(-214, 13, 0), 19.4],
+		["deck", Vector3(-208, 5.4, 2.5), Vector3(-230, 16, -2), 20.5], ["bank_night", Vector3(-240, 3.0, -38), Vector3(-214, 13, 0), 22.5]]
+	var cam := Camera3D.new(); cam.fov = 60.0; cam.far = 600.0; _world.add_child(cam)
+	for v in views:
+		if SkyCycle.me: SkyCycle.me._pin_h = float(v[3])
+		if v[1] != null:
+			cam.global_position = v[1]; cam.look_at(v[2]); cam.make_current()
+			for n in get_tree().root.find_children("*", "CanvasLayer", true, false): (n as CanvasLayer).visible = false
+		for _i in 45: await get_tree().process_frame
+		get_viewport().get_texture().get_image().save_png(dir.path_join("br_%s.png" % v[0]))
+		print("BRIDGESHOT ", v[0])
+	get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
 
 func _dev_walk(runs: PackedStringArray) -> void:
 	for _i in 60: await get_tree().physics_frame
