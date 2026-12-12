@@ -484,3 +484,30 @@ whichever camera is drawing, so cutscenes and dev shots get the sky round them t
 Streamed kinds on the plains off the grid: `coast_patch` (dirt / dry grass / gravel / green decals, some stretched into
 worn paths), `coast_scrub` (walk-through), `coast_tree` (olives + stone pines, thin trunk collider, mostly < 110 m from
 the sea). Words: dalga, dalgakıran, kaya, çalı, zeytin ağacı, çam ağacı. Dev: `--nocoast` = the game without it.
+
+---------------------------------------------------------------------------------------------------------------------
+
+## 13. Sacramento (9.1+, `scripts/sacramento.gd`)
+
+Kaan's real city, placed like the real map. **Game north = -z = real north, east = +x = real east.** The river is the
+Sacramento River, Tower Bridge crosses it along z 0 (towers x -228 / -200).
+
+| place | real life | in the game |
+|---|---|---|
+| downtown, Capitol Mall | EAST bank, straight on from the bridge | x > -177; the mall = the street z 0 going east |
+| State Capitol + Capitol Park | the mall's east end, park around and behind (east of) it | the "capitol" park square round (-60, 60) has the 7.2 Capitol: the next builder decides (keep it east of the bridge, its front looking WEST down the mall) |
+| Old Sacramento + the Delta King | east bank, immediately NORTH of the bridge, on the riverfront | x -201..-177, z -10 and north (-z); the ship in the river (x -227..-201) tied to the east bank. Watch: the arena square (-180, -20), palms on the bank |
+| the Ziggurat | WEST bank, on the river just north of the bridge (RIGHT when crossing from downtown) | DONE 9.1: x -306..-248, z -92..-40 |
+| CalSTRS | west bank, by the river, north of the Ziggurat | DONE 9.1: tower x -279..-245, z -122..-98, garage x -304..-279 |
+
+The west bank site is `Sacramento.SITE` (x -337..-235, z -124..-9, keep-clear) + `ROAD` (z 0, x -320..-249, then north on
+x -316 to z -124). Entrance square z -38..-6 (pool at (-277, -24), the old BATI YAKASI neon on posts at z -20), riverside walk
+x -241..-235. Two 7.2 blocks at (-264, -68) / (-248, -52) are cut (`Sacramento.jobs`, `GONE`; CityMap keeps their ids, parked at
+9000, so nothing else in town reshuffles). Nazar 44 moved from (-256, -60) to (-239, -70).
+- **Kaan's office**: `KDOOR` (-245.6, -50), river side of the Ziggurat; E = `try_interact` (LINES by day, NIGHT_LINES after dark).
+- **Quest giver spot**: `Sacramento.QUEST_SPOT` (-265, -28), open paving in front of the entrance, nothing within 3 m; on
+  foot from the bridge: (-252, -7) -> (-265, -28). A second good one: the walk by CalSTRS (-238, -100).
+- Colliders are on layer 1 like city.glb (camera, spawner and ground rays see them). `Sacramento.inside(x, z)` feeds
+  `CityMap.surface` (BUILDING): add new landmarks' footprints there, to `BLOCKS` (minimap) and to the keep-clear rects.
+- Windows follow Kit's night material (`_glow_tick`). All meshes are whole (no LOD): ~50 draw calls, ~20 k triangles.
+- Dev: `--cfsac=DIR --at=-246,-20,0` (13 views + E at the door), `--nosac` (fps baseline).

@@ -75,6 +75,7 @@ func setup(w: Node3D, city: Node3D) -> void:
 	if tv is Dictionary:
 		for n in tv.get("TVNPC", []):
 			_job(AABB(Vector3(float(n["x"]) - 2.6, .02, float(n["z"]) - 2.6), Vector3(5.2, 4.0, 5.2)), [])
+	Sacramento.jobs(self)                                     # 9.1: the plot the Ziggurat stands on
 	_run()
 	_lamps_done(lamps_cut)
 	_airport_done(air)
@@ -287,8 +288,8 @@ static func map_blocks(list: Array) -> Array:
 	var out := list.filter(func(b):
 		for g in MAP_GONE:
 			if absf(float(b[0]) - g[0]) < .1 and absf(float(b[1]) - g[1]) < .1: return false
-		return true)
-	for b in Airfield.BLOCKS: out.append(b.duplicate())
+		return not Sacramento.is_gone(float(b[0]), float(b[1])))
+	for b in Airfield.BLOCKS + Sacramento.BLOCKS: out.append(b.duplicate())
 	return out
 
 # ---------------------------------------------------------------- 3. Tower Bridge (8.8: Sacramento's)

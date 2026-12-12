@@ -25,7 +25,7 @@ const PINK := Color("ff5fa2")
 const CYAN := Color("7bf7ff")
 const GOLD := Color("ffd66b")
 const PURP := Color("b06bff")
-var GAME_VER := "ALPHA 9.0 · HAREKET"
+var GAME_VER := "ALPHA 9.1 · ZİGGURAT"
 var PATCHES: Array = []
 var _gpatches := 0                     # how many of PATCHES are Godot notes (shown in full)
 var torii: CharacterBody3D
@@ -630,7 +630,7 @@ func _process(dt: float) -> void:
 
 # setPrompt's picks, in 7.2's order: vendors, quest givers, tutors, tavla, Kaan, the gods / fountains / simit
 # / DJ, chests, the bike. Looked up by class name so a system that isn't wired yet just doesn't speak.
-const PROMPTERS := ["Shops", "Quests", "Encounters", "Tutors", "Tavla", "Hotspots", "Interactables", "Missions", "Items"]
+const PROMPTERS := ["Shops", "Quests", "Encounters", "Tutors", "Tavla", "Hotspots", "Sacramento", "Interactables", "Missions", "Items"]
 static var _cls := {}
 static func _sys(cname: String) -> Object:
 	if _cls.is_empty():

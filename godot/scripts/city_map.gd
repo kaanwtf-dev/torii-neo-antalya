@@ -147,6 +147,7 @@ static func _load() -> void:
 		for c in baked.get("buildings", []):
 			var x := float(c[0]); var z := float(c[1]); var hw := float(c[2]); var hd := float(c[3])
 			var id := buildings.size()
+			if Sacramento.is_gone(x, z): x = 9000.0; z = 9000.0; hw = .1; hd = .1      # 9.1: cut for the Ziggurat (the ids stay)
 			buildings.append({"id": id, "x": x, "z": z, "hw": hw, "hd": hd, "h": float(c[4]), "rect": Rect2(x - hw, z - hd, hw * 2, hd * 2),
 				"block": block_at(x, z), "house": z > 215.0 and x < 400.0 and _is_pad(x, z)})
 			for gx in range(int(floor((x - hw) / BG)), int(floor((x + hw) / BG)) + 1):
@@ -170,7 +171,7 @@ static func _is_pad(x: float, z: float) -> bool:
 static func surface(x: float, z: float) -> int:
 	ensure()
 	if x > 400.0 or z > 470.0: return OTHER
-	if building_at(x, z) >= 0: return BUILDING
+	if building_at(x, z) >= 0 or Sacramento.inside(x, z): return BUILDING
 	if absf(z) <= BRIDGE["hw"] and x > BRIDGE["x0"] - BRIDGE["ramp"] and x < BRIDGE["x1"] + BRIDGE["ramp"]: return DECK
 	if x > RIVER_X0 and x < RIVER_X1: return WATER
 	if (x >= RIVER_X0 - BANK_W and x <= RIVER_X0) or (x >= RIVER_X1 and x <= RIVER_X1 + BANK_W): return BANK
@@ -710,6 +711,7 @@ static func _fill_keep_clear() -> void:
 	keep_rect(Rect2(Airfield.X0 - 1.0, Airfield.Z0 - 1.0, Airfield.X1 - Airfield.X0 + 2.0, Airfield.Z1 - Airfield.Z0 + 2.0), "airfield")
 	keep_rect(Rect2(Airfield.GATE_X - 8.0, Airfield.Z0 - 12.0, 16.0, 12.0), "airfield")
 	keep_rect(Rect2(-251, -10.5, 74, 21), "bridge")
+	keep_rect(Sacramento.SITE, "sacramento"); keep_rect(Sacramento.ROAD, "sacramento")
 
 static func _json(path: String):
 	if not FileAccess.file_exists(path): return null

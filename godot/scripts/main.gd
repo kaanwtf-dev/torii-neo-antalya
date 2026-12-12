@@ -120,6 +120,7 @@ func _ready() -> void:
 	var tutors := Tutors.new(); tutors.name = "Tutors"; add_child(tutors); tutors.setup(world, p, hud)
 	var tavla := Tavla.new(); tavla.name = "Tavla"; add_child(tavla); tavla.setup(world, p, hud)
 	var hot := Hotspots.new(); hot.name = "Hotspots"; add_child(hot); hot.setup(world, p, hud)
+	var sac := Sacramento.new(); sac.name = "Sacramento"; add_child(sac); sac.setup(world, hud)      # 9.1: Ziggurat, CalSTRS, Kaan's office
 	var inter := Interactables.new(); inter.name = "Interactables"; add_child(inter); inter.setup(world, p, hud)
 	# first-time cards for the new moves (combo, roll, block, lock-on, skills, wheel, bag)
 	var tips := Tips.new(); add_child(tips); tips.setup(p)
@@ -280,6 +281,7 @@ func _interact(p: Node3D) -> bool:
 	if Shops.me and Shops.me.try_interact(p): return true               # Five Sips / Kuyumcu Zeynep
 	if Tutors.me and Tutors.me.try_soul(p): return true                 # Old Soul
 	if Tavla.me and Tavla.me.try_interact(p): return true               # the tavla tables
+	if Sacramento.me and Sacramento.me.try_interact(p): return true     # 9.1: Kaan's office door at the Ziggurat
 	if Interactables.me and Interactables.me.try_josh(p): return true   # Josh in Stockton
 	if Tutors.me and Tutors.me.try_npc(p): return true                  # the grammar tutors
 	if Interactables.me and Interactables.me.try_props(p): return true  # fountains, simit carts

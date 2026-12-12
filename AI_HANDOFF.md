@@ -6,6 +6,10 @@ Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on to
 
 ## Current state (2026-12-11)
 
+- **ALPHA 9.1 · ZİGGURAT is on `build/next` = `main`** (published as a release). First part of the Sacramento run (layout
+  for the next parts: CITY_KIT.md section 13). `scripts/sacramento.gd`: Ziggurat + CalSTRS on the west bank north of the
+  bridge, street, car park, square, river walk, Kaan's office door (E = silly phone line), words ofis / iş / bina. Two 7.2
+  West Bank blocks cut, nazar 44 moved to (-239, -70). Dev: `--cfsac=DIR`, `--nosac`. Next: Capitol + park, Old Sacramento + ship.
 - **ALPHA 9.0 · HAREKET is on `build/next` = `main`** (published as a release). Stage 4 animations. Motion clips =
   Quaternius Universal Animation Library 1 + 2 Standard (CC0; sources in `assets/models/packs/quaternius_ual/`, not in git,
   see PACKS.md) baked by `tools/anim/bake_ual.py` into `godot/assets/anim/ual.json` (41 clips, 15 poses/s, 167 KB, body-part
@@ -213,6 +217,8 @@ Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on to
 - Never put Torii's real photo (`assets/screenshots/torii face.jpg`) in git — it's ignored on purpose.
 
 ## Log
+- 2026-12-12 Claude (builder): **9.1 ZİGGURAT shipped**: Ziggurat, CalSTRS, river walk, Kaan's office. Boot close/reload
+  clean, sehircheck bad=0, walks + bike rides from the bridge to everything, FPS -3% at the bridge (noise elsewhere).
 - 2026-12-11 Claude (builder): **9.0 HAREKET shipped**: motion clips for Torii, NPCs, people-shaped monsters; Bandit's
   trot / sit. Boot close/reload clean, --animshots strips and --bike --close checked, headless --brawl clean.
 - 2026-12-11 Claude (builder): **8.12 SANAT shipped**: grit, warm dusk, painted sky, FILM. Boot close/reload clean,
