@@ -1,5 +1,5 @@
 # Her weapons, the 7.2 way: WEAPONS (missions.json "weapons"), tryAttack's ranged + shock branches, ammo
-# (7.2's one shared pool, save field `ammo`), useDurability (wears once per swing / shot, 10-uses warning,
+# (7.2's one shared pool, save field `ammo`), useDurability (8.6: wears once per swing / shot that lands on a monster, 10-uses warning,
 # BROKEN banner, then her best DPS), giveWeapon / equipBestDps / dryFallback, cycleWeapon (skips empty guns),
 # and the hold-Q wheel's keys (qHeld / openWheel / closeWheel: tap < 220 ms = next weapon, hold = the wheel,
 # time crawls at .2 while it's up). Plus ammo drops, weaponDirector's random weapons lying in the city, and what
@@ -202,6 +202,7 @@ func fire(p, heavy := false) -> void:
 	var dir := _aim(p, from, f)
 	var c := spec.duplicate()
 	c["dmg"] = info["dmg"]; c["heavy"] = heavy
+	_shot_n += 1; c["wid"] = id; c["shot"] = _shot_n   # 8.6: the shot wears the gun once, when it hits a monster
 	c["mult"] = float(spec.get("mult", 1.0)) * (1.25 if heavy else 1.0)
 	if spec.get("dice", false):                          # loaded: high faces come up more
 		var face: int = [1, 2, 3, 3, 4, 4, 5, 5, 5, 6, 6, 6, 6].pick_random()
@@ -226,7 +227,6 @@ func fire(p, heavy := false) -> void:
 	_sfx(str(info["snd"]), from)
 	# combat.gd already sends player_attack for the left-click shot; the right-click volley comes only from here
 	if heavy: Bus.emit_ev("player_attack", {"kind": "ranged", "combo": 0, "heavy": true, "id": id})
-	wear(p)
 	if ammo() <= 0 and _cur() == id: dry_fallback(p)      # she just spent her last round
 
 # lock-on target first, else a soft auto-aim: the nearest monster within ~13° of where she faces, 32 m
@@ -283,11 +283,22 @@ func _shock(p, info: Dictionary, heavy: bool) -> void:
 	if Fx.me: Fx.me.label(me_at + Vector3(0, 3, 0), "-%d ⚡ (it shocks YOU too)" % hurt, Color("ff9ecf"), 1.5)
 	if n > 0: _toast("📡 [b]ZAP![/b] %d enem%s shocked & stunned · you took %d 🙃" % [n, "y" if n == 1 else "ies", hurt], 4.5)
 	if heavy: Bus.emit_ev("player_attack", {"kind": "ranged", "combo": 0, "heavy": true, "id": info["id"], "shock": true})
-	wear(p)
+	if n > 0: wear(p)
 
-# ---- durability (7.2's useDurability: once per swing or shot, hit or miss) ----
-func wear(p) -> void:
-	var id := _cur()
+# ---- durability (8.6: once per swing or shot, and only when it actually lands on a monster; misses,
+# walls, props and people cost nothing). `wid` = the weapon that fired it (she may have switched since).
+var _shot_n := 0
+var _worn := {}                    # shot numbers that already wore their gun
+func shot_landed(p, cfg: Dictionary) -> void:
+	var sn := int(cfg.get("shot", -1))
+	if sn < 0 or _worn.has(sn): return                    # a spread / burst wears the gun once
+	_worn[sn] = true
+	if _worn.size() > 40: _worn.erase(_worn.keys().min())
+	var wid := str(cfg.get("wid", ""))
+	if wid != "" and wid in _weap(): wear(p, wid)
+
+func wear(p, id := "") -> void:
+	if id == "": id = _cur()
 	if id == "kick" or not W.has(id): return
 	var dv = W[id].get("dur")
 	if dv == null: return

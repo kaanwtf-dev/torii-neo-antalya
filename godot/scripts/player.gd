@@ -356,7 +356,7 @@ func next_weapon() -> void:
 	_sfx("clack")
 	toast("%s · %d dmg" % [weapon["n"], int(weapon["dmg"])], 2.0)
 
-# 7.2's useDurability(): every SWING wears the weapon (not every hit); at 10 left she's warned; at zero it
+# 7.2 useDurability(); 8.6: combat calls this once per move that LANDS on a monster; at 10 left she's warned; at zero it
 # breaks, she switches to her best one (7.2's equipBestDps) or bare-hand kicks, and the game saves
 func wear() -> void:
 	var a := arsenal()

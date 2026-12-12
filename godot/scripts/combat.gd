@@ -7,7 +7,7 @@
 #  Josh's Device keeps 7.2's shock (zaps everyone near, shocks her too, never kills her);
 #  ranged weapons go to Arsenal.fire() when Arsenal is there.
 # The weapon's 7.2 stats (dmg / cd / rng / arc) set the feel: low cd = quick, light chains; high cd =
-# slow heavy swings. Every swing wears the weapon like 7.2 (per swing, not per hit). Every swing draws a
+# slow heavy swings. A swing wears the weapon once, only if it lands on a monster (8.6). Every swing draws a
 # blade ribbon (Fx.swipe); the finisher / heavy / slam add hit-stop and shake. The swing and hit sounds,
 # damage numbers and sparks come from Audio / Fx / Enemy hearing Bus "player_attack" and "enemy_hit".
 class_name Combat
@@ -133,7 +133,6 @@ func _start_light() -> void:
 	Bus.emit_ev("player_attack", {"kind": "light", "combo": step + 1})
 
 func _swing_fx() -> void:
-	p.wear()
 	var id: String = p.weapon.get("id", "")
 	var f: Vector3 = p.facing()
 	if Fx.me and id == "bass": Fx.me.puff(p.global_position + f * 1.5 + Vector3(0, 1.2, 0), Color("7bf7ff"), 10, 2.4, 1.4, .5, .9)
@@ -156,7 +155,7 @@ func _start_slam() -> void:
 func _start_shock() -> void:
 	var w: Dictionary = p.weapon
 	_begin("shock", maxf(.3, float(w.get("cd", .8)) / tempo()), 0.0, 0.0)
-	p.wear(); _sfx("zap")
+	_sfx("zap")
 	var n := 0
 	for e in _enemies():
 		var to: Vector3 = e.global_position - p.global_position; to.y = 0
@@ -170,6 +169,7 @@ func _start_shock() -> void:
 					[Color("7bf7ff"), Color.WHITE, Color("b06bff")], 1, .4, .6, .28)
 	if Fx.me:
 		Fx.me.puff(p.global_position + Vector3(0, 1.5, 0), Color("7bf7ff"), 10, 2.4, 2.0, .5, .7); Fx.me.shake(.25)
+	if n > 0: p.wear()                                    # 8.6: only a hit on a monster wears the weapon
 	var self_d := 5 if n > 0 else 3
 	p.hp = maxi(3, p.hp - self_d); p.hp_changed.emit(p.hp, p.max_hp)
 	if Fx.me:
@@ -226,7 +226,6 @@ func update(dt: float) -> void:
 					p.lunge(4.0 + charge * 3.0)
 					_trailed = false
 					Bus.emit_ev("player_attack", {"kind": "heavy", "combo": 0})
-					p.wear()
 			else:
 				if not _trailed and st >= hit_a * .5: _trail()
 				if st >= hit_a and st <= hit_b:
@@ -284,6 +283,7 @@ func _strike(rng: float, arc: float, mult: float, opts: Dictionary, big := false
 		n += 1
 	if n > 0 and not _connected:                          # the first contact of a move: a bigger freeze on big ones
 		_connected = true
+		p.wear()                                          # 8.6: a move wears the weapon once, and only when it lands on a monster
 		var heavy: bool = opts.get("heavy", false)
 		if big: p.hitstop(.1 if heavy else .075)
 		if Fx.me and big: Fx.me.shake(.22 if heavy else .12)

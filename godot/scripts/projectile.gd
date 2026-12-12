@@ -179,6 +179,7 @@ func _strike(e, at: Vector3) -> void:
 		opts["status"] = cfg["status"]; opts["status_t"] = float(cfg.get("sec", 2.0))     # enemy.hit reads status_t
 	if cfg.get("stagger", 0.0) > 0: opts["stagger"] = float(cfg["stagger"])
 	e.hit(float(r[0]), flat, opts)
+	if Arsenal.me: Arsenal.me.shot_landed(owner_p, cfg)
 	Bus.emit_ev("sfx", {"name": str(cfg.get("snd_hit", "cash")), "pos": at})
 	if Fx.me:
 		Fx.me.puff(at, [Color(str(cfg.get("col", "5fdf8e"))), Color("ffe04d"), Color.WHITE], 8, 1.8, 2.0, .5)
