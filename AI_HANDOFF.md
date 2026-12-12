@@ -6,12 +6,17 @@ Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on to
 
 ## Current state (2026-12-12)
 
-- **ALPHA 9.5 · BÖLGE is the newest release** (on `build/next` = `main`): monsters live in regions (`assets/mobs/regions.json`, Kaan's table:
+- **ALPHA 9.6 · BULVAR is the newest release** (on `build/next` = `main`): `scripts/bulvar.gd` (class Bulvar) = Capitol Mall as two roadways with
+  lawns (|z| 9.6 kerb to kerb, x -164..-80), big trees, 10 towers (`TOWERS`), all cuts in city.glb for it (`jobs` / `done`), car loops (`LOOPS`). The Capitol stands on
+  z 0 at the mall's end (x -75..-44, two old blocks in one), facing the bridge; its old block is the book garden. Layout table, free lots: CITY_KIT.md section 13.
+  `--roadcheck` also checks buildings / landmarks / trees / lamps against each other and the streets, and floods the city from her spawn to see that every mission, quest and
+  hotspot spot can be reached. `CityMap.free_spot` puts an old checkpoint on free ground. Dev: `--cfbul=DIR [--bulviews=photo,street]`. Next: more downtown, walk the whole city, lore.
+- **ALPHA 9.5 · BÖLGE** (on `build/next` = `main`): monsters live in regions (`assets/mobs/regions.json`, Kaan's table:
   `godot/MOBS.md`). `spawner.gd` = camps (packs of 1-3, stay home, leash, respawn 3-5 min), the attack budget (`Spawner.slot()`; street ones ask,
   mission / hunt ones don't), and the surge clock (`hush()` / `surge_over()` / `after_event()`, shared with encounters.gd: its portal / nightboss have
   weight 0 and only start from there). Street jobs that count a kind: `_want_tick`. Gossip: `Review.HINTS`. Dev: `--regioncheck` (with `--fixed-fps 10`
   before `--`), want bad=0. Next: downtown round the mall gets rebuilt: move the regions' `shapes` / `at` with it.
-- **ALPHA 9.4.3 · DÜZEN** (on `build/next` = `main`): reading cards are timed again and E reads them when no E prompt is up (rule in `hud.gd` at `read_push`; save key `gRead` 1 SLOW default / 2 NORMAL / 3 MANUAL, old 0 = SLOW), NPC heads repainted by place (`tools/npc_faces/clean_heads.py`), solid props never on a street (`Props.stands_ok`, `"solid"` / `"road"` keys), Antalya flag (`Kongre.antalya_img`). Tests: `--roadcheck` (headless, `ROADCHECK n= bad=`, must be bad=0), `--faceshots=DIR` (`=cards` headless). Known: the small baked house "TEYZE'NİN EVİ" at (-46, -170) reaches 3 m into the street x=-40 (7.2's own city).
+- **ALPHA 9.4.3 · DÜZEN** (on `build/next` = `main`): reading cards are timed again and E reads them when no E prompt is up (rule in `hud.gd` at `read_push`; save key `gRead` 1 SLOW default / 2 NORMAL / 3 MANUAL, old 0 = SLOW), NPC heads repainted by place (`tools/npc_faces/clean_heads.py`), solid props never on a street (`Props.stands_ok`, `"solid"` / `"road"` keys), Antalya flag (`Kongre.antalya_img`). Tests: `--roadcheck` (headless, `ROADCHECK n= bad=`, must be bad=0), `--faceshots=DIR` (`=cards` headless).
 - ALPHA 9.4.2 · CUP: falling into water no longer pins her there (`player.gd` `_stay_on_land` / `_splash_out`: back to where she last stood, else the nearest bank). Test: `--cfwater`.
 - **ALPHA 9.4.1 · MANZARA** (on `build/next` = `main`): two 7.2 blocks by the bridge, (-188, 12) and (-172, 12), are cut (`Kongre.GONE`), a low lawn stands there (`Kongre.VIEW`), so the Capitol dome shows from Tower Bridge.
 - **ALPHA 9.4 · TARİH is on `build/next` = `main`** (published as a release). Lore + quests for the Sacramento places: 13 history
