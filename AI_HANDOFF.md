@@ -4,9 +4,17 @@ Kaan switches between Claude (Claude Code) and ChatGPT when one runs out of cred
 **Whoever works on this project: read this first, and update it before you stop.**
 Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on top.
 
-## Current state (2026-12-12)
+## Current state (2026-12-13)
 
-- **ALPHA 9.7 · ÇARŞI is the newest release** (on `build/next` = `main`): `scripts/carsi.gd` (class Carsi) = the new quarter north of the old grid (blocks on z -220,
+- **ALPHA 9.7.1 · CİLA is the newest release** (fixes only). Faces: `npc_look.gdshader` keeps the atlas's darkest skin texels (eyes, brows) as deep brown, so
+  plain-colour NpcLook people show a face from the front; `NpcLook._head` adds a mouth line flat on the face (`K.z_mouth` = face surface from the head verts).
+  Check: `--faceshots=DIR --facegrid [--carviews=k,night,pazar,tram]` (windowed: both bases x 8 looks, front / 3/4 / sides, then ship flag + K Caddesi shots).
+  Regions: suburbs `per` 2 camps .3/.35, west bank `per` 2 camps .45/.55 (regioncheck within 40 m: suburbs 1.1-1.5, west bank 1.6-1.8, bad=0 twice).
+  `Enemy`: falls 18 m under its last floor (gap in the hills) = back home. Bustle sidewalk groups walk round scooters / bike racks (`Vehicles.kerb_things`,
+  bustle `_by_kerbed`); `--streetwalk` overlap now also checks every parked vehicle against walker lines (PARKED). Thief goblin: `_gob_free` takes no
+  ledge over .5 m. **`--cfplay[=ids]`** (scripts/quest_play.gd, headless `--fixed-fps 60`): plays the 9.4 + 9.7 side quests and the thief goblin with
+  pressed keys along an A* path (rays + her box; ship decks by their stairs), prints PLAY lines (time, allowed, metres, stuck spots).
+- **ALPHA 9.7 · ÇARŞI** (on `build/next` = `main`): `scripts/carsi.gd` (class Carsi) = the new quarter north of the old grid (blocks on z -220,
   street z -240, the walking + tram street K Caddesi on z -200): arena, cathedral, market, cinema, murals, river garden, a tram with three stops she can ride.
   `CityMap` grew with it (`PZ`, `ROAD_Z`, `GRID_Z0` -244.5; block ids shifted by the new row). Region `kcad`. Plaques have sets (`"set": 2` = its own reward). Quest step `tram`,
   `npc` on a choice step, escort `mk: "leo"`. **`--streetwalk[=foot,bike,overlap]`** (headless, `--fixed-fps 60`, about 1 min) walks and rides the whole city and finds things in
@@ -250,6 +258,8 @@ Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on to
 - Never put Torii's real photo (`assets/screenshots/torii face.jpg`) in git — it's ignored on purpose.
 
 ## Log
+- 2026-12-13 Claude (9.7.1 builder): CİLA fixes (see Current state). cfplay: all 8 quests DONE; Neşe 20.5 s of 75 (shortest way 198 m = 27 s at a jog);
+  squirrels 3 in 2 s / 2 T; tram legs 16-50 s; goblin on foot 6/6 in 2-4 s after a 1.2 s reaction (5/6 before the ledge fix), bike 6/6 in 2-5 s.
 - 2026-12-12 Claude (9.4 builder): history plaques + five side quests (see Current state). Checked headless: all spots reachable, all five
   quests and the plaque reward play through, `tarih` is saved. Cost at the promenade: 4.28 ms a frame with, 4.15 without (`--tarihfps`).
 - 2026-12-12 Claude (9.3 builder): Old Sacramento + the TORİİ SULTAN (see Current state). Walked headless: promenade to top deck, alley,

@@ -17,7 +17,10 @@ void fragment() {
 	vec4 w = COLOR;
 	vec3 cloth = c_legs * w.r + c_body * w.g + c_arms * w.b + c_hair * w.a;
 	vec3 shade = cloth * clamp(.74 + l * .5, .78, 1.06);
-	ALBEDO = mix(shade, skin * clamp(.86 + (l - .55) * .5, .7, 1.04), sk) * tint.rgb;
+	// 9.7.1: the face's own dark marks (eyes, brows, mouth line) stay readable: the darkest texels of the skin go deep brown
+	vec3 sk_c = skin * clamp(.86 + (l - .55) * .5, .7, 1.04);
+	sk_c = mix(sk_c, skin * vec3(.22, .17, .15), smoothstep(.40, .2, l) * .9);
+	ALBEDO = mix(shade, sk_c, sk) * tint.rgb;
 	ROUGHNESS = 1.0;
 	SPECULAR = .2;
 }

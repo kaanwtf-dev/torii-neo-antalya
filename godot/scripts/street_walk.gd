@@ -213,6 +213,7 @@ const ALLOW := [["canopy_tree", "canopy_tree"], ["brick_", "brick_"], ["vic_", "
 	["nature_umbrella", "city/chunk_1_3 Material_44"], ["Swings", "city/"], ["node", "Capitol"], ["node", "RoseGarden"], ["node", "MallTrees"], ["node", "Bulvar_belediye"], ["walker", ""], ["pickup", "signs_"], ["pickup", "nature_"], ["pickup", "furniture_"], ["pickup", "vehicles_"],      # pickups land somewhere else every launch and float; props never move for them
 	 ["fatcat", "city/"], ["cleo", "city/"], ["terrace", ""], ["label", ""]]                # people on their chairs; nazars float; leaves over the low wings
 const AIR := ["Mural", "node(1 meshes, ArrayMesh, ffffff)", "pickup", "Material_10", "Cylinder", "bead", "AirfieldSock", "kusum", "terrace", "KonStone", "[📜]", "kit_solid"]      # float by design / stand on their own sunk foot (lettering: checked on the shots)
+const VEH := ["vehicles_car", "vehicles_truck", "vehicles_bus", "vehicles_dolmus", "vehicles_moto", "vehicles_bikes"]
 const SKIP := ["surfaces_", "grit_", "life_", "nature_grass", "nature_wild", "nature_reed", "coast_", "bustle_walk", "bustle_bike", "air_"]
 static var _tri: PackedVector3Array; static var _own: PackedInt32Array; static var _grid := {}
 static var owners: Array = []
@@ -349,6 +350,40 @@ static func _overlap(all: Array) -> void:
 			var u := t / 40.0; var f := (u - floorf(u)) * 2.0 - 1.0
 			var q: Vector2 = [Vector2(f, -1), Vector2(1, f), Vector2(-f, 1), Vector2(-1, -f)][int(u)]; var at := Vector2(c.x + q.x * c.z, c.y + q.y * c.w)
 			if not CityMap.is_free(at.x, at.y, .25, 1.5, INF, .5): _say("w %d %d" % [at.x / 3.0, at.y / 3.0], "WALKER walks through something at (%.1f, %.1f)" % [at.x, at.y])
+	# 9.7.1: parked vehicles against every line a walker follows (ped loops, Old Sac strollers): PARKED = a passer-by brushes it
+	var lines := []
+	for c: Vector4 in CityMap.ped_loops:
+		var k := [Vector2(c.x - c.z, c.y - c.w), Vector2(c.x + c.z, c.y - c.w), Vector2(c.x + c.z, c.y + c.w), Vector2(c.x - c.z, c.y + c.w)]
+		for e in 4: lines.append([k[e], k[(e + 1) % 4], "ped loop (%.0f, %.0f)" % [c.x, c.y]])
+	if EskiSehir.me: for w: Dictionary in EskiSehir.me._walkers:
+		var W: Array = w["p"]
+		for e in W.size() - 1: lines.append([Vector2(W[e].x, W[e].z), Vector2(W[e + 1].x, W[e + 1].z), "stroller"])
+	var BU = load("res://scripts/life/bustle.gd")
+	var nb := 0
+	for nd in BU._nodes:                                         # Midtown / downtown sidewalk groups: the way they measure, the lane nearest the road
+		if not is_instance_valid(nd) or nd.job != "walk" or not (nd.P.get("blk") is Rect2): continue
+		var gd := 0
+		while not nd._measured and gd < 400: gd += 1; nd._meas_frame = -1; nd._measure()
+		if not nd._measured or nd._pts.is_empty(): continue
+		nb += 1
+		var c: Vector2 = (nd.P["blk"] as Rect2).get_center(); var n: int = nd._pts.size()
+		var s0: float = 0.0 if nd._loop else nd._a; var s1: float = float(n) if nd._loop else nd._b
+		var sv := s0
+		while sv < s1:
+			var A: Vector3 = nd._way(sv, 0.0); var B: Vector3 = nd._way(minf(sv + .5, s1), 0.0)
+			lines.append([Vector2(A.x, A.z), Vector2(B.x, B.z), "sidewalk group (%.0f, %.0f)" % [c.x, c.y]]); sv += .5
+	print("STREETWALK sidewalk groups measured: %d" % nb)
+	var nv := 0
+	for it in items:
+		var nm: String = it["n"]
+		if not (VEH.any(func(v): return nm.begins_with(v)) or "SacCars" in nm or "kenney_car" in nm): continue
+		var bx: AABB = it["box"]; nv += 1
+		var r := Rect2(bx.position.x, bx.position.z, bx.size.x, bx.size.z).grow(.45)
+		for L in lines:
+			var A: Vector2 = L[0]; var B: Vector2 = L[1]; var n := maxi(1, ceili(A.distance_to(B) / .25))
+			for q in n + 1:
+				if r.has_point(A.lerp(B, float(q) / n)): _say("v %s %s" % [_v(it["at"]), L[2]], "PARKED %s at %s size %s in the way of a %s" % [nm, _v(it["at"]), _v(bx.size), L[2]]); break
+	print("STREETWALK parked vehicles %d against %d walker lines" % [nv, lines.size()])
 	print("STREETWALK overlap: %d things, %d city triangles, %.1f s, bad=%d" % [items.size(), _own.size(), (Time.get_ticks_msec() - t0) / 1000.0, bad - b0])
 	await _islands()
 

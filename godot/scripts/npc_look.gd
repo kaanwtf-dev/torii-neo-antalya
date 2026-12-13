@@ -177,6 +177,16 @@ static func _kind(kind: String, model: Node3D, sk: Skeleton3D) -> Dictionary:
 			if p.distance_to(sh) > float(reach.get(sd, 9.0)) * .86: C[v] = Color(0, 0, 0, 0)
 		elif C[v].g > .5 and p.y > shy + .03 and absf(p.x - tcx) < torso.size.x * .2: C[v] = Color(0, 0, 0, 0)
 	arr[Mesh.ARRAY_COLOR] = C
+	# 9.7.1: where the face's surface is (front-most head point near a spot), so the painted-on features sit on it
+	var HP := PackedVector3Array()
+	for v in V.size():
+		if C[v] != Color(0, 0, 0, 0): continue
+		var p: Vector3 = xf * V[v]
+		if p.y > shy + .05 and absf(p.x - head.get_center().x) < head.size.x * .45: HP.append(p)
+	var surf := func(x: float, y: float, r: float) -> float:
+		var z := -INF
+		for q in HP: if absf(q.x - x) < r and absf(q.y - y) < r * 1.2: z = maxf(z, q.z)
+		return z if z > -INF else head.end.z - head.size.z * .12
 	# through ImporterMesh so the copy gets distance LODs again (the imported base had them; a plain copy doesn't)
 	var im := ImporterMesh.new()
 	im.add_surface(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, null, "", Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS if per == 8 else 0)
@@ -185,13 +195,15 @@ static func _kind(kind: String, model: Node3D, sk: Skeleton3D) -> Dictionary:
 	var K := {"mesh": mesh, "head": head, "torso": torso, "hips": hips,
 		"knee": sk.get_bone_global_rest(sk.find_bone("kn_p")).origin.y,
 		"head_rest": sk.get_bone_global_rest(sk.find_bone("head")), "body_rest": sk.get_bone_global_rest(sk.find_bone("body"))}
+	var fx := head.get_center().x; var fr := head.size.x * .09
+	K.z_mouth = surf.call(fx, top - hy * .7, fr)
 	_kinds[kind] = K
 	return K
 
 # ---- the pieces, merged per bone and cached by what they are
 static func _piece_mesh(part: String, kind: String, L: Dictionary, K: Dictionary) -> Mesh:
 	var key := part + kind
-	if part == "h": key += "|%s|%s|%s|%s|%s|%s|%s" % [L.hair, L.hair_c, L.get("scarf_c", ""), L.hat, L.hat_c, L.glasses, L.beard]
+	if part == "h": key += "|%s|%s|%s|%s|%s|%s|%s|%s" % [L.skin, L.hair, L.hair_c, L.get("scarf_c", ""), L.hat, L.hat_c, L.glasses, L.beard]
 	else: key += "|%s|%s|%s|%s|%s|%s" % [L.bag, L.bag_c, L.skirt, L.get("long", false), L.coat, L.get("shirt", "")]
 	if _meshes.has(key): return _meshes[key]
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -253,6 +265,11 @@ static func _head(st: SurfaceTool, L: Dictionary, K: Dictionary) -> int:
 			_box(st, Vector3(cx, top + hy * .04, cz - hs.z * .04), Vector3(hs.x * 1.02, hy * .24, hs.z * 1.0), hat)
 			_box(st, Vector3(cx, top - hy * .07, cz - hs.z * .02), Vector3(hs.x * 1.9, hy * .035, hs.z * 1.9), hat.lightened(.1)); n += 2
 	var ey := top - hy * .42
+	# 9.7.1: the mouth line, flat on the front only (eyes and brows come from the atlas: npc_look.gdshader keeps its dark marks)
+	var mz: float = K.get("z_mouth", front - hs.z * .1)
+	var skc := Color(L.skin); var dark := skc.v < .45
+	if L.beard != "beard":
+		_box(st, Vector3(cx, top - hy * .7, mz + .002), Vector3(hs.x * .26, hy * .03, .008), skc.darkened(.5).lerp(Color("7a2a26"), .4 if not dark else .15)); n += 1
 	match L.glasses:
 		"glasses", "sun":
 			var fc := Color("1c1c20") if L.glasses == "sun" else Color("2a2422")

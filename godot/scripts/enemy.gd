@@ -183,6 +183,7 @@ var _stuck_t := 0.0
 var _stuck_p := Vector3.ZERO
 var _ground_t := 0.0
 var _ground_y := 0.0
+var _floor_y := -INF
 var _snap := true
 var t := 0.0
 var gp := 0.0
@@ -678,7 +679,10 @@ func _physics_process(dt: float) -> void:
 		elif velocity.y < 0: velocity.y = -.5
 	var want := Vector2(velocity.x, velocity.z).length()
 	move_and_slide()
-	if not floater and global_position.y < -40.0: _snap = true
+	if not floater and is_on_floor(): _floor_y = global_position.y
+	if not floater and (global_position.y < -40.0 or global_position.y < _floor_y - 18.0):      # 9.7.1: through a gap in the hills: back home, on top
+		if camp and global_position.y < _floor_y - 18.0: global_position = home + Vector3.UP; velocity = Vector3.ZERO
+		_snap = true; _floor_y = -INF
 	if state == "crun" and want > 4.0 and Vector2(get_real_velocity().x, get_real_velocity().z).length() < want * .4 and is_on_wall():
 		_wall_bonk()
 	# 7.2: pushed out to ~1.05 m from her, so they never stand inside her

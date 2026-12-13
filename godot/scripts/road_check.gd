@@ -220,6 +220,7 @@ static func shots(m: Node, p: CharacterBody3D, hud: Hud, dir: String) -> void:
 	await tr.create_timer(3.0).timeout
 	await m.call("_dev_clear", hud)
 	if Menus.me: Menus.me.close_patch()
+	if "--facegrid" in OS.get_cmdline_user_args(): await _grid(m, p, hud, dir, W); tr.root.propagate_notification(Node.NOTIFICATION_WM_CLOSE_REQUEST); return
 	if dir != "cards": await _places(m, p, hud, dir, W)      # (--faceshots=cards: only the cards test, works headless)
 	# the reading cards
 	hud.visible = true; p.call("snap_camera"); (p.find_children("*", "Camera3D", true, false)[0] as Camera3D).make_current()
@@ -241,6 +242,38 @@ static func shots(m: Node, p: CharacterBody3D, hud: Hud, dir: String) -> void:
 	await _press(m, KEY_ENTER); print("CARDS Enter: %d waiting (want 0), card %s" % [hud._rq.size(), hud._rd.visible])
 	await tr.create_timer(hud._rd_t + 1.0).timeout; print("CARDS by itself: card up %s (want false), log %d" % [hud._rd.visible, Reading.lines.size()])
 	tr.root.propagate_notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
+
+# 9.7.1 --faceshots=DIR --facegrid: every outfit of both bases with a look, front / 3/4 / left / right -> DIR/facegrid_male.png, _female.png
+static func _grid(m: Node, p: CharacterBody3D, hud: Hud, dir: String, W: Node3D) -> void:
+	var tr := m.get_tree()
+	var cam := Camera3D.new(); cam.fov = 14; W.add_child(cam); cam.make_current()
+	p.global_position = Vector3(110, 1, 60)
+	hud.visible = false
+	for c in tr.root.find_children("*", "CanvasLayer", true, false): if c is Menus: c.visible = false
+	for kind in ["male", "female"]:
+		var all := []
+		for i in 8:
+			var n := Npc.new(); W.add_child(n); n.setup(kind, "res://assets/npc/%s_%d.png" % [kind, i % 6], 1.0, p, 11 + i * 17); n.position = Vector3(112 + i * 4, 70, 50); n.base_y = 70.0; all.append(n); n.process_mode = Node.PROCESS_MODE_DISABLED
+		await tr.create_timer(.5).timeout
+		var C := 200; var sheet := Image.create(4 * C, all.size() * C, false, Image.FORMAT_RGB8)
+		for i in all.size():
+			var sk: Skeleton3D = all[i].find_children("*", "Skeleton3D", true, false)[0]
+			var at: Vector3 = (sk.global_transform * sk.get_bone_global_pose(sk.find_bone("head"))).origin + Vector3(0, .12, 0)
+			var k := 0
+			for v in [0.0, .7, PI * .5, -PI * .5]:
+				all[i].rotation.y = v; cam.global_position = at + Vector3(0, .05, 2.0); cam.look_at(at); await tr.process_frame; await tr.process_frame; await RenderingServer.frame_post_draw
+				var im := m.get_viewport().get_texture().get_image(); var q := mini(im.get_width(), im.get_height()); im = im.get_region(Rect2i((im.get_width() - q) / 2, 0, q, q)); im.resize(C, C); im.convert(Image.FORMAT_RGB8)
+				sheet.blit_rect(im, Rect2i(0, 0, C, C), Vector2i(k * C, i * C)); k += 1
+		sheet.save_png(dir + "/facegrid_%s.png" % kind)
+		for n in all: n.queue_free()
+	print("FACEGRID done")
+	# and the places of 9.7.1's look-over: the TORİİ SULTAN's flag close and from the promenade, then K Caddesi (Carsi's own views)
+	cam.fov = 55; cam.far = 600.0
+	if SkyCycle.me: SkyCycle.me._pin_h = 13.0
+	for v in [["mast", Vector3(-202.5, 18.6, -47.0), Vector3(-211.2, 19.2, -39.2)], ["mast_prom", Vector3(-189.0, 2.2, -28.0), Vector3(-211.2, 13.0, -50.0)]]:
+		p.global_position = Vector3(-190, .4, -40); cam.global_position = v[1]; cam.look_at(v[2]); cam.make_current()
+		await tr.create_timer(2.0).timeout; cam.make_current(); await _snap(m, dir + "/%s.png" % v[0])
+	if Carsi.me and "--carviews" in " ".join(OS.get_cmdline_user_args()): await Carsi.me._dev_shots(dir)
 
 static func _places(m: Node, p: CharacterBody3D, hud: Hud, dir: String, W: Node3D) -> void:
 	var tr := m.get_tree()

@@ -187,6 +187,20 @@ static func _moto_spots(rect: Rect2, rng: RandomNumberGenerator, _cell: Vector2i
 		out.append(a)
 	return out
 
+# 9.7.1 (life/bustle.gd): every scooter group and bike rack that may stand on this block's kerb: [centre, out (from the
+# kerb inwards or outwards, either way: a line across the kerb), half length along the kerb]. The same rolls as below.
+static func kerb_things(blk: Rect2) -> Array:
+	var out := []
+	var r := blk.grow(.1)
+	for s in CityMap.curb_slots(r, 5.0, 1.15, 4.0):
+		var q: Vector2 = s["pos"]
+		if CityMap.roll(q.x, q.y, "vehicles_moto") <= .085: out.append([q, (s["out"] as Vector2).normalized(), 1.3])
+	for s in CityMap.curb_slots(r, 6.0, 1.2, 5.0):
+		var q: Vector2 = s["pos"]
+		var near_park := CityMap.region_of(q.x + (s["out"] as Vector2).x * 10.0, q.y + (s["out"] as Vector2).y * 10.0) == "park"
+		if CityMap.roll(q.x, q.y, "vehicles_bike") <= (.2 if near_park else .08): out.append([q, (s["out"] as Vector2).normalized(), 1.75])
+	return out
+
 static func _bike_spots(rect: Rect2, rng: RandomNumberGenerator, _cell: Vector2i) -> Array:
 	var out := []
 	for s in CityMap.curb_slots(rect, 6.0, 1.2, 5.0):

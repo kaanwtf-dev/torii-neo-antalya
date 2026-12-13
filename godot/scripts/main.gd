@@ -199,6 +199,7 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args(): if a.begins_with("--brawl="): _dev_brawl(p, float(a.substr(8)))
 	if "--regioncheck" in OS.get_cmdline_user_args(): load("res://scripts/region_check.gd").run(self, p, hud)      # dev (9.5): who lives where, how many attack
 	for a in OS.get_cmdline_user_args(): if a.begins_with("--streetwalk"): load("res://scripts/street_walk.gd").run(self, props, p, hud, a.get_slice("=", 1) if "=" in a else ""); return      # dev (9.7): walk and ride every street, things in each other
+	for a in OS.get_cmdline_user_args(): if a.begins_with("--cfplay"): load("res://scripts/quest_play.gd").run(self, p, hud, a.get_slice("=", 1) if "=" in a else ""); return      # dev (9.7.1): side quests + the thief goblin played with her keys
 	if "--nospawn" in OS.get_cmdline_user_args(): load("res://scripts/street_walk.gd").calm(self)      # dev (9.7): no monsters, street events or traffic
 	if "--bonktest" in OS.get_cmdline_user_args(): FriendlyHit.dev_test(p)      # dev (8.6): friendly hits, wear, imp squeaks
 	# the real start: VHS intro -> title (CONTINUE / NEW GAME starts the story). Dev runs skip both.

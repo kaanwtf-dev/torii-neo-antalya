@@ -461,7 +461,7 @@ func _gob_run(g: LootGoblin, dt: float, flat: float) -> void:
 
 func _gob_free(a: Vector3, d: Vector3, n: float) -> bool:
 	var o := a + Vector3(0, .6, 0); var b := a + d * n
-	if not _ray(o, o + d * n).is_empty() or absf(_gy(b.x, b.z, a.y) - a.y) > 1.1: return false
+	if not _ray(o, o + d * n).is_empty() or absf(_gy(b.x, b.z, a.y) - a.y) > .5: return false      # 9.7.1: no ledges she can't run over (was 1.1)
 	var w = torii.get("water")
 	return not (w is Array and Spawner.me and Spawner.me._in_water(w, b.x, b.z))
 

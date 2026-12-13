@@ -74,6 +74,7 @@ var _b := 0.0
 var _space: PhysicsDirectSpaceState3D
 var _probe: BoxShape3D
 var _patios: Array = []
+var _kerbed: Array = []               # 9.7.1: scooters and bike racks on this block's kerb (they stick out 2 m): walk round them
 
 func setup(p: Dictionary, sd: int) -> void:
 	P = p; job = str(p.get("job", "walk")); seed = sd; rr.seed = sd
@@ -193,6 +194,7 @@ func _measure() -> void:
 				_pts.append([a.lerp(b, float(i) / n), nrm, 0.0])
 		_side.resize(_pts.size())
 		_patios = BR_patios()
+		_kerbed = load("res://scripts/kinds/10_vehicles.gd").kerb_things(r)
 	var ex := []
 	if HUB.me and HUB.me.torii is CollisionObject3D: ex.append((HUB.me.torii as CollisionObject3D).get_rid())
 	var stop := mini(_meas + 12, _pts.size())            # 12 samples a frame (~25 queries)
@@ -206,7 +208,7 @@ func _measure() -> void:
 		for o in SIDE:
 			var c: Vector2 = p + (s[1] as Vector2) * (o + .33)
 			if CityMap.surface(c.x, c.y) != CityMap.SIDEWALK and CityMap.surface(c.x, c.y) != CityMap.PLAZA: continue
-			if _in_patio(c): continue
+			if _in_patio(c) or _by_kerbed(p + (s[1] as Vector2) * o): continue
 			var sq := PhysicsShapeQueryParameters3D.new()
 			sq.shape = _probe; sq.collision_mask = 1 | Props.PROP_LAYER; sq.exclude = ex
 			sq.transform = Transform3D(Basis(), Vector3(c.x, float(s[2]) + .25 + .6, c.y))
@@ -239,6 +241,12 @@ func BR_patios() -> Array:
 	for s in load("res://scripts/kinds/42_brick.gd").sites():
 		out.append((s["patio"] as Rect2).grow(.35)); out.append((s["foot"] as Rect2).grow(.2))
 	return out
+
+func _by_kerbed(c: Vector2) -> bool:
+	for k: Array in _kerbed:
+		var d: Vector2 = c - k[0]
+		if absf(d.dot(k[1])) < .95 + .5 and absf(d.dot(Vector2(-k[1].y, k[1].x))) < float(k[2]) + .5 + STEP: return true
+	return false
 
 func _in_patio(c: Vector2) -> bool:
 	for r in _patios: if (r as Rect2).has_point(c): return true
