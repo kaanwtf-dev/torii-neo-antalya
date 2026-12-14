@@ -475,6 +475,7 @@ func _dev_autoplay(M: Missions, p: CharacterBody3D, L: Lessons, q: QuizUI, hud: 
 				for pk in M.pickups: if is_instance_valid(pk["node"]) and pk["item"] == st["item"]: p.global_position = pk["node"].global_position; break
 			"deliver": p.global_position = Vector3(st["to"][0], 1.0, st["to"][1])
 			"photo": M._advance()
+			"pick": if M.pz.has("spots"): M._mpick(int(st["order"][int(M.pz["i"])]))      # 10.4 puzzle steps
 	print("AUTOPLAY next=", SaveBridge.get_i("next"), " unit=", SaveBridge.get_i("unit"), " ul=", SaveBridge.get_i("ul"), " lvl=", SaveBridge.get_i("lvl"),
 		" weap=", SaveBridge.data.get("weap"), " lira=", SaveBridge.get_i("lira"), " mh=", SaveBridge.get_i("mh"), " gate=", SaveBridge.data.get("gate"), " tries=", tries)
 	get_tree().quit()

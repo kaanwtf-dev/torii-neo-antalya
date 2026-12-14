@@ -188,6 +188,50 @@
      "lab": "Ride to Trader Joe's 🥯"
     },
     {
+     "t": "pick",
+     "pz": true,
+     "x": -100,
+     "z": 31,
+     "look": "word",
+     "lab": "Ask the simit man, Turkish style ✍",
+     "who": "SİMİTÇİ 🥯",
+     "say": [
+      "<i>Acıktın mı?</i> (Hungry?) 🥯 I only sell to people who ask nicely, in Turkish!",
+      "Ask me: <b>Is this simit fresh?</b> The word tiles are all mixed up. Touch them in Turkish order with <b>E</b>. Little tip: the question word <i>mi?</i> always comes LAST."
+     ],
+     "spots": [
+      [
+       -104.5,
+       31,
+       "taze"
+      ],
+      [
+       -101.5,
+       32.6,
+       "Bu"
+      ],
+      [
+       -98.5,
+       32.6,
+       "mi?"
+      ],
+      [
+       -95.5,
+       31,
+       "simit"
+      ]
+     ],
+     "order": [
+      1,
+      3,
+      0,
+      2
+     ],
+     "clue": "Is this simit fresh?",
+     "en": "Bu simit taze mi? (this · simit · fresh · ?)",
+     "mean": "Is this simit fresh? 🥯 <i>Taze mi? Tabii taze!</i> (Fresh? Of course!)"
+    },
+    {
      "t": "collect",
      "x": -100,
      "z": 27,
@@ -269,6 +313,55 @@
      "x": 60,
      "z": 54,
      "lab": "Ride to Jayna Gyro 🥙"
+    },
+    {
+     "t": "pick",
+     "pz": true,
+     "x": 60,
+     "z": 57,
+     "look": "sign",
+     "lab": "Order at the menu boards 🥙",
+     "who": "DÖNERCİ 🥙",
+     "say": [
+      "<i>Hoş geldiniz!</i> 🥙 Order at the boards. And say it in Turkish or no sauce for you. 😤"
+     ],
+     "spots": [
+      [
+       53.9,
+       57.2,
+       "🥙 DÖNER"
+      ],
+      [
+       58.2,
+       57.2,
+       "🥛 AYRAN"
+      ],
+      [
+       61.2,
+       57.2,
+       "🍟 PATATES"
+      ],
+      [
+       64.5,
+       57,
+       "🥗 SALATA"
+      ]
+     ],
+     "order": [
+      0,
+      2,
+      1
+     ],
+     "clues": [
+      "Bir döner, lütfen.",
+      "Patates de istiyorum.",
+      "Bir de ayran! Salata istemiyorum."
+     ],
+     "ens": [
+      "One döner, please.",
+      "I want fries too.",
+      "And an ayran! I don't want a salad."
+     ]
     },
     {
      "t": "collect",
@@ -819,6 +912,50 @@
      "lab": "Wait in line... patience 🧍🧍🧍"
     },
     {
+     "t": "pick",
+     "pz": true,
+     "x": -100,
+     "z": 32,
+     "look": "word",
+     "lab": "Ask them to open the door ✍",
+     "who": "GÜVENLİK 🧍",
+     "say": [
+      "5 AM. The door is still shut. 😴 The guard only opens for a polite question.",
+      "Ask him: <b>Would you open the door, please?</b> Turkish puts the verb near the end, and <i>-ar mısınız?</i> = would you...?"
+     ],
+     "spots": [
+      [
+       -104.5,
+       32,
+       "açar"
+      ],
+      [
+       -101.5,
+       33.6,
+       "lütfen?"
+      ],
+      [
+       -98.5,
+       33.6,
+       "Kapıyı"
+      ],
+      [
+       -95.5,
+       32,
+       "mısınız,"
+      ]
+     ],
+     "order": [
+      2,
+      0,
+      3,
+      1
+     ],
+     "clue": "Would you open the door, please?",
+     "en": "Kapıyı açar mısınız, lütfen? (the door · open · would you · please)",
+     "mean": "Would you open the door, please? 🚪 <i>Tabii, buyurun!</i> (Of course, go ahead!)"
+    },
+    {
      "t": "kill",
      "x": -100,
      "z": 26,
@@ -907,6 +1044,54 @@
      "x": -46,
      "z": -162,
      "lab": "Go to Mom's house 👩"
+    },
+    {
+     "t": "pick",
+     "pz": true,
+     "x": -46,
+     "z": -156,
+     "look": "door",
+     "lab": "Find the right doors 🚪",
+     "who": "ANNE 👩",
+     "say": [
+      "Mom texts you: <i>\"Önce komşudan tepsimi al, sonra bize gel!\"</i> (First get my tray from the neighbour, then come to us!) 📱",
+      "<i>-den</i> = from · <i>-e / -ye</i> = to. The house numbers are in Turkish. Knock with <b>E</b>."
+     ],
+     "spots": [
+      [
+       -52,
+       -158,
+       "12"
+      ],
+      [
+       -48,
+       -159.5,
+       "24"
+      ],
+      [
+       -44,
+       -159.5,
+       "42"
+      ],
+      [
+       -40,
+       -158,
+       "48"
+      ]
+     ],
+     "order": [
+      0,
+      2
+     ],
+     "clues": [
+      "Önce komşuya: ON İKİ numaraya git.",
+      "Sonra eve: KIRK İKİ numaraya gel!"
+     ],
+     "ens": [
+      "First to the neighbour: go to number twelve.",
+      "Then home: come to number forty-two!"
+     ],
+     "found": "Mom opens: <i>\"Hoş geldin kızım! Tepsi de geldi!\"</i> (Welcome, my girl! The tray came too!) 👩"
     },
     {
      "t": "zone",
@@ -1982,7 +2167,7 @@
       0
      ],
      "z": [
-      26.0,
+      32.0,
       0,
       0
      ],
@@ -1991,14 +2176,14 @@
     {
      "n": 3,
      "x": [
-      -20.0,
-      -3.0,
-      3.0
+      -21.5,
+      -2.0,
+      2.0
      ],
      "z": [
-      64.0,
-      -2.0,
-      3.0
+      60.3,
+      -1.0,
+      1.0
      ],
      "item": "flower"
     }
@@ -2032,13 +2217,13 @@
     {
      "t": "goto",
      "x": 20,
-     "z": 24,
+     "z": 30,
      "lab": "Gift 2: Türk kahvesi from Five Sips ☕"
     },
     {
      "t": "collect",
      "x": 20,
-     "z": 26,
+     "z": 32,
      "item": "cay",
      "n": 1,
      "lab": "Get the coffee ☕"
@@ -2051,8 +2236,8 @@
     },
     {
      "t": "collect",
-     "x": -20,
-     "z": 64,
+     "x": -21.5,
+     "z": 60.3,
      "item": "flower",
      "n": 3,
      "lab": "Pick 3 flowers 💐"
@@ -2086,6 +2271,50 @@
        ]
       }
      ]
+    },
+    {
+     "t": "pick",
+     "pz": true,
+     "x": -20.0,
+     "z": 72.0,
+     "look": "word",
+     "lab": "Write his birthday card ✍🎂",
+     "who": "🎂 KART",
+     "say": [
+      "The card is empty! 😱 Write <b>Happy birthday!</b> on it in Turkish. Touch the word tiles in order with <b>E</b>.",
+      "Word for word Turkish says: <i>birth · your day · happy · may it be!</i>"
+     ],
+     "spots": [
+      [
+       -27.7,
+       68.3,
+       "kutlu"
+      ],
+      [
+       -20.2,
+       71.8,
+       "Doğum"
+      ],
+      [
+       -17.2,
+       71.8,
+       "olsun!"
+      ],
+      [
+       -12.0,
+       67.0,
+       "günün"
+      ]
+     ],
+     "order": [
+      1,
+      3,
+      0,
+      2
+     ],
+     "clue": "Happy birthday!",
+     "en": "Doğum günün kutlu olsun! (birth · your day · happy · may it be)",
+     "mean": "Happy birthday! 🎂 He's going to cry. Happy tears."
     },
     {
      "t": "deliver",

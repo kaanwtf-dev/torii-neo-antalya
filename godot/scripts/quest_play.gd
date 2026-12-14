@@ -9,7 +9,12 @@ const ALL := ["mola", "altin", "parti", "sincap", "odev", "tramvay", "pazar", "y
 static func UNITS() -> Array:                           # 10.0: the 16 textbook-unit side quests + a replay
 	var out := []
 	for Q in Quests.me.D["QUESTS"]: if str(Q["id"]).begins_with("u"): out.append(Q["id"])
-	return out + ["replay"]
+	return out + ["replay"] + MPUZ()
+static func MPUZ() -> Array:                            # 10.4: every main mission with a puzzle step, played as a replay: m_<id>
+	var out := []
+	for mm in Missions.me.M:
+		for st in mm["steps"]: if st.get("t") == "pick": out.append("m_" + str(mm["id"])); break
+	return out
 const JOG := 7.3                          # player.gd WALK: her running speed without Shift
 static var m: Node; static var p: CharacterBody3D; static var hud: Hud; static var tr: SceneTree
 static var space: PhysicsDirectSpaceState3D
@@ -35,6 +40,7 @@ static func run(main: Node, pl: CharacterBody3D, h: Hud, arg: String) -> void:
 		dist = 0.0; clock = 0.0; stuck.clear(); _blocked.clear()
 		if id.begins_with("gob"): await _goblin(id == "gob_bike")
 		elif id == "replay": await _replay()
+		elif id.begins_with("m_"): await _replay(id.substr(2))
 		else: await _quest(id)
 	print("CFPLAY done bad=%d" % bad)
 	tr.root.propagate_notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
@@ -58,18 +64,32 @@ static func _spots() -> void:
 				var a: Array = st.get(k, [])
 				for j in a.size(): pts.append(["s%d/%s%d" % [i, k, j], a[j][0], a[j][1]])
 			if st.has("spawn"): pts.append(["s%d/spawn" % i, st["spawn"]["x"], st["spawn"]["z"]])
-		for pt in pts:
-			var x: float = pt[1]; var z: float = pt[2]
-			if _ok_at(x, z) and _ok_at(x + .8, z) and _ok_at(x - .8, z) and _ok_at(x, z + .8) and _ok_at(x, z - .8): continue
-			var got := false
-			for r in range(1, 30):
-				for a in 16:
-					var q := Vector2(x, z) + Vector2.from_angle(TAU * a / 16.0) * float(r) * .5
-					if _ok_at(q.x, q.y) and _ok_at(q.x + .8, q.y) and _ok_at(q.x - .8, q.y) and _ok_at(q.x, q.y + .8) and _ok_at(q.x, q.y - .8):
-						snap["%s/%s" % [Q["id"], pt[0]]] = [snappedf(q.x, .1), snappedf(q.y, .1)]; got = true; break
-				if got: break
-			if not got: bad += 1; _say("SPOT %s/%s (%.1f, %.1f) nothing open within 15 m" % [Q["id"], pt[0], x, z])
+		_snap_pts(Q["id"], pts, snap)
+	for mm in Missions.me.M:                              # 10.4: the main missions' puzzle steps (tools/quests/mission_puzzles.py)
+		var pts := []
+		for i in mm["steps"].size():
+			var st: Dictionary = mm["steps"][i]
+			if st.get("t") != "pick": continue
+			pts.append(["s%d" % i, st["x"], st["z"]])
+			for j in st["spots"].size(): pts.append(["s%d/spots%d" % [i, j], st["spots"][j][0], st["spots"][j][1]])
+		for j in (mm.get("pickups", []) as Array).size():       # (and where the mission's own pickups lie: one in a wall can't be taken)
+			var pk: Dictionary = mm["pickups"][j]
+			if float(pk["x"][0]) < 400.0: pts.append(["pk%d" % j, pk["x"][0], pk["z"][0]])      # (not the trips abroad)
+		_snap_pts("m_" + str(mm["id"]), pts, snap)
 	print("SNAP " + JSON.stringify(snap))
+
+static func _snap_pts(qid: String, pts: Array, snap: Dictionary) -> void:
+	for pt in pts:
+		var x: float = pt[1]; var z: float = pt[2]
+		if _ok_at(x, z) and _ok_at(x + .8, z) and _ok_at(x - .8, z) and _ok_at(x, z + .8) and _ok_at(x, z - .8): continue
+		var got := false
+		for r in range(1, 30):
+			for a in 16:
+				var q := Vector2(x, z) + Vector2.from_angle(TAU * a / 16.0) * float(r) * .5
+				if _ok_at(q.x, q.y) and _ok_at(q.x + .8, q.y) and _ok_at(q.x - .8, q.y) and _ok_at(q.x, q.y + .8) and _ok_at(q.x, q.y - .8):
+					snap["%s/%s" % [qid, pt[0]]] = [snappedf(q.x, .1), snappedf(q.y, .1)]; got = true; break
+			if got: break
+		if not got: bad += 1; _say("SPOT %s/%s (%.1f, %.1f) nothing open within 15 m" % [qid, pt[0], x, z])
 
 # --cfplay=shots --shotdir=DIR (windowed): the lamp puzzle, the sign puzzle, a drop, Yıldız's replay list, the quest log
 static func _snapshot(name: String) -> void:
@@ -105,6 +125,11 @@ static func _shots() -> void:
 	c = Vector3(st["x"], 0, st["z"]); _stand(c + Vector3(0, 0, 7.5), c); await _snapshot("signs")
 	st = await _to_step("u06_selin", "pick")
 	c = Vector3(st["x"], 0, st["z"]); _stand(c + Vector3(0, 0, -7.5), c); await _snapshot("boxes")
+	st = await _to_step("u14_salih", "pick")                 # 10.4: word tiles, two already touched
+	c = Vector3(st["x"], 0, st["z"]); _stand(c + Vector3(0, 0, -7.0), c)
+	Q._pick_spot(int(st["order"][0])); Q._pick_spot(int(st["order"][1])); quiet(); await _snapshot("words")
+	st = await _to_step("u07_cemil", "pick")                 # 10.4: doors
+	c = Vector3(st["x"], 0, st["z"]); _stand(c + Vector3(0, 0, -7.5), c); await _snapshot("doors")
 	st = await _to_step("u03_osman", "drop")
 	for i in 30: await tr.physics_frame
 	var mobs: Array = Q.r.get("mobs", [])
@@ -470,7 +495,7 @@ static func _pick(id: String, st: Dictionary) -> void:
 
 # 10.0 a replay: ask Öğretmen Yıldız, take the first mission on her list, play it to the end (goto, kill, collect, return),
 # then check the story is back on the same mission, no story field moved, and the unit quiz came up
-static func _replay() -> void:
+static func _replay(want := "") -> void:
 	var M := Missions.me; var Q := Quests.me
 	if not M.began:                                          # her story runs, like in a real game: its mission waits during the replay
 		M.begin()
@@ -487,6 +512,9 @@ static func _replay() -> void:
 	for i in 20: await tr.physics_frame
 	await go_to(gp, 2.2, NAN, 40.0)
 	var tries := 0
+	if want != "":                                           # 10.4: a chosen mission (m_<id>), started like Yıldız's menu does
+		for i in M.M.size(): if str(M.M[i]["id"]) == want: M.start_replay(i)
+		if M.rp.is_empty(): _say("replay %s: would not start (block: '%s')" % [want, M.replay_block()]); bad += 1; return
 	while M.rp.is_empty() and tries < 6:
 		tries += 1; await key(KEY_E)
 		for i in 30:
@@ -515,6 +543,16 @@ static func _replay() -> void:
 				if fd < 2.2: face(foe.global_position); Input.action_press("attack"); await step(false); Input.action_release("attack"); await step(false); await step(false)
 				elif _clear(foe.global_position) and fd < 12.0: face(foe.global_position); await step(true)
 				else: await go_to(foe.global_position, 2.0, NAN, 3.0, Callable(), 3000)
+			"pick":                                         # 10.4: the puzzle steps; the bot knows the order
+				if not M.pz.has("spots"): await step(false); continue
+				var k: int = int(st["order"][int(M.pz.get("i", 0))])
+				var g: Node3D = M.pz["spots"][k]
+				if flat(p.global_position, g.global_position) > 1.6: await go_to(g.global_position, 1.6, NAN, 40.0)
+				face(g.global_position); for i in 4: await step(false)
+				var i1: int = M.pz.get("i", 0); var s1 := M.step
+				await key(KEY_E)
+				for i in 10: await step(false)
+				if M.step == s1 and int(M.pz.get("i", 0)) == i1: _say("  E at mission spot %d did nothing (%.1f m, prompt '%s', dy %.1f)" % [k, flat(p.global_position, g.global_position), M.prompt(p), g.global_position.y - p.global_position.y])
 			"collect":
 				var best = null; var bd := 999.0
 				for pk in M.pickups:

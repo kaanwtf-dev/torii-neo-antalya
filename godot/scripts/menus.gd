@@ -26,7 +26,7 @@ const PINK := Color("ff5fa2")
 const CYAN := Color("7bf7ff")
 const GOLD := Color("ffd66b")
 const PURP := Color("b06bff")
-var GAME_VER := "ALPHA 10.3 · TEMİZ"
+var GAME_VER := "ALPHA 10.4 · GÖREV"
 var PATCHES: Array = []
 var _gpatches := 0                     # how many of PATCHES are Godot notes (shown in full)
 var torii: CharacterBody3D
@@ -557,9 +557,12 @@ func _guide_list() -> Array:
 	out.append({"id": "nazar", "ic": "🧿", "n": "Nazar beads", "tip": "nazar", "x": ["Found so far: [b]%d / %d[/b]." % [Stats.nz_count(), (D.get("NZ_SPOTS", []) as Array).size()]]})
 	out.append({"id": "quests", "ic": "📜", "n": "Side quests", "tip": "quests", "x": [Quests.me.log_bbcode()] if Quests.me else []})
 	out.append({"id": "uquests", "ic": "📖", "n": "Unit quests", "t": "ÜNİTE GÖREVLERİ · UNIT QUESTS", "l": [
-		"Every unit of the book has its own side quest (16 people round the city, each with a gold [b]![/b]). Each one uses that unit's Turkish. The quest log ([b]J[/b]) shows the unit next to the name.",
+		"Every unit of the book has [b]two[/b] side quests (32 people round the city, each with a gold [b]![/b]). Each one uses that unit's Turkish. The quest log ([b]J[/b]) shows the unit next to the name.",
 		"[b]🎒 Drops:[/b] beat the right monsters and pick up what they drop. Not every monster drops one, but never more than two in a row come up empty.",
 		"[b]🧩 Puzzles:[/b] read the Turkish clue on the gold quest line, walk to the right lamp, sign or box and press [b]E[/b]. Lamps go in order; a wrong lamp turns them all off again. After two misses the English shows too.",
+		"[b]✍ Word tiles:[/b] glowing tiles with one word each. Touch them with [b]E[/b] in [b]Turkish word order[/b] (verb last, [i]mi?[/i] last of all) and the sentence builds up on the quest line.",
+		"[b]🚪 Doors:[/b] read the Turkish house number and knock with [b]E[/b] on the right door. A wrong door only gets a grumpy neighbour.",
+		"[b]🎬 In the story too:[/b] some main missions now have a puzzle step (word tiles, menu boards, doors) in that mission's Turkish.",
 		"[b]💬 Talk and deliver:[/b] ask people things, bargain, carry things from one person to another. Pick the right Turkish sentence with [b]1-4[/b]; a wrong one just gets a funny answer."]})
 	out.append({"id": "replay", "ic": "🔁", "n": "Replays", "tip": "replay", "x": ["You can replay [b]%d[/b] missions right now." % Missions.me.replayable().size()] if Missions.me else []})
 	out.append({"id": "bag2", "ic": "🎒", "n": "Your bag", "tip": "inventory"})

@@ -45,6 +45,10 @@ const TIPS := {
 		"Not every monster drops one, but [b]never more than two in a row[/b] come up empty. The count is on the gold quest line."]],
 	"pick": ["🧩 PUZZLES · BULMACA", ["Read the [b]Turkish clue[/b] on the gold quest line, then walk up to the right lamp, sign or box and press [b]E[/b].",
 		"Lamps go in the order the clue says. A wrong one is fine: you just try again, and after two misses the English is shown too."]],
+	"word": ["✍ WORD TILES · KELİME", ["Glowing [b]word tiles[/b]! Touch them with [b]E[/b] in [b]Turkish word order[/b] and the sentence builds up on the gold quest line.",
+		"Turkish likes the [b]verb at the end[/b], and question words like [i]mı / mi / mu / mü[/i] come [b]last[/b]. A wrong word just says try again."]],
+	"door": ["🚪 DOORS · KAPILAR", ["Little front doors with [b]house numbers[/b]. Read the Turkish number on the gold quest line and knock with [b]E[/b] on the right door.",
+		"[i]bir 1 · iki 2 · üç 3 · dört 4 · beş 5 · altı 6 · yedi 7 · sekiz 8 · dokuz 9 · on 10 · yirmi 20 · otuz 30 · kırk 40 · elli 50[/i]. A wrong door gets a grumpy neighbour, nothing worse."]],
 	"choice": ["💬 TURKISH CHOICES", ["Some people ask you to [b]answer in Turkish[/b]. Pick the right sentence with [b]1–4[/b].",
 		"A wrong answer never ends the quest — they react, and you try again. The English is always shown."]],
 }
@@ -247,8 +251,7 @@ func _near() -> Dictionary:
 func prompt(_p: Node3D) -> String:
 	var k := _spot_near()
 	if k >= 0:
-		var st := cur_step(); var lk := str(st.get("look", "sign"))
-		return "E: %s%s" % [{"lamp": "💡 light the lamp", "sign": "🪧 choose this sign", "box": "📦 look in the box", "hidden": "🔎 look here"}.get(lk, "🧩 choose"), (" · " + str(st["spots"][k][2])) if lk != "hidden" else ""]
+		return pick_prompt(cur_step(), k)
 	var G := _near()
 	if G.is_empty(): return ""
 	if G.get("replay", false): return "E: %s — 🔁 do a mission again (Tekrar)" % G["name"]
@@ -501,7 +504,7 @@ func _step_hud(st: Dictionary) -> String:
 		"dance": return "💃 %d / %ds" % [int(r.get("t", 0.0)), int(st["secs"])] if r.get("t", 0.0) > 0.0 else ""
 		"choice": return "💬 answer %s in Turkish" % st.get("whoShort", st.get("who", ""))
 		"drop": return "%s %d/%d" % [st.get("emo", "🎒"), int(qa["cnt"]), int(st["n"])]
-		"pick": return "🧩 %d/%d · [color=#8ff2ff]%s[/color]%s" % [int(r.get("i", 0)), (st["order"] as Array).size(), _bb(_pick_clue(st)), (" [i](%s)[/i]" % _bb(_pick_en(st))) if int(r.get("miss", 0)) >= 2 else ""]
+		"pick": return pick_line(st, r)
 	return ""
 
 # ---- race (STEP.race + raceRing / paintRings / makeRival) ----
@@ -875,77 +878,133 @@ func _drop_tick(st: Dictionary, dt: float) -> void:
 # ---- pick (10.0): a small puzzle. spots = [[x, z, label], ...]; order = which spots, in which order, from the Turkish clue
 # (clue: one line for all, or clues: one per pick). look: lamp (lights up), sign, box, hidden (no marker once close: read the
 # directions). A wrong pick never ends it; lamps go dark again, and after two misses the English shows.
-func _pick_clue(st: Dictionary) -> String:
-	if st.has("clues"): return str(st["clues"][mini(int(r.get("i", 0)), st["clues"].size() - 1)])
-	return str(st.get("clue", ""))
+# 10.4: two more looks. word = floating word tiles: touch them in Turkish word order and the sentence builds up on the
+# quest line. door = little front doors with house numbers: knock on the one the Turkish says. The helpers are static
+# so the main missions (missions.gd "pick" steps) run the very same puzzle with their own state dictionary.
+static func pick_clue(st: Dictionary, s: Dictionary) -> String:
+	var c := ""
+	if st.has("clues"): c = str(st["clues"][mini(int(s.get("i", 0)), st["clues"].size() - 1)])
+	else: c = str(st.get("clue", ""))
+	if st.get("look") == "word": c += "  ✍ " + built(st, s)
+	return c
 
-func _pick_en(st: Dictionary) -> String:
-	if st.has("ens"): return str(st["ens"][mini(int(r.get("i", 0)), st["ens"].size() - 1)])
+static func pick_en(st: Dictionary, s: Dictionary) -> String:
+	if st.has("ens"): return str(st["ens"][mini(int(s.get("i", 0)), st["ens"].size() - 1)])
 	return str(st.get("en", ""))
 
-func _pick_start(st: Dictionary) -> void:
-	r = {"i": 0, "miss": 0, "spots": []}
+# the words touched so far, then a blank for each one still missing: "Bu simit ___ ___"
+static func built(st: Dictionary, s: Dictionary) -> String:
+	var o: Array = st["order"]; var w := []
+	for i in o.size(): w.append(str(st["spots"][int(o[i])][2]) if i < int(s.get("i", 0)) else "___")
+	return " ".join(w)
+
+static func pick_line(st: Dictionary, s: Dictionary) -> String:
+	return "🧩 %d/%d · [color=#8ff2ff]%s[/color]%s" % [int(s.get("i", 0)), (st["order"] as Array).size(), Rich.to_bb(pick_clue(st, s)), (" [i](%s)[/i]" % Rich.to_bb(pick_en(st, s))) if int(s.get("miss", 0)) >= 2 else ""]
+
+static func make_spots(w: Node3D, st: Dictionary) -> Array:
+	var out := []
 	var lk := str(st.get("look", "sign"))
 	var cols := [Color("ff4d6d"), Color("ffd66b"), Color("4da6ff"), Color("3dff9e"), Color("c08bff"), Color("ff9e4d")]
 	for j in st["spots"].size():
 		var sp: Array = st["spots"][j]
-		var g := Node3D.new(); world.add_child(g)
+		var g := Node3D.new(); w.add_child(g)
 		g.position = Vector3(sp[0], Shops.ground_y(sp[0], sp[1], CityMap.terrain_y(sp[0], sp[1]) + 3.0), sp[1])      # (from 3 m: under a tree, not on it; 10.3: 3 m over the HILL, the boxes by Selin were 5 m inside Yeşiltepe's hill)
 		var c: Color = Color(str(sp[3])) if sp.size() > 3 else cols[j % cols.size()]
+		var ly := 1.2
 		match lk:
 			"lamp":
 				MobModels.cyl(g, .08, .1, 2.4, Vector3(0, 1.2, 0), Color("3a3550"))
 				var b := MeshInstance3D.new(); var sm := SphereMesh.new(); sm.radius = .32; sm.height = .64; b.mesh = sm; b.position.y = 2.6
 				var m := StandardMaterial3D.new(); m.albedo_color = c.darkened(.55); m.emission_enabled = true; m.emission = c; m.emission_energy_multiplier = .15
-				b.material_override = m; b.name = "bulb"; g.add_child(b)
+				b.material_override = m; b.name = "bulb"; g.add_child(b); ly = 3.25
 			"box", "hidden":
 				var mi := Npc._box(g, Vector3(.7, .55, .7) if lk == "box" else Vector3(.32, .22, .32), Vector3(0, .28 if lk == "box" else .11, 0), c if lk == "box" else Color("c8a060"))
 				if lk == "hidden": (mi.material_override as StandardMaterial3D).emission_enabled = true; (mi.material_override as StandardMaterial3D).emission = Color("ffd66b"); (mi.material_override as StandardMaterial3D).emission_energy_multiplier = .25
+			"word":                                                   # a glowing tile on a short post, the word on it
+				MobModels.cyl(g, .05, .05, 1.0, Vector3(0, .5, 0), Color("5a5070"))
+				var t := Npc._box(g, Vector3(1.1, .5, .12), Vector3(0, 1.3, 0), Color("2a2340"))
+				var tm := t.material_override as StandardMaterial3D; tm.emission_enabled = true; tm.emission = c; tm.emission_energy_multiplier = .35
+				t.name = "tile"; ly = 1.3
+			"door":                                                   # a front door in its frame, the house number over it
+				Npc._box(g, Vector3(1.3, 2.3, .25), Vector3(0, 1.15, 0), Color("e9dcc4"))      # the same from both sides: she may come from either
+				for zs in [1.0, -1.0]:
+					Npc._box(g, Vector3(.95, 2.0, .06), Vector3(0, 1.0, .15 * zs), c.darkened(.35))
+					Npc._box(g, Vector3(.08, .08, .08), Vector3(.32, 1.0, .2 * zs), Color("ffd66b"))
+				ly = 2.55
 			_:
 				MobModels.cyl(g, .06, .06, 1.6, Vector3(0, .8, 0), Color("5a5070"))
 				Npc._box(g, Vector3(1.3, .8, .08), Vector3(0, 1.9, 0), Color("f2e8d8"))
+				ly = 1.95
 		if lk != "hidden":
-			var l := Shops.sign3d(str(sp[2]), Color.WHITE if lk != "lamp" else c.lightened(.3), 64 if lk == "sign" else 44)
-			l.position.y = 1.95 if lk == "sign" else (3.25 if lk == "lamp" else 1.2); g.add_child(l)
-			if lk == "sign": l.no_depth_test = true; l.render_priority = 2; l.visibility_range_end = 45.0      # on its board, never cut by it
-		r["spots"].append(g)
-	Shops.tip("pick", TIPS["pick"][0], TIPS["pick"][1])
-	if st.has("say"): _when_free(func(): if cur_step() == st: hud.say(st.get("who", "🧩"), _bbs(st["say"])))
+			var l := Shops.sign3d(str(sp[2]), Color.WHITE if lk != "lamp" else c.lightened(.3), 64 if lk in ["sign", "word", "door"] else 44)
+			l.position.y = ly; l.position.z = .1 if lk in ["word", "door"] else 0.0; g.add_child(l)
+			if lk in ["sign", "word", "door"]: l.no_depth_test = true; l.render_priority = 2; l.visibility_range_end = 45.0      # on its board, never cut by it
+		if sp.size() > 4: g.rotation.y = float(sp[4])
+		out.append(g)
+	return out
 
-func _spot_near() -> int:
-	var st := cur_step()
-	if st.get("t") != "pick" or r.get("spots") == null or Overlay.any(): return -1
+static func spot_near(st: Dictionary, s: Dictionary, who: Node3D) -> int:
+	if st.get("t") != "pick" or s.get("spots") == null or Overlay.any(): return -1
 	var best := -1; var bd := 2.6 if st.get("look") != "hidden" else 2.2
-	for j in r["spots"].size():
-		var g = r["spots"][j]
+	for j in s["spots"].size():
+		var g = s["spots"][j]
 		if not is_instance_valid(g) or g.get_meta("done", false): continue
-		var d := Vector2(g.global_position.x - torii.global_position.x, g.global_position.z - torii.global_position.z).length()
-		if d < bd and absf(g.global_position.y - torii.global_position.y) < 2.5: bd = d; best = j
+		var d := Vector2(g.global_position.x - who.global_position.x, g.global_position.z - who.global_position.z).length()
+		if d < bd and absf(g.global_position.y - who.global_position.y) < 2.5: bd = d; best = j
 	return best
 
-func _pick_spot(k: int) -> void:
-	var st := cur_step(); var order: Array = st["order"]
-	var g: Node3D = r["spots"][k]
-	if k == int(order[int(r["i"])]):
-		Shops.sfx("yes"); g.set_meta("done", true); r["i"] = int(r["i"]) + 1
+static func pick_prompt(st: Dictionary, k: int) -> String:
+	var lk := str(st.get("look", "sign"))
+	return "E: %s%s" % [{"lamp": "💡 light the lamp", "sign": "🪧 choose this sign", "box": "📦 look in the box", "hidden": "🔎 look here", "word": "✍ take this word", "door": "🚪 knock on this door"}.get(lk, "🧩 choose"), (" · " + str(st["spots"][k][2])) if lk != "hidden" else ""]
+
+# one E at spot k: true when the puzzle is solved (the caller moves its story on)
+static func pick_apply(st: Dictionary, s: Dictionary, k: int, h: Hud) -> bool:
+	var order: Array = st["order"]
+	var g: Node3D = s["spots"][k]
+	if k == int(order[int(s["i"])]):
+		Shops.sfx("yes"); g.set_meta("done", true); s["i"] = int(s["i"]) + 1
 		if g.has_node("bulb"): ((g.get_node("bulb") as MeshInstance3D).material_override as StandardMaterial3D).emission_energy_multiplier = 2.6
+		if g.has_node("tile"): ((g.get_node("tile") as MeshInstance3D).material_override as StandardMaterial3D).emission_energy_multiplier = 2.2
 		if Fx.me: Fx.me.puff(g.global_position + Vector3(0, 2.0, 0), [Color("ffd66b"), Color("3dff9e")], 10, 1.0, 1.0, .6)
-		if st.has("say_ok"): Tts.say(str(st["say_ok"][mini(int(r["i"]) - 1, st["say_ok"].size() - 1)]))
-		if int(r["i"]) >= order.size():
-			if st.get("look") == "hidden" or st.get("look") == "box": hud.toast("🔎 [b]Buldun![/b] (You found it!) " + _bb(st.get("found", "")), 4.0)
-			Shops.xp(25); next_step(); return
-		hud.toast("✅ [b]Doğru![/b] (Right!) Next: [color=#8ff2ff]%s[/color]" % _bb(_pick_clue(st)), 3.0)
+		if st.has("say_ok"): Tts.say(str(st["say_ok"][mini(int(s["i"]) - 1, st["say_ok"].size() - 1)]))
+		if int(s["i"]) >= order.size():
+			match str(st.get("look")):
+				"hidden", "box": h.toast("🔎 [b]Buldun![/b] (You found it!) " + Rich.to_bb(str(st.get("found", ""))), 4.0)
+				"word":
+					h.toast("✍ [b]%s[/b]%s" % [Rich.to_bb(built(st, s)), (" = " + Rich.to_bb(str(st["mean"]))) if st.has("mean") else ""], 5.0)
+					Tts.say(built(st, s))
+				"door": h.toast("🚪 [b]Tık tık![/b] (Knock knock!) " + Rich.to_bb(str(st.get("found", ""))), 4.0)
+			Shops.xp(25); return true
+		h.toast("✅ [b]Doğru![/b] (Right!) Next: [color=#8ff2ff]%s[/color]" % Rich.to_bb(pick_clue(st, s)), 3.0)
 	else:
-		Shops.sfx("no"); r["miss"] = int(r["miss"]) + 1
-		if st.get("look") == "lamp" and int(r["i"]) > 0:                    # lamps: the whole order again
-			for j in r["spots"].size():
-				var q: Node3D = r["spots"][j]; q.set_meta("done", false)
+		Shops.sfx("no"); s["miss"] = int(s["miss"]) + 1
+		if st.get("look") == "lamp" and int(s["i"]) > 0:                    # lamps: the whole order again
+			for j in s["spots"].size():
+				var q: Node3D = s["spots"][j]; q.set_meta("done", false)
 				if q.has_node("bulb"): ((q.get_node("bulb") as MeshInstance3D).material_override as StandardMaterial3D).emission_energy_multiplier = .15
-			r["i"] = 0
-		var txt := "Hayır, o değil. [i](No, not that one.)[/i] Read it again: [color=#8ff2ff]%s[/color]" % _bb(_pick_clue(st))
-		if int(r["miss"]) >= 2: txt += "\n[color=#bfb0e0]= %s[/color]" % _bb(_pick_en(st))
+			s["i"] = 0
+		var txt := "Hayır, o değil. [i](No, not that one.)[/i] Read it again: [color=#8ff2ff]%s[/color]" % Rich.to_bb(pick_clue(st, s))
+		if st.get("look") == "word": txt = "Hmm, not that word yet. [i](Turkish word order!)[/i] [color=#8ff2ff]%s[/color]" % Rich.to_bb(pick_clue(st, s))
+		if int(s["miss"]) >= 2: txt += "\n[color=#bfb0e0]= %s[/color]" % Rich.to_bb(pick_en(st, s))
 		if st.get("look") == "hidden": txt = "🔎 Nothing here. " + txt
-		hud.toast(txt, 5.0)
+		if st.get("look") == "door": txt = "🚪 A sleepy neighbour opens: [i]\"Yanlış kapı!\"[/i] (Wrong door!) " + txt
+		h.toast(txt, 5.0)
+	return false
+
+func _pick_clue(st: Dictionary) -> String: return pick_clue(st, r)
+func _pick_en(st: Dictionary) -> String: return pick_en(st, r)
+
+func _pick_start(st: Dictionary) -> void:
+	r = {"i": 0, "miss": 0, "spots": make_spots(world, st)}
+	Shops.tip("pick", TIPS["pick"][0], TIPS["pick"][1])
+	if st.get("look") in ["word", "door"]: Shops.tip(str(st["look"]), TIPS[str(st["look"])][0], TIPS[str(st["look"])][1])
+	if st.has("say"): _when_free(func(): if cur_step() == st: hud.say(st.get("who", "🧩"), _bbs(st["say"])))
+
+func _spot_near() -> int: return spot_near(cur_step(), r, torii)
+
+func _pick_spot(k: int) -> void:
+	var st := cur_step()
+	if pick_apply(st, r, k, hud): next_step(); return
 	_hud_line()
 
 # Nermin Hanım, waiting outside Five Sips for a letter forty years late

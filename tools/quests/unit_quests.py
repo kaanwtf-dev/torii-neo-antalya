@@ -330,6 +330,7 @@ Y = {"id": "tekrar", "name": "ÖĞRETMEN YILDIZ 🔁", "x": -17.0, "z": -13.0, "
 pt = [Y["x"], Y["z"]]; place("tekrar", "giver", pt); Y["x"], Y["z"] = pt
 ids.add("tekrar")
 d["QGIVERS"] = [g for g in d["QGIVERS"] if g["id"] not in ids] + [G for G, _ in Q] + [Y]
-d["QUESTS"] = [q for q in d["QUESTS"] if not q["id"].startswith("u")] + [QQ for _, QQ in Q]
+qids = {QQ["id"] for _, QQ in Q}                       # (10.4: only its own 16; unit_quests2.py writes the second set)
+d["QUESTS"] = [q for q in d["QUESTS"] if q["id"] not in qids] + [QQ for _, QQ in Q]
 json.dump(d, open(QJ, "w"), ensure_ascii=False, indent=1)
 print("wrote %d unit quests" % len(Q))

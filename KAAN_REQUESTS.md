@@ -30,8 +30,8 @@ Tick an item `[x]` with the version that did it. Queue order: easy and quick fir
 - [x] --streetwalk=overlap shows bad=194 (mostly meshes stacked at 0,0,0, 2 floating props near Yeşiltepe, canopy_light vs vic_apt). Fix the real ones. (10.3) (done in 10.3)
 - [x] Bare city spots: the plain asphalt lot between downtown and Yeşiltepe, the flat grey plazas (HOME, riverside), no kerbs or sidewalks on the suburb roads. (10.3) (done in 10.3)
 - [x] Check that the game really starts fullscreen on his Mac (only tested windowed so far). (10.3) (done in 10.3: checked with the screen locked, so the switch got a retry; still look once by hand)
-- [ ] A second side quest per textbook unit (about 2 per unit asked; 1 per unit exists). (10.4)
-- [ ] Real puzzle steps (lamps, signs, boxes etc.) inside the main missions, not just kill steps. (10.4)
+- [x] A second side quest per textbook unit (about 2 per unit asked; 1 per unit exists). (10.4) (done in 10.4)
+- [x] Real puzzle steps (lamps, signs, boxes etc.) inside the main missions, not just kill steps. (10.4) (done in 10.4: 5 missions, simit doner totes anne bday)
 
 ### Batch D: Turkish teaching research (asked 2026-12-14)
 - [ ] One agent dedicated to researching how to teach Turkish to American (English-speaking) learners, academic, based on real sources.

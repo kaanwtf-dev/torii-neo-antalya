@@ -679,6 +679,7 @@ static func _fill_keep_clear() -> void:
 						"kill", "photo": r = 2.5
 					keep_clear(float(st["x"]), float(st["z"]), r, "mission")
 				if st.get("to") is Array: keep_clear(float(st["to"][0]), float(st["to"][1]), 3.0, "mission")
+				for sp in st.get("spots", []): if sp is Array and sp.size() >= 2: keep_clear(float(sp[0]), float(sp[1]), 1.8, "mission")      # 10.4 puzzle steps
 				for mb in st.get("mobs", []):                        # kill steps: where the mobs spawn
 					if mb is Dictionary and mb.get("x") is Array and mb.get("z") is Array: keep_clear(float(mb["x"][0]), float(mb["z"][0]), 3.0, "mission")
 			# a pickup lands at random in [x0 + a, x0 + b] x [z0 + c, z0 + d]: keep that whole spread clear
@@ -701,10 +702,10 @@ static func _fill_keep_clear() -> void:
 						if st.get(k) is Array: keep_clear(float(st[k][0]), float(st[k][1]), 2.5, "quest")
 					if st.get("spawn") is Dictionary: keep_clear(float(st["spawn"]["x"]), float(st["spawn"]["z"]), 2.5, "quest")
 					# every point list: race rings (pts, wider), chase / escort paths, pages to collect, delivery stops, cats
-					for k in ["pts", "path", "pickups", "stops", "cats"]:
+					for k in ["pts", "path", "pickups", "stops", "cats", "spots"]:      # (10.4: + puzzle spots)
 						if not (st.get(k) is Array): continue
 						for pt in st[k]:
-							if pt is Array and pt.size() >= 2: keep_clear(float(pt[0]), float(pt[1]), 4.0 if k == "pts" else 2.5, "quest")
+							if pt is Array and pt.size() >= 2: keep_clear(float(pt[0]), float(pt[1]), 4.0 if k == "pts" else (1.8 if k == "spots" else 2.5), "quest")
 	for tp in Tarih.data(): keep_clear(float(tp["x"]), float(tp["z"]), 1.6, "plaque")       # 9.4
 	var T = _json("res://assets/side/tutors.json")
 	if T is Dictionary:

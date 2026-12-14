@@ -24,7 +24,7 @@ const SAFE := [[-24, -8, 22.0], [-16, -8, 14.0], [116, 2, 14.0], [60, -52, 14.0]
 const STINK_SPOTS := [[-32, 16], [44, -30], [-88, 34], [16, -96], [-157.6, -58], [72, 28], [-30, 110], [-186, 29], [100, -110], [-70, -128]]
 const DATA_FILE := "res://assets/mobs/regions.json"
 const FIGHT := ["notice", "block", "chase", "windup", "strike", "recover", "flinch", "stagger", "stun", "cwind", "crun", "daze"]
-const BUSY_STEPS := ["boss", "kill", "zone", "deliver", "choice", "chase", "escort", "race", "photo"]
+const BUSY_STEPS := ["boss", "kill", "zone", "deliver", "choice", "chase", "escort", "race", "photo", "pick"]
 
 var world: Node3D
 var torii: CharacterBody3D

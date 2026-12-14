@@ -6,7 +6,24 @@ Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on to
 
 ## Current state (2026-12-14)
 
-- **ALPHA 10.3 · TEMİZ is the newest release** (leftovers batch C). (a) Fullscreen: `--wincheck=PATH` (menus.gd) runs a real window
+- **ALPHA 10.4 · GÖREV is the newest release** (leftovers batch C, quests). (a) A SECOND side quest per textbook unit:
+  `tools/quests/unit_quests2.py tools/quests/snap2.json` writes 16 more into quests.json (ids u01_ela u02_tuna u03_huseyin
+  u04_sedef u05_ipek u06_alp u07_cemil u08_kadir u09_lale u10_sinan u11_fikret u12_bora u13_dilek u14_salih u15_nazim u16_gulsum,
+  givers spread round the map, not on the first set). It reads unit_quests.py's helpers; unit_quests.py now only replaces ITS
+  16 (it used to wipe every "u" quest). DON'T rerun unit_quests.py without its snaps: the live first set has in-game snapped points.
+  (b) Two new pick looks (quests.gd): `word` (word tiles, touched in Turkish order; the quest line shows the sentence building:
+  "Bugün berberde ___ ___"; optional `mean`) and `door` (two-sided front doors with house numbers; `found`). Tip cards "word"/"door"
+  (Quests.TIPS, shown via Shops.tip), guide lines in menus.gd "Unit quests". The pick code is static now (make_spots, spot_near,
+  pick_apply, pick_line, pick_prompt) so missions.gd runs the same puzzle: new mission step `{"t": "pick", "pz": true, ...}` with
+  state `Missions.pz`, E handled in Missions._unhandled_input, prompt in Missions.prompt. (c) `tools/quests/mission_puzzles.py
+  tools/quests/snap2.json` inserts one into simit (word: Bu simit taze mi?), doner (menu signs), totes (word: Kapıyı açar mısınız,
+  lütfen?), anne (doors 12 then 42, -den/-e), bday (word: Doğum günün kutlu olsun!). Saves only keep `mid`, so a save made
+  mid-mission restarts that mission at step 0 as always (checked with --autoplay=1 from saves with mid simit / anne / bday).
+  "pick" is in spawner BUSY_STEPS + encounters' busy list, autoplay solves it, city_map keeps puzzle spots clear of props.
+  (d) --cfplay plays `m_<id>` (that mission as a replay, the bot solves its puzzle) and all of them by default; --cfplay=spots also
+  checks the missions' puzzle points and pickups. It found bday's Turkish coffee INSIDE the cafe wall (20,26): moved to (20,32);
+  bday's flowers moved to -21.5,60.3 (one could land in a blocked spot). Dilek's dog is Boncuk (Fatma's cat is Pamuk).
+- ALPHA 10.3 · TEMİZ (leftovers batch C) (leftovers batch C). (a) Fullscreen: `--wincheck=PATH` (menus.gd) runs a real window
   like her double-click and prints the mode / size / picture brightness, saves a shot and quits. On Kaan's Mac the mode said
   FULLSCREEN but the window stayed 1152x720 when launched in the background (the screen was locked, the app never got focus:
   macOS ignores the native full-screen switch then). menus.gd now brings the window forward first and, on the first
@@ -351,6 +368,12 @@ Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on to
 - Never put Torii's real photo (`assets/screenshots/torii face.jpg`) in git — it's ignored on purpose.
 
 ## Log
+- 2026-12-14 Claude (10.4 builder): GÖREV — 16 more unit quests + 5 mission puzzle steps (see Current state). Full --cfplay: 8 old + 32 unit quests DONE,
+  replays avo simit doner totes anne DONE; bday first failed (coffee in the cafe wall, then 1 of 3 flowers spawning in a blocked
+  spot at -20,64: flowers now round -21.5,60.3) and then passed twice with m_bday. --cfplay=spots bad=0. roadcheck, streetwalk
+  (overlap was bad=4 from cemil/bora standing 0.6 m over the suburb street at y 0.05: the 16 new givers have no "y" now, so
+  quests.gd puts them on the ground; moved both a few m) bad=0, region/tarih/teach/tram/goblin/bal/weapon bad=0, boot close/reload clean.
+  --autoplay=1 from saves with mid simit / anne / bday finishes each mission. Shots: --cfplay=shots now adds words.png + doors.png.
 - 2026-12-14 Claude (10.3 builder): TEMİZ — leftovers batch C (see Current state). Full --cfplay bad=0 (8 old quests, 16 unit quests,
   replay avo DONE in ~50 s with the story untouched, goblins caught 2-3 s). streetwalk (foot/bike/overlap/pieces) bad=0, roadcheck bad=0,
   tarih/teach/tram/goblin/bal/weapon checks bad=0, boot close/reload clean. Perftour (13 h / 22 h) after: lot 20,168 98/108 fps

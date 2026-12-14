@@ -58,6 +58,7 @@ var _god_busy := false
 var _gates_done := 0
 var _stink: Node3D                   # the stinky Cruze, hidden while its boss twin is up (mission 6)
 var _idle_t := 0.0
+var pz := {}                         # 10.4: a "pick" puzzle step's own state (Quests.make_spots / pick_apply): {i, miss, spots}
 var rp := {}                         # 10.0 TEKRAR: a replay running = {i, idx, step} (the story's place, back after it); save field rp = {mission id: replays}
 
 func setup(w: Node3D, p: CharacterBody3D, h: Hud, l: Lessons) -> void:
@@ -125,6 +126,10 @@ func _unhandled_input(e: InputEvent) -> void:
 			hud.toast("📸 [i]Güzel fotoğraf![/i] (nice photo!) — photos only count during a 📸 photo hunt.", 3.0)
 			get_viewport().set_input_as_handled()
 	elif e.keycode == KEY_E and not Overlay.just_closed():
+		if step >= 0 and _st().get("t") == "pick" and not bool(torii.get("on_bike")):
+			var k := Quests.spot_near(_st(), pz, torii)
+			if k >= 0:
+				get_viewport().set_input_as_handled(); _mpick(k); return
 		var G := _god_near(4.0)
 		if not G.is_empty() and not bool(torii.get("on_bike")):
 			_god_talk(G); get_viewport().set_input_as_handled()     # (or this same E would close the coin toss it opened)
@@ -135,6 +140,9 @@ func _quest_photo() -> bool:
 # what the E line says (Menus shows it): the gods' shrines
 func prompt(p: Node3D) -> String:
 	if not began or p == null: return ""
+	if step >= 0 and _st().get("t") == "pick":
+		var k := Quests.spot_near(_st(), pz, torii)
+		if k >= 0: return Quests.pick_prompt(_st(), k)
 	var G := _god_near(4.0)
 	if G.is_empty(): return ""
 	var npc: Dictionary = _npc()
@@ -190,6 +198,7 @@ func _advance() -> void:
 			_travel(st["zone"]); return
 		"photo": _photo_start(st)
 		"choice": Tips.tip("choice")
+		"pick": _mpick_start(st)
 		_: Audio.sfx("ding")
 	hud.toast("🎯 " + str(st.get("lab", "")), 5.5)
 	SaveBridge.write()
@@ -200,6 +209,8 @@ func _end_step() -> void:
 	photo = {}; photo_ghosts = []
 	deliver = {}
 	choice_open = false
+	for n in pz.get("spots", []): if is_instance_valid(n): n.queue_free()
+	pz = {}
 
 func _spawn_pickups() -> void:
 	for p in m.get("pickups", []):
@@ -322,6 +333,7 @@ func _process(dt: float) -> void:
 			_photo_tick(dt, st)
 			info = "📸 %d/%d · press T when it's on screen" % [shots, int(st["n"])]
 		"travel": info = "✈️"
+		"pick": info = Quests.pick_line(st, pz) if not pz.is_empty() else ""
 	hud.objective("[color=#ff5fa2][b][color=#8ff2ff]📖 UNIT %d/16[/color] · %s[/b][/color]\n[color=#f2e8ff]%s%s[/color]\n[color=#ffd66b]%s[/color]" %
 		[int(m["unit"]), m["title"], st.get("lab", ""), counts, info])
 
@@ -962,3 +974,18 @@ func replay_quiz(u: int) -> Array:
 		if c.is_empty() or keys.has(Lessons.qkey(c)): continue
 		keys[Lessons.qkey(c)] = true; c["u"] = u; out.append(c)
 	return out
+
+# ---------------------------------------------------------------- 10.4 puzzle steps (the side quests' "pick", Quests.make_spots)
+# lamps, signs, boxes, word tiles or doors round (x, z); the clue is that mission's unit's Turkish. A save made during it
+# starts the mission again from its first step like any other (only `mid` is saved), so old saves never land in one.
+func _mpick_start(st: Dictionary) -> void:
+	pz = {"i": 0, "miss": 0, "spots": Quests.make_spots(world, st)}
+	if Quests.me: Shops.tip("pick", Quests.TIPS["pick"][0], Quests.TIPS["pick"][1])
+	if st.get("look") in ["word", "door"]: Shops.tip(str(st["look"]), Quests.TIPS[str(st["look"])][0], Quests.TIPS[str(st["look"])][1])
+	if st.has("say"): phone(str(st.get("who", "🧩")), st["say"], func(): pass)
+
+func _mpick(k: int) -> void:
+	var st := _st()
+	if Quests.pick_apply(st, pz, k, hud):
+		lessons.xp(15)
+		if _st() == st: _advance()
