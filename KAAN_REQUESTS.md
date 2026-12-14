@@ -15,7 +15,7 @@ Tick an item `[x]` with the version that did it. Queue order: easy and quick fir
 - [x] Side missions tied to the textbook units, WoW-style: collect drops (they don't always drop), small puzzles, talk and deliver chains. (10.0) (done in 10.0: one per unit, 16; a second one per unit is still open)
 - [x] Mission quality: not just killing monsters; add puzzle steps. (10.0) (done in 10.0: Turkish steps in 5 missions; more puzzle steps inside main missions still possible)
 - [x] Scaling: monsters, skills and her attacks should scale well at every level. (10.1) (done in 10.1: Balance curves, --balcheck table)
-- [ ] Overall city visuals. (10.2)
+- [x] Overall city visuals. (10.2) (done in 10.2: Yeşiltepe suburb dressed — cottages, fences, street trees, centre lines, warm windows; the plain lot south of downtown and flat plazas still open)
 
 ### Batch B: bug fixes sent during batch A (queued as a quick round right after 9.8)
 - [x] GÖKDELEN · SKYSCRAPER: another building sits inside it, overlapping and flickering (seen while riding at dusk, Mission 2 THE SIMIT HUNT, near the entrance with the "GÖKDELEN · SKYSCRAPER" sign). (done in 9.8.1)

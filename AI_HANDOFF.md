@@ -6,7 +6,17 @@ Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on to
 
 ## Current state (2026-12-14)
 
-- **ALPHA 10.1 · DENGE is the newest release** (Kaan's round 4: scaling). All level curves live in `scripts/balance.gd` (class Balance):
+- **ALPHA 10.2 · ŞEHİR is the newest release** (Kaan's round 5: city visuals). Day + night tour of 14 districts; the worst-looking
+  place by far was Yeşiltepe (the suburb, z > 210): three dark streets, one house every 38 m, nothing else. New kind
+  `scripts/kinds/53_yesiltepe.gd` (listed right after 40_shops in `Props.KINDS`, so cottages get first pick): yt_cottage (15 pastel
+  cottages half way between 7.2's houses, `block` because stands_ok's imaginary suburb crossings refused them, only where
+  is_clear / not a walker loop), yt_fence (picket panels round every garden, gate = middle front panel, row z=232 open at the back:
+  Coast/Horizon stands there), yt_mailbox, yt_tree (street trees + a cypress avenue on the road through), yt_dash (centre lines),
+  yt_flowers. street_walk ALLOW: fence corners, posts/footing in the slope (chunk_-1_-5 Material_1894).
+  Perf A/B same session (kind on vs off, day / night): suburb spots 85/86 vs 82/84, 84/84 vs 88/84, 96/94 vs 102/99 fps; draws +0..30,
+  prims +8..25 k; downtown unchanged. roadcheck bad=0, boot close/reload clean. `--streetwalk=overlap` reports bad=194 with AND without
+  the new kind (pre-existing: "node(2/3 meshes) at (0,0,0)" pairs, 2 FLOATs at (14,262) / (-6,258), canopy_light vs vic_apt) — not fixed yet.
+- ALPHA 10.1 · DENGE (Kaan's round 4: scaling). All level curves live in `scripts/balance.gd` (class Balance):
   monster HP `mob_hpm(M) = 1 + .11(M-1) + .0025*min(M-1,40)^2`, damage `mob_dmm(M) = 1 + .08(M-1) + .002*min(M-1,40)^2` (enemy.gd setup uses them),
   kill XP x `mob_xpm = 1 + .04(M-1)`, lira purse x `lira_m = 1 + .02(M-1)`, flat skills (dance, Bandit bite, cocktail, bass) x `skill_m(L) = 1 + .025(L-1)`.
   Her own curves (Stats, +12 mh/level in SaveBridge.gain_xp, items _stat_roll) are unchanged, so saves need no migration. `--balcheck` prints
@@ -315,6 +325,11 @@ Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on to
 - Never put Torii's real photo (`assets/screenshots/torii face.jpg`) in git — it's ignored on purpose.
 
 ## Log
+- 2026-12-14 Claude (10.2 builder): ŞEHİR — city visuals round. Tour spots (`--perftour`, 13 h + 22 h): HOME -20,-10; downtown 80,-22;
+  mall -100,-12; Old Sac -188,-82; K Caddesi -84,-212; airport -96,164; midtown 20,100; shrine 40,-120; beach 125,60; riverside
+  -182,112; west bank -262,-24; Yeşiltepe 6,270; back streets -100,-138; bazaar -140,40 (-100,-12 and 20,100 stand her inside a
+  building: pick other spots next time). Fixed the suburb (see Current state). Still open from the tour: the big asphalt lot between
+  downtown and Yeşiltepe is plain, wide grey plazas (HOME, riverside) are flat, suburb roads have no kerbs / sidewalks.
 - 2026-12-14 Claude (10.1 builder): DENGE — scaling (see Current state). Before: past L25 a mob at her level died in 1-2 hits and needed 20-26 of its
   hits to drop her, ~40 min/level from kills at L39. After: 2-3 hits at every level, 13-15 hits to die late (8-9 early), ~17 min/level at L39;
   L1-10 within ~10%. balcheck bad=0, goblintest bad=0, brawl 25 s at L39 (terlik) 10 kills / 17 hits, at L5 11 kills / 28 hits. Boot close/reload clean.

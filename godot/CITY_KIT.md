@@ -586,3 +586,12 @@ save field `tarih` = ids read. Facts were looked up (Wikipedia, NPS, parks.ca.go
 **Monster regions (9.5)**: `assets/mobs/regions.json` says who lives where (rects, `block` = a 40 m square round a centre, `of` = `CityMap.region_of`; first
 match wins). Moved or rebuilt a part of town? Move that region's `shapes` and `at`, then `--regioncheck` (MOBS.md). Camp spots are picked from
 `CityMap.surface` (never a road, a building or a `Spawner.SAFE` circle), so they follow the map by themselves.
+
+## 14. Yeşiltepe (10.2, `kinds/53_yesiltepe.gd`)
+
+The suburb's gardens. `_lots()` = 7.2's houses (`CityMap.buildings` with `house`) + cottages at `COT_X` on the three `ROWS`
+(only where `is_clear` and no walker loop, so a refused cottage never leaves an empty fenced lot). Fence half sizes come from
+`_fence_half` (an odd number of 3 m panels, the middle front one is the gate); row z = 232 has no back fence. The kind sits
+early in `Props.KINDS` so the cottages claim their gardens before bushes and tufts. Kinds: yt_cottage (block, free off: the
+footing reaches 1.1 m down the slope), yt_fence, yt_mailbox, yt_tree (3 variants: round, cypress, orange), yt_dash (decal),
+yt_flowers. Windows are on Kit's "night" layer (warm glow after dark).

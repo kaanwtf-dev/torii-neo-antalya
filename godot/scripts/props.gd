@@ -55,6 +55,7 @@ const KINDS := [
 	"30_signs_lights",                    # 8.3 integration: first pick goes by this order, so the traffic lights, road
 	"30_signs_road",                      # signs and shopfronts claim their spots before bins, bags and furniture
 	"40_shops",
+	"53_yesiltepe",                       # 10.2: the suburb cottages claim their gardens before the bushes do
 	"00_kit_examples",
 	"10_vehicles",
 	"20_furniture",

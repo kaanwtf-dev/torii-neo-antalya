@@ -211,6 +211,7 @@ const ALLOW := [["canopy_tree", "canopy_tree"], ["brick_", "brick_"], ["vic_", "
 	["seated", ""], ["bead", ""], ["Bulvar_", "MallTrees"], ["city/", "city/"],
 	["nature_", "city/chunk_0_1 Material_44"], ["nature_rock", ""], ["nature_fishing", "city/"], ["dressing_upper", "canopy_tree"],       # leaves in leaves, rocks in a hill, a line over the water
 	["nature_umbrella", "city/chunk_1_3 Material_44"], ["Swings", "city/"], ["node", "Capitol"], ["node", "RoseGarden"], ["node", "MallTrees"], ["node", "Bulvar_belediye"], ["walker", ""], ["pickup", "signs_"], ["pickup", "nature_"], ["pickup", "furniture_"], ["pickup", "vehicles_"],      # pickups land somewhere else every launch and float; props never move for them
+	 ["yt_fence", "yt_fence"], ["yt_", "city/chunk_-1_-5 Material_1894"],       # 10.2 Yeşiltepe: fence corners meet; posts / the cottage footing sink into the slope
 	 ["fatcat", "city/"], ["cleo", "city/"], ["terrace", ""], ["label", ""]]                # people on their chairs; nazars float; leaves over the low wings
 const AIR := ["Mural", "node(1 meshes, ArrayMesh, ffffff)", "pickup", "Material_10", "Cylinder", "bead", "AirfieldSock", "kusum", "terrace", "KonStone", "[📜]", "kit_solid"]      # float by design / stand on their own sunk foot (lettering: checked on the shots)
 const VEH := ["vehicles_car", "vehicles_truck", "vehicles_bus", "vehicles_dolmus", "vehicles_moto", "vehicles_bikes"]
