@@ -95,6 +95,7 @@ var _fid_t := 0.0
 var _air := 0.0
 var _land := 9.0
 var _hard := .5                    # how deep the knees give when she lands
+var _dip := 0.0                    # 9.9: landing on the move: the hips dip this much longer
 var _gait := "jog"
 
 static func grip() -> Quaternion: return Quaternion(Vector3.DOWN, Vector3(.42, 0, .9).normalized())
@@ -165,9 +166,13 @@ func _move(dt: float, t: float, moving: bool, spd: float, air: bool, vy: float) 
 		_air += dt; _still = 0.0; _fid = -1
 		if vy > .5: base("jump", lerpf(.72, .3, clampf(vy / 7.4, 0.0, 1.0)), dt, .07)
 		else: base("fall", t, dt, .16)
+		_air_arms(vy, t)
 		return
-	if _air > .25 and not moving: _land = 0.0; _hard = .95 if _air > 1.05 else .5
+	# 9.9: a landing gives at the knees: a little for a hop, deep after a real drop; on the move only a dip
+	if _air > .25: _land = 0.0; _hard = .95 if _air > 1.05 else (.6 if _air > .7 else .38); _dip = .16 if _air > .7 else .1
 	_air = 0.0
+	if _dip > 0.0:
+		_dip -= dt
 	if moving:
 		_land = 9.0; _still = 0.0; _fid = -1
 		if _gait == "jog" and spd > 8.6: _gait = "sprint"
@@ -182,18 +187,88 @@ func _move(dt: float, t: float, moving: bool, spd: float, air: bool, vy: float) 
 		ph += TAU * clampf(spd / c.sp, .55, 1.65) / c.d * dt * (-1.0 if back else 1.0)
 		base(_gait, ph / TAU * c.d, dt)
 		_twist_legs(_tw)
+		if _dip > 0.0: _body_y(-_dip * .55)
 		return
 	_tw = 0.0
 	if _land < .5:
 		_land += dt
 		base("idle", t, dt, .05)
-		w = _hard * (1.0 - smoothstep(.2, .5, _land)); clip("land", .25 + _land * 1.6); w = 1.0
+		var ln := .22 + _hard * .3                                # a hop is over fast, a drop stays down a moment
+		w = _hard * (1.0 - smoothstep(ln * .35, ln, _land)); clip("land", .25 + _land * 1.6); w = 1.0
 		return
 	_still += dt
 	base("idle", t, dt, .2)
+	_breathe(t)
 	if not fidget_ok: _still = 0.0; _fid = -1; return
 	if _fid < 0 and _still > 7.0: _fid = randi() % 4; _fid_t = 0.0
 	if _fid >= 0: _fidget(dt, t)
+
+# 9.9: standing still she breathes (chest and shoulders rise), shifts her weight and looks about a little
+func _breathe(t: float) -> void:
+	var br := sin(t * 1.7)
+	var sh := sin(t * .45)
+	var q0 := sk.get_bone_pose_rotation(_bi[0])
+	w = 1.0; _chest(eul(-.025 * br, sh * .05, sh * .02) * q0)
+	_body_y(br * .006 - absf(sh) * .012)
+	for s in [-1, 1]:
+		var ai: int = _bi[3 if s < 0 else 4]
+		sk.set_bone_pose_rotation(ai, eul(0, 0, s * (br * .03 + .02)) * sk.get_bone_pose_rotation(ai))
+	var hl := sin(t * .31) * .22 + sin(t * .83) * .06
+	sk.set_bone_pose_rotation(_bi[2], eul(br * .02 - .02, hl, 0) * sk.get_bone_pose_rotation(_bi[2]))
+
+func _body_y(d: float) -> void:
+	sk.set_bone_pose_position(_bi[0], sk.get_bone_pose_position(_bi[0]) + Vector3(0, d, 0))
+
+# 9.9: in the air the clips held her arms straight out like a T: they come in, up and loose instead
+# (rising: up and back for the push; falling: out a little for balance, reaching down as she comes in)
+func _air_arms(vy: float, t: float) -> void:
+	var rise := clampf(vy / 7.4, -1.0, 1.0)
+	w = .85
+	var fl := sin(t * 9.0) * .06 * maxf(0.0, -rise)
+	arm(-1, -.55 - rise * .5 + fl, 0, -.38 + rise * .12); arm(1, -.55 - rise * .5 - fl, 0, .38 - rise * .12)
+	elbow(-1, -.75 - rise * .2); elbow(1, -.75 - rise * .2)
+	w = 1.0
+
+# ======== 9.9 the cheer: a victory ========
+# a = seconds since it started, rest = seconds of it left; moving: the legs keep walking and only the arms cheer.
+# A little crouch, a hop with both arms flung up, a soft landing, then two "YES!" fist pumps and a happy bounce.
+const CHEER_T := 1.55
+func cheer(a: float, rest: float, moving: bool, dt: float, t: float) -> void:
+	if _rig == "": dance(t); return
+	var out := smoothstep(0.0, .28, rest) * smoothstep(0.0, .3, CHEER_T + .25 - a)
+	if not moving:
+		base("idle", t, dt, .08)
+		var cr := 0.0
+		if a < .12: cr = a / .12
+		elif a < .2: cr = 1.0 - (a - .12) / .08
+		elif a > .46 and a < .66: cr = .75 * sin((a - .46) / .2 * PI)
+		elif a > .7: cr = .3 * absf(sin((a - .7) * PI * 2.6))
+		if cr > 0.0: w = cr * .45 * out; clip("land", .4); w = 1.0
+		if a >= .2 and a < .48:
+			var u := (a - .2) / .28
+			_body_y(4.0 * u * (1.0 - u) * .26)
+			w = sin(u * PI) * .9
+			knee(-1, .75); knee(1, .5); leg(-1, -.35); leg(1, -.15)
+			w = 1.0
+	var up := 0.0                                  # 0 arms down .. 1 both flung up in a V
+	if a < .12: up = -a / .12 * .4
+	elif a < .62: up = smoothstep(.12, .24, a)
+	else: up = 1.0 - smoothstep(.62, .78, a)
+	w = absf(up) * out
+	if up < 0.0:
+		arm(-1, .45, 0, .1); arm(1, .45, 0, -.1); elbow(-1, -.7); elbow(1, -.7)
+	elif up > 0.0:
+		arm(-1, -2.7, 0, -.5); arm(1, -2.7, 0, .5); elbow(-1, -.25); elbow(1, -.25)
+		head(-.22, 0, 0)
+	if a >= .62:                                   # the fist pumps: her free (right) arm pulls down hard, twice
+		var u := clampf((a - .62) / .7, 0.0, 1.0)
+		var pump := absf(sin(u * PI * 2.0))
+		w = smoothstep(.62, .74, a) * out
+		arm(-1, -1.25 + pump * 1.05, 0, -.35 + pump * .15); elbow(-1, -1.95 - pump * .35)
+		arm(1, -2.95 + pump * .15, 0, .15); elbow(1, -.1)
+		head(.12 * pump - .1, .15, .06)
+		_chest(eul(.08 * pump, -.12, 0) * sk.get_bone_pose_rotation(_bi[0]))
+	w = 1.0
 
 # standing around: folds her arms, has a look round, stretches, or a little dance to herself
 func _fidget(dt: float, t: float) -> void:

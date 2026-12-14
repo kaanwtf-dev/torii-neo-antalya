@@ -6,7 +6,15 @@ Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on to
 
 ## Current state (2026-12-14)
 
-- **ALPHA 9.8.1 · YAMA is the newest release** (Kaan's batch B fixes, KAAN_REQUESTS.md). (1) GÖKDELEN: Trader Joe's lifted 7.2 block (`Bulvar.TJ`)
+- **ALPHA 9.9 · DANS is the newest release** (Kaan: "celebrating seems off, idle / jump etc. should be better"). Player tracks `_dance_len` /
+  `_dance_age` (from the moment `dance_t` goes > 0); `cheering()` = a dance that started 1.2-6 s long (kills 1.6, quests/tarih 2.0, tavla 2.4, level-up
+  5.2): `ToriiPose.cheer(age, rest, moving, dt, t)` plays instead of `dance()` (crouch, hop with V arms, soft land, two fist pumps; level-up goes on to
+  the dance after `CHEER_T` + .25). Short cheers (<= 3 s) end on attack / jump / roll / block. `cheer_age()` drives `Bandit._cheer` (hops, tail).
+  ToriiPose: `_air_arms` (the jump/fall clips held a T: arms in, up, loose), landing depth `_hard` .38 hop / .6 / .95 drop with a shorter hold, `_dip`
+  = landing hip dip while moving, `_breathe` (chest, shoulders, weight shift, head look) on idle; `_body_y` helper. Dev: `--dansshots=DIR
+  [--dansonly=cheer,jump,...]` (windowed, dev_dans.gd) = front + side strips of cheer, levelup, idle, jump, fall, startstop, runjump, dance.
+  Not done: run start/stop transitions and the ledge/roll poses were left as they were (they looked fine in the strips).
+- **ALPHA 9.8.1 · YAMA** (Kaan's batch B fixes, KAAN_REQUESTS.md). (1) GÖKDELEN: Trader Joe's lifted 7.2 block (`Bulvar.TJ`)
   shared the tower's walls (x -109/-91, z 14.7) and its brick flickered through the glass; TJ is now Rect2(-108.8, 15.0, 17.6, 7.0), scaled in x and z
   inside the tower, only its front (z 22) shows. Views `--cfbul=DIR --bulviews=gok,gok2,gok3,gok4`. (2) **Ağaç Ev Kafe** (`Sacramento._treecafe`, consts
   TREE / DECK / DY / STAIR / KIOSK / CAFE_SPOT / COFFEE_P): lawn south of the car park behind the Ziggurat (x -337..-320.5, z -30..-9): big tree, deck at

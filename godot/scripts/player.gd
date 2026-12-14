@@ -86,6 +86,9 @@ var status := {}                   # id -> seconds left: burn, poison, slow, stu
 var crit_next := false             # the next hit crits x1.5 (parry riposte, skills)
 var immune_t := 0.0                # > 0: nothing hurts her (the level-up show)
 var dance_t := 0.0                 # > 0: she's dancing (mission zones, victories, skills)
+var _dance_len := 0.0              # 9.9: how long the dance was when it started (1.2-6 s = a victory: she cheers first)
+var _dance_age := 0.0
+var _dance_prev := 0.0
 var cast_t := 0.0                  # > 0: skill-casting pose
 var eat_t := 0.0                   # > 0: eating pose
 var orbit_t := 0.0                 # > 0: the camera circles her (7.2's level-up show); see cam_orbit()
@@ -427,6 +430,11 @@ func knockback(dir: Vector3, force: float) -> void:
 	dir = dir.normalized() * force
 	velocity.x += dir.x; velocity.z += dir.z
 
+# 9.9: the first moments of a victory dance (a kill, a quest, a lesson won, a level-up) are a cheer
+func cheering() -> bool:
+	return dance_t > 0 and _dance_len >= 1.2 and _dance_len <= 6.0 and (_dance_len <= 3.0 or _dance_age < ToriiPose.CHEER_T + .25)
+func cheer_age() -> float: return _dance_age if cheering() else -1.0     # Bandit hops along
+
 func squash(a: float) -> void: _sq = minf(_sq, 1.0 - clampf(a, 0.0, .5) * .6)
 
 func act(id: String, sec: float) -> void:            # one-shot poses for other systems: "cast", "eat", "dance"
@@ -628,6 +636,12 @@ func _physics_process(dt: float) -> void:
 	var fresh := not Overlay.just_closed()    # the E / Space that closed a box isn't hers to use
 	_tick_status(dt)
 	dance_t -= dt                              # counts down on the bike and on ledges too (it used to wait until she walked)
+	if dance_t > 0 and _dance_prev <= 0: _dance_len = dance_t; _dance_age = 0.0
+	elif dance_t > 0: _dance_age += dt
+	_dance_prev = dance_t
+	# a short victory cheer never holds her up: attacking, jumping, rolling or guarding ends it
+	if cheering() and _dance_len <= 3.0 and fresh and (Input.is_action_just_pressed("attack") or Input.is_action_just_pressed("jump") or Input.is_action_just_pressed("roll") or Input.is_action_pressed("block")):
+		dance_t = 0.0; _dance_prev = 0.0
 	lock_target = _lock.tick(self, lock_target, dt) if not on_bike else null
 	if not on_bike: _lock.visible = lock_target != null
 	else: _lock.visible = false
@@ -850,7 +864,8 @@ func _pose(dt: float, ground: float) -> void:
 		_step_k = k
 		if not air and ground > .5: Bus.emit_ev("sfx", {"name": "step", "pos": global_position, "run": sprinting})
 	var kick: bool = weapon.get("id", "") == "kick"
-	if dance_t > 0: pose.dance(t)                          # 7.2 dances on the move too
+	if cheering(): pose.cheer(_dance_age, dance_t if _dance_len <= 3.0 else 9.0, ground > .2, dt, t)
+	elif dance_t > 0: pose.dance(t)                        # 7.2 dances on the move too
 	elif rolling: pose.roll(1.0 - _roll_t / ROLL_T)
 	elif has_status("stun"): pose.wobble(t, .8)
 	elif combat.state == "light": pose.combo(combat.step, combat.st / maxf(.01, combat.dur), kick, on)

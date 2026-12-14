@@ -10,7 +10,7 @@ Tick an item `[x]` with the version that did it. Queue order: easy and quick fir
 - [x] Improve the quizzes and lessons of all 16 units. Teach her better, with a "why" after each answer. (done in 9.8)
 - [x] A hint she can ask for several times. Ask her whether she wants a visual hint, then give: an emoji picture, the word split by colour (root·suffix·ending), first letters revealed one by one. (done in 9.8)
 - [x] Weapons: he barely sees them any more. Make sure they drop and can be bought. (done in 9.8)
-- [ ] Torii's animations: the celebrate looks off; idle, jump, landing and the rest should be better overall. (9.9)
+- [x] Torii's animations: the celebrate looks off; idle, jump, landing and the rest should be better overall. (9.9) (done in 9.9)
 - [ ] Replay finished missions, harder, with the unit's missed words plus new words. Less XP and gold than the first clear. Offer the replays to her. (10.0)
 - [ ] Side missions tied to the textbook units, WoW-style: collect drops (they don't always drop), small puzzles, talk and deliver chains. (10.0)
 - [ ] Mission quality: not just killing monsters; add puzzle steps. (10.0)

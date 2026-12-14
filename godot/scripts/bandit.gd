@@ -74,6 +74,7 @@ func _physics_process(dt: float) -> void:
 	if _duel and _duel_tick(dt): return
 	if _dash != null and _dash_tick(dt): return
 	_follow(dt)
+	_cheer()
 	# barks: a warning when something's close
 	_next_bark -= dt
 	var near := _nearest(9.0, global_position)
@@ -140,6 +141,17 @@ func _animate(mov: bool, rate: float, swing: float, bob: float, ref_y: float) ->
 		legs[i].rotation.x = sin(ph + lp) * swing * (1.15 if front else 1.0) if mov else lerpf(0.0, .5 if front else -.85, k)
 	_hx = (.55 + sin(ts * 16.0) * .08) if _sniff > 0.0 else ((.3 * k) if not mov else sin(ph * 2.0) * .05)
 	if head: head.rotation.y = 0.0 if mov else (sin(ts * 2.2) * .35 if _sniff > 0.0 else sin(ts * .5) * .4 * k); head.rotation.z = .22 * k * (1.0 if fmod(t, 9.0) > 6.5 else 0.0)
+
+# 9.9: she cheers, he cheers: three little hops on his back legs, tail going like mad
+func _cheer() -> void:
+	var ca: float = torii.cheer_age() if torii.has_method("cheer_age") else -1.0
+	if ca < 0.0 or ca > 1.5: return
+	var h := absf(sin(ca * PI * 2.0))
+	_sit = 0.0; _rest_t = 0.0
+	position.y += h * .3
+	if _m: _m.rotation.x = -.45 * h
+	if tail: tail.rotation.y = sin(t * 32.0) * .75
+	if head: head.rotation.x = -.35
 
 # run at the target, bite, then trot back to her
 func _dash_tick(dt: float) -> bool:
