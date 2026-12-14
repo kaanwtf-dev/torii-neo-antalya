@@ -234,7 +234,7 @@ func _s_dance() -> void:
 	var r := sqrt(45.0) * (1.0 + .2 * dans)          # 7.2: R² = 45 · (1 + .2 dans)²
 	if Fx.me: Fx.me.puff(_at(), Fx.CONF, 30, 4.2, 3.0, 1.1); Fx.me.shake(.15)
 	_wave(Color("ff5fa2"), r)
-	for e in _enemies_in(r): _hit(e, round(36.0 * (1.0 + .4 * dans)), {"kb": 14.0, "heavy": true, "stagger": .5})
+	for e in _enemies_in(r): _hit(e, round(36.0 * (1.0 + .4 * dans) * Balance.skill_m(_lvl())), {"kb": 14.0, "heavy": true, "stagger": .5})
 
 func _s_bandit() -> bool:
 	var best := _nearest(16.0)
@@ -248,7 +248,7 @@ func _s_bandit() -> bool:
 
 func _bite() -> void:
 	var tgt := _strike
-	_hit(tgt, round(60.0 * (1.0 + .5 * _pk("sadik"))), {"stagger": 2.0})
+	_hit(tgt, round(60.0 * (1.0 + .5 * _pk("sadik")) * Balance.skill_m(_lvl())), {"stagger": 2.0})
 	_estatus(tgt, "stun", 2.0)
 	_sfx("bark"); _sfx("bark")
 	var at: Vector3 = (bandit.global_position if bandit else tgt.global_position)
@@ -267,7 +267,7 @@ func _s_cocktail() -> void:
 	_toast("🍹 [b]COCKTAIL SPLASH![/b] Sticky enemies are slow enemies")
 	if Fx.me: Fx.me.puff(_at(1.4), Color("ff5fa2"), 26, 4.0, 2.6, 1.0)
 	_wave(Color("ff8fc0"), 8.0, .45)
-	for e in _enemies_in(8.0): _hit(e, 25.0, {"status": "slow", "status_t": 4.0})
+	for e in _enemies_in(8.0): _hit(e, round(25.0 * Balance.skill_m(_lvl())), {"status": "slow", "status_t": 4.0})
 
 # wind-up: she lifts the bass, a cyan ring marks the blast, then the drop lands
 func _s_bass() -> void:
@@ -280,7 +280,7 @@ func _s_bass() -> void:
 			Fx.me.flash_screen(Color("7bf7ff"), .25, .12)
 		_wave(Color("7bf7ff"), 12.0, .5)
 		_toast("🎸 [b]BASS DROP![/b] The whole block felt that", 4.0)
-		for e in _enemies_in(12.0): _hit(e, 90.0, {"kb": 22.0, "heavy": true, "stagger": .8}))
+		for e in _enemies_in(12.0): _hit(e, round(90.0 * Balance.skill_m(_lvl())), {"kb": 22.0, "heavy": true, "stagger": .8}))
 
 func _s_cry() -> void:
 	buff("cry", 8.0, {"dmg": 2.0}, "🗣️", "HADİ BAKALIM · 2× DAMAGE")

@@ -14,7 +14,7 @@ Tick an item `[x]` with the version that did it. Queue order: easy and quick fir
 - [x] Replay finished missions, harder, with the unit's missed words plus new words. Less XP and gold than the first clear. Offer the replays to her. (10.0) (done in 10.0)
 - [x] Side missions tied to the textbook units, WoW-style: collect drops (they don't always drop), small puzzles, talk and deliver chains. (10.0) (done in 10.0: one per unit, 16; a second one per unit is still open)
 - [x] Mission quality: not just killing monsters; add puzzle steps. (10.0) (done in 10.0: Turkish steps in 5 missions; more puzzle steps inside main missions still possible)
-- [ ] Scaling: monsters, skills and her attacks should scale well at every level. (10.1)
+- [x] Scaling: monsters, skills and her attacks should scale well at every level. (10.1) (done in 10.1: Balance curves, --balcheck table)
 - [ ] Overall city visuals. (10.2)
 
 ### Batch B: bug fixes sent during batch A (queued as a quick round right after 9.8)

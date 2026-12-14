@@ -6,7 +6,14 @@ Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on to
 
 ## Current state (2026-12-14)
 
-- **ALPHA 10.0 · TEKRAR is the newest release** (Kaan's round 3: replays, unit side quests, mission quality).
+- **ALPHA 10.1 · DENGE is the newest release** (Kaan's round 4: scaling). All level curves live in `scripts/balance.gd` (class Balance):
+  monster HP `mob_hpm(M) = 1 + .11(M-1) + .0025*min(M-1,40)^2`, damage `mob_dmm(M) = 1 + .08(M-1) + .002*min(M-1,40)^2` (enemy.gd setup uses them),
+  kill XP x `mob_xpm = 1 + .04(M-1)`, lira purse x `lira_m = 1 + .02(M-1)`, flat skills (dance, Bandit bite, cocktail, bass) x `skill_m(L) = 1 + .025(L-1)`.
+  Her own curves (Stats, +12 mh/level in SaveBridge.gain_xp, items _stat_roll) are unchanged, so saves need no migration. `--balcheck` prints
+  BEFORE/AFTER rows (mob HP, hits to kill, ttk, hits to die, dance blast % of a mob, kills/level, minutes/level, XP/min) for levels 1-45 in
+  zones 0/1/3 plus replay and elite rows, for a typical build per level (Balance._build), and `BALCHECK bad=N` (plain mob at her level must be
+  2-4 hits, 8-20 hits to die, dance >= 30%). The moblv guide/tip text mentions it.
+- ALPHA 10.0 · TEKRAR (Kaan's round 3: replays, unit side quests, mission quality).
   (1) **Replays** (missions.gd bottom: `rp`, `replay_menu`, `start_replay`, `_rp_back`, `_replay_done`, `replay_quiz`, `_tough`, `RP_SKIP`):
   Öğretmen Yıldız (quests.json QGIVERS `tekrar`, `"replay": true`, by HOME at about (-17, -13); Quests.try_interact/prompt special-case her) and
   a 🔁 button in the J log. Replays never touch next / mid / unit; the story's step restarts after (`rp` = {i, idx, step}); kill counts x1.5,
@@ -308,6 +315,9 @@ Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on to
 - Never put Torii's real photo (`assets/screenshots/torii face.jpg`) in git — it's ignored on purpose.
 
 ## Log
+- 2026-12-14 Claude (10.1 builder): DENGE — scaling (see Current state). Before: past L25 a mob at her level died in 1-2 hits and needed 20-26 of its
+  hits to drop her, ~40 min/level from kills at L39. After: 2-3 hits at every level, 13-15 hits to die late (8-9 early), ~17 min/level at L39;
+  L1-10 within ~10%. balcheck bad=0, goblintest bad=0, brawl 25 s at L39 (terlik) 10 kills / 17 hits, at L5 11 kills / 28 hits. Boot close/reload clean.
 - 2026-12-14 Claude (10.0 builder): TEKRAR — replays, 16 unit quests, Turkish steps in 5 missions (see Current state). Boot close/reload clean, teachcheck bad=0.
   cfplay: all 16 unit quests DONE (puzzles 2-9 s, drops 24-57 s for 5-6 items at ~1.5 kills each), replay avo DONE in 55 s with the story
   untouched (next/mid/unit same, unit quiz 6 questions), the old 8 quests DONE incl. parti after mola+altin (bad=0). Bot note: in the park the bot

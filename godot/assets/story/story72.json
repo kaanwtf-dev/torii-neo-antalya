@@ -353,7 +353,8 @@
     "Every monster has a [b]level tag[/b] over its head now.",
     "Colours: [color=#9a94a8]grey[/color] far weaker · [color=#5fff9e]green[/color] weaker · [b]white[/b] your level · [color=#ffb03a]orange[/color] +2 · [color=#ff3b3b]red[/color] +3 or more.",
     "They come in around [b]your[/b] level, so they toughen up as you do. Yeşiltepe, the outskirts and Mount Işıkdağ run hotter.",
-    "Higher level = more HP and harder hits — and more XP when it drops."
+    "Higher level = more HP and harder hits — and more XP (and lira) when it drops.",
+    "At any level, a monster at [b]your[/b] level takes about 2-3 good hits and can take a good bite out of you. Your skills grow a little stronger with every level too."
    ]
   },
   "race": {

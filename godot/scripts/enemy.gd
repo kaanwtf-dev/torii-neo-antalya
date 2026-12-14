@@ -241,11 +241,11 @@ func setup(kind_: String, target: CharacterBody3D, is_elite: bool, opts := {}) -
 	snd = str(s.get("snd", "chitter")); mname = str(s.get("name", type))
 	if str(opts.get("name", "")) != "": mname = str(opts["name"])
 	var night := bool(opts.get("night", Spawner.me != null and Spawner.me.night))
-	# 7.2 spawnEnemy: her level sets theirs — +11% HP and +8% damage per level; above her pays more XP
+	# 7.2 spawnEnemy: her level sets theirs; above her pays more XP. 10.1 DENGE: the curves live in Balance
 	level = mob_level(s, at_pos(), elite, opts.merged({"night": night}))
 	var her := maxi(1, SaveBridge.get_i("lvl", 1))
-	var hpm := 1.0 + .11 * (level - 1); var dmm := 1.0 + .08 * (level - 1)
-	var xpm := clampf(1.0 + .12 * (level - her), .5, 2.0)
+	var hpm := Balance.mob_hpm(level); var dmm := Balance.mob_dmm(level)
+	var xpm := clampf(1.0 + .12 * (level - her), .5, 2.0) * Balance.mob_xpm(level)
 	max_hp = roundf(float(s["hp"]) * (3.0 if elite else 1.0) * hpm * (1.1 if night else 1.0)); hp = max_hp
 	dmg = int(round(float(s["dmg"]) * (1.7 if elite else 1.0) * dmm * (1.15 if night else 1.0)))
 	xp = int(round(float(s["xp"]) * (4.0 if elite else 1.0) * xpm * float(opts.get("xpm", 1.0))))
@@ -573,7 +573,7 @@ func _die() -> void:
 	if flags.has("boss"):
 		if hud: hud.banner("💥 %s DEFEATED!\n[font_size=16]Boss down![/font_size]" % mname)
 		if Fx.me: Fx.me.puff(p + Vector3(0, 1.5, 0), Fx.CONF, 30, 3.5, 3.5, 1.3)
-	var purse := int(round((randi_range(40, 60) if elite else randi_range(6, 18)) * mult * lira_mul))   # lira scales with the streak too
+	var purse := int(round((randi_range(40, 60) if elite else randi_range(6, 18)) * mult * lira_mul * Balance.lira_m(level)))   # lira scales with the streak too
 	died.emit(self)
 	Bus.emit_ev("enemy_died", {"enemy": self, "pos": p, "kind": type, "elite": elite, "xp": xp, "boss": flags.has("boss"),
 		"mini": flags.has("mini"), "level": level, "lira": purse, "roam": has_meta("roam"), "xp_paid": paid, "mult": mult, "src": last_src})
