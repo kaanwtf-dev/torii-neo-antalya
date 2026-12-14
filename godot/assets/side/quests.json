@@ -278,7 +278,6 @@
    "name": "UYKUCU SELİN 😴",
    "x": 14,
    "z": 262,
-   "y": 0.05,
    "npc": {
     "kind": "female",
     "img": 2,
@@ -363,7 +362,6 @@
    "name": "GAZETECİ CAN 📰",
    "x": -6,
    "z": 258,
-   "y": 0.05,
    "npc": {
     "kind": "male",
     "img": 1,

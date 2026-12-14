@@ -278,10 +278,14 @@ func _vocab_q(pool: Array) -> Dictionary:
 	var target: Dictionary = pool.pick_random()
 	var same: Array = data["WORDS"].filter(func(w): return w["t"] == target["t"] and w != target)
 	if target.has("not"): same = same.filter(func(w): return not (target["not"] as Array).has(w["tr"]) and not (w.get("not", []) as Array).has(target["tr"]))     # 8.3 city words: no second right answer
-	var dis := []
-	while dis.size() < 3 and same.size() >= 3:
-		var c = same.pick_random()
-		if not dis.has(c): dis.append(c)
+	# 10.3: three DIFFERENT wrong answers. The old "pick at random until there are 3" never ended when the pool had 3+
+	# entries but fewer than 3 different ones (two equal word entries): the game froze mid-fight when that quiz came up.
+	var dis := []; var seen := {str(target["tr"]): true, str(target["en"]): true}
+	same.shuffle()
+	for c in same:
+		if dis.size() >= 3: break
+		if seen.has(str(c["tr"])) or seen.has(str(c["en"])): continue
+		seen[str(c["tr"])] = true; seen[str(c["en"])] = true; dis.append(c)
 	var en := randf() < .5
 	var o := [target] + dis
 	var q := {"kind": "mc", "vis": target["e"], "a": 0, "srs": str(target["tr"]),

@@ -349,6 +349,11 @@ static func from_people(world: Node3D, d: Dictionary, i0: int, who: Node3D) -> N
 	elif d.get("kind") == "ped" and d.get("ped") is Dictionary:
 		var pd: Dictionary = d["ped"]
 		n.mode = "walk"; n.walk = {"cx": float(pd["cx"]), "cz": float(pd["cz"]), "t": float(pd["t"]), "sp": float(pd["sp"]), "hx": float(pd.get("hx", 17.0)), "hz": float(pd.get("hz", 17.0))}
+		# 10.3: people.json puts all 20 walkers at (0, 0, 0) and only their loop says where they walk; they move only
+		# within 90 m of her, so from far away a crowd of 20 stood in the crossroads. Start them on their loop.
+		var w := n.walk; var sg := int(w.t) % 4; var u: float = (float(w.t) - floorf(float(w.t))) * 2.0 - 1.0
+		var lp: Vector2 = [Vector2(u * w.hx, -w.hz), Vector2(w.hx, u * w.hz), Vector2(-u * w.hx, w.hz), Vector2(-w.hx, -u * w.hz)][sg]
+		n.position = Vector3(w.cx + lp.x, CityMap.terrain_y(w.cx + lp.x, w.cz + lp.y), w.cz + lp.y)      # (the suburb's hills too)
 	elif d.get("seated", false): n.sit_at(float(d["y"]), float(d.get("sc", 1.0)))
 	return n
 

@@ -595,3 +595,14 @@ The suburb's gardens. `_lots()` = 7.2's houses (`CityMap.buildings` with `house`
 early in `Props.KINDS` so the cottages claim their gardens before bushes and tufts. Kinds: yt_cottage (block, free off: the
 footing reaches 1.1 m down the slope), yt_fence, yt_mailbox, yt_tree (3 variants: round, cypress, orange), yt_dash (decal),
 yt_flowers. Windows are on Kit's "night" layer (warm glow after dark).
+
+## 15. The bare spots (10.3, `kinds/54_temiz.gd`)
+
+Listed after 52_midtown_trees in `Props.KINDS` (it only fills gaps). The asphalt lot between downtown and Yeşiltepe
+(`LOT` x -60..96, z 157..206, the road lane x -2..14 kept clear) is a park: tz_lawn (one decal per 11.5 x 9.5 m cell =
+lawn + half the paved path, so cells tile), tz_tree (53_yesiltepe's tree meshes), tz_bench, tz_lamp (globe on Kit's night
+layer), tz_bay (parking lines along z 162.5). Downtown blocks (`CityMap.PX` x `PZ`, not Midtown): tz_planter (6 candidate spots
+a block, roll .55, "wall" 2.2 keeps it off building faces) and tz_inlay (a 6 m paving medallion where `is_free` r 3).
+Suburb streets: tz_walk = 3 m kerb + sidewalk pieces both sides, tilted to the slope with the new placement key
+`"n"` (a Vector3 up-normal, read by `Props._xform`; any kind can use it). Dev: `--temiz=off` = the "before" city.
+

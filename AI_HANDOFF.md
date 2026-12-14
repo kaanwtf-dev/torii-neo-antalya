@@ -6,7 +6,33 @@ Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on to
 
 ## Current state (2026-12-14)
 
-- **ALPHA 10.2 · ŞEHİR is the newest release** (Kaan's round 5: city visuals). Day + night tour of 14 districts; the worst-looking
+- **ALPHA 10.3 · TEMİZ is the newest release** (leftovers batch C). (a) Fullscreen: `--wincheck=PATH` (menus.gd) runs a real window
+  like her double-click and prints the mode / size / picture brightness, saves a shot and quits. On Kaan's Mac the mode said
+  FULLSCREEN but the window stayed 1152x720 when launched in the background (the screen was locked, the app never got focus:
+  macOS ignores the native full-screen switch then). menus.gd now brings the window forward first and, on the first
+  APPLICATION_FOCUS_IN with a small "fullscreen" window, redoes the switch once. Not seen on an unlocked screen yet: check by hand.
+  (b) --cfplay: bot bugs AND one game bug. Game: a drop step's item used a ground ray that hit monsters (the dying one / a
+  neighbour), so the glass hung in the air out of reach and the quest could not finish -> the ray now skips `Enemy.LAYER`;
+  pickups (shops.gd) are taken by flat reach + height window instead of a 3D sphere. Bot: collect steps stopped 2 m off and
+  pressed E (pickups need walking onto) -> walks to 1.2 m; `_drop` spun forever without a frame when go_to returned at once
+  (100% CPU, no output = the "hang") -> always a frame; the replay loop too; a 15 game-minute cap per quest. The real freeze
+  (found with `kill -SEGV <pid>`: Godot's crash handler prints the GDScript backtrace of a frozen run - handy!) was the bot's
+  end-of-drop count looping a Dictionary keyed by freed monsters -> keyed by instance id now. Also: the escort loop handles
+  open cards (a kill quiz froze Leo: quests.gd only ticks with no overlay), the giver start loop calls quiet(), path search
+  takes a `cap` (3000 in fights) and never repeats a failed search inside one go_to, a cell she keeps walking into is shut for
+  the rest of that quest (`_blocked`: Yeşiltepe fence panels on the slope leave a gap the planner's rays slip under).
+  Game side too: lessons.gd `_vocab_q` picked wrong answers "at random until 3 different" (could never end with too few
+  different words) -> shuffled distinct list. Full run: see Log.
+  (c) streetwalk overlap: the 190 "(0,0,0)" pairs were REAL: people.json puts all 20 ped walkers at (0,0,0) and they only move
+  within 90 m of her -> npc.gd starts them on their loop (terrain height). The 2 FLOATs were really Selin / Can buried 4 m inside
+  the Yeşiltepe hill (giver y 0.05; the floor ray started under the hill) -> y from the ground (quests.gd stores it for the body).
+  u06_selin's puzzle boxes (and unit-quest pickups / drop-wave spawns) used `ground_y(x, z, 3.0)`: in Yeşiltepe the ray started
+  INSIDE the hill and the boxes sat 5 m under it (quest unsolvable) -> rays now start 3 m over `CityMap.terrain_y`.
+  canopy_light skips the Victorian extra lots. Checker: hidden parents skipped (`is_visible_in_tree`), tiny boxes no longer turn
+  inside out (1109 engine errors a run), a "SUNK under the hill" test for suburbs/hills, a SUNK whose floor is at its own top is
+  not reported, pickup/pickup allowed, the same mesh twice in one place is a note (one at (-47.9, 31.1), maker not found).
+  (d) `kinds/54_temiz.gd` (CITY_KIT §15). Perftour now moves a spot that is inside something (1.6 m sphere, props too) and prints it.
+- ALPHA 10.2 · ŞEHİR (Kaan's round 5: city visuals). Day + night tour of 14 districts; the worst-looking
   place by far was Yeşiltepe (the suburb, z > 210): three dark streets, one house every 38 m, nothing else. New kind
   `scripts/kinds/53_yesiltepe.gd` (listed right after 40_shops in `Props.KINDS`, so cottages get first pick): yt_cottage (15 pastel
   cottages half way between 7.2's houses, `block` because stands_ok's imaginary suburb crossings refused them, only where
@@ -325,6 +351,12 @@ Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on to
 - Never put Torii's real photo (`assets/screenshots/torii face.jpg`) in git — it's ignored on purpose.
 
 ## Log
+- 2026-12-14 Claude (10.3 builder): TEMİZ — leftovers batch C (see Current state). Full --cfplay bad=0 (8 old quests, 16 unit quests,
+  replay avo DONE in ~50 s with the story untouched, goblins caught 2-3 s). streetwalk (foot/bike/overlap/pieces) bad=0, roadcheck bad=0,
+  tarih/teach/tram/goblin/bal/weapon checks bad=0, boot close/reload clean. Perftour (13 h / 22 h) after: lot 20,168 98/108 fps
+  2147/2021 draws; lot 60,190 109/127; HOME 138/175; riverside 134/158; Yeşiltepe 244/199. Draws vs `--temiz=off` +6..+37 per spot
+  (the "before" fps were taken while a bot run used the CPU, so only the draw counts compare). Tour spot advice: midtown 20,80
+  (20,100 is between houses), mall -100,-9. Fullscreen not seen on an unlocked screen (see Current state (a)).
 - 2026-12-14 Claude (10.2 builder): ŞEHİR — city visuals round. Tour spots (`--perftour`, 13 h + 22 h): HOME -20,-10; downtown 80,-22;
   mall -100,-12; Old Sac -188,-82; K Caddesi -84,-212; airport -96,164; midtown 20,100; shrine 40,-120; beach 125,60; riverside
   -182,112; west bank -262,-24; Yeşiltepe 6,270; back streets -100,-138; bazaar -140,40 (-100,-12 and 20,100 stand her inside a

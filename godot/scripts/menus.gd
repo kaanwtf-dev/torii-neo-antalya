@@ -26,7 +26,7 @@ const PINK := Color("ff5fa2")
 const CYAN := Color("7bf7ff")
 const GOLD := Color("ffd66b")
 const PURP := Color("b06bff")
-var GAME_VER := "ALPHA 10.2 · ŞEHİR"
+var GAME_VER := "ALPHA 10.3 · TEMİZ"
 var PATCHES: Array = []
 var _gpatches := 0                     # how many of PATCHES are Godot notes (shown in full)
 var torii: CharacterBody3D
@@ -403,10 +403,44 @@ func toggle_fullscreen() -> void:
 func _apply_window() -> void:
 	if DisplayServer.get_name() == "headless": return
 	for a in OS.get_cmdline_user_args():
-		if not a.begins_with("--savedir="): return
+		if not (a.begins_with("--savedir=") or a.begins_with("--wincheck=")): return
 	if SaveBridge.get_i("gWin", 1) == 0: return
-	if DisplayServer.window_get_mode() in [DisplayServer.WINDOW_MODE_FULLSCREEN, DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN]: return
-	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+	DisplayServer.window_move_to_foreground()
+	if not DisplayServer.window_get_mode() in [DisplayServer.WINDOW_MODE_FULLSCREEN, DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN]:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+	for a in OS.get_cmdline_user_args(): if a.begins_with("--wincheck="): _dev_wincheck(a.substr(11))
+
+# 10.3: on macOS fullscreen is the Mac's own full-screen Space, and the Mac ignores the switch while the app isn't
+# the active one (launched behind another window, or while the screen is locked) -- the mode then says
+# FULLSCREEN but the window stays small. When she comes back to the game, finish the switch once.
+var _fs_fixed := false
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_APPLICATION_FOCUS_IN or _fs_fixed or DisplayServer.get_name() == "headless": return
+	if DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_FULLSCREEN or SaveBridge.get_i("gWin", 1) == 0: return
+	var scr := DisplayServer.screen_get_size(DisplayServer.window_get_current_screen())
+	if DisplayServer.window_get_size().x >= scr.x * .9: _fs_fixed = true; return
+	_fs_fixed = true
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+	DisplayServer.window_set_mode.call_deferred(DisplayServer.WINDOW_MODE_FULLSCREEN)
+
+# dev (10.3): --wincheck=PATH runs a real window like her double-click, then prints the window mode, size and
+# how bright the picture is (0 = a black screen), saves a shot to PATH and quits. Kaan's Mac fullscreen check.
+func _dev_wincheck(path: String) -> void:
+	var log_txt := ""
+	for t in [1.0, 3.0, 4.0]:
+		await get_tree().create_timer(t).timeout
+		await RenderingServer.frame_post_draw
+		var img := get_viewport().get_texture().get_image()
+		var sum := 0.0; var n := 0
+		for y in range(0, img.get_height(), 16):
+			for x in range(0, img.get_width(), 16): sum += img.get_pixel(x, y).get_luminance(); n += 1
+		var line := "WINCHECK mode=%d win=%s screen=%s pos=%s luma=%.3f focus=%s" % [DisplayServer.window_get_mode(), DisplayServer.window_get_size(),
+			DisplayServer.screen_get_size(), DisplayServer.window_get_position(), sum / maxi(n, 1), DisplayServer.window_is_focused()]
+		print(line); log_txt += line + "\n"
+		img.save_png(path)
+		var f := FileAccess.open(path + ".txt", FileAccess.WRITE)
+		if f: f.store_string(log_txt); f.close()
+	get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
 
 # ---------------------------------------------------------------- 🕶 sunglasses (G, 7.2 setShades + save `shades`)
 func _shades_on() -> bool: return _shades != null and _shades.visible

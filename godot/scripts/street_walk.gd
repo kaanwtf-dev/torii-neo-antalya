@@ -212,7 +212,8 @@ const ALLOW := [["canopy_tree", "canopy_tree"], ["brick_", "brick_"], ["vic_", "
 	["nature_", "city/chunk_0_1 Material_44"], ["nature_rock", ""], ["nature_fishing", "city/"], ["dressing_upper", "canopy_tree"],       # leaves in leaves, rocks in a hill, a line over the water
 	["nature_umbrella", "city/chunk_1_3 Material_44"], ["Swings", "city/"], ["node", "Capitol"], ["node", "RoseGarden"], ["node", "MallTrees"], ["node", "Bulvar_belediye"], ["walker", ""], ["pickup", "signs_"], ["pickup", "nature_"], ["pickup", "furniture_"], ["pickup", "vehicles_"],      # pickups land somewhere else every launch and float; props never move for them
 	 ["yt_fence", "yt_fence"], ["yt_", "city/chunk_-1_-5 Material_1894"],       # 10.2 Yeşiltepe: fence corners meet; posts / the cottage footing sink into the slope
-	 ["fatcat", "city/"], ["cleo", "city/"], ["terrace", ""], ["label", ""]]                # people on their chairs; nazars float; leaves over the low wings
+	 ["fatcat", "city/"], ["cleo", "city/"], ["terrace", ""], ["label", ""],                # people on their chairs; nazars float; leaves over the low wings
+	 ["pickup", "pickup"]]          # 10.3: two loot drops that landed side by side (they float, spin and go on touch)
 const AIR := ["Mural", "node(1 meshes, ArrayMesh, ffffff)", "pickup", "Material_10", "Cylinder", "bead", "AirfieldSock", "kusum", "terrace", "KonStone", "[📜]", "kit_solid"]      # float by design / stand on their own sunk foot (lettering: checked on the shots)
 const VEH := ["vehicles_car", "vehicles_truck", "vehicles_bus", "vehicles_dolmus", "vehicles_moto", "vehicles_bikes"]
 const SKIP := ["surfaces_", "grit_", "life_", "nature_grass", "nature_wild", "nature_reed", "coast_", "bustle_walk", "bustle_bike", "air_"]
@@ -282,7 +283,7 @@ static func _collect(all: Array) -> Array:
 			if n is Node3D:
 				for q in ([n] if n is MeshInstance3D else []) + n.find_children("*", "MeshInstance3D", true, false):
 					var mi := q as MeshInstance3D
-					if mi.mesh == null or not mi.visible and not n is Npc or _ghost(mi): continue
+					if mi.mesh == null or not mi.is_visible_in_tree() and not n is Npc or _ghost(mi): continue      # 10.3: hidden parents too (pooled things wait unseen at 0,0,0)
 					var b := mi.global_transform * mi.get_aabb()
 					box = b if first else box.merge(b); first = false; meshes.append([mi.mesh, mi.global_transform])
 			if meshes.is_empty(): continue
@@ -303,7 +304,11 @@ static func _nice(n: Node, meshes: Array) -> String:
 	if not "@" in t: return t
 	for l in n.find_children("*", "Label3D", true, false): if (l as Label3D).text != "": return "[%s]" % (l as Label3D).text.replace("\n", " ").left(28)
 	var m: Mesh = meshes[0][0]; var mt := m.surface_get_material(0)
-	return "node(%d meshes, %s, %s)" % [meshes.size(), m.get_class(), mt.resource_name if mt and mt.resource_name != "" else (mt as BaseMaterial3D).albedo_color.to_html(false) if mt is BaseMaterial3D else "?"]
+	var up := n.get_parent(); var src := ""                 # 10.3: say whose it is (the nearest named parent, the model file)
+	while up and "@" in str(up.name): up = up.get_parent()
+	for q in [n] + n.find_children("*", "", true, false):
+		if q.scene_file_path != "": src = q.scene_file_path.get_file(); break
+	return "node(%d meshes, %s, %s in %s%s)" % [meshes.size(), m.get_class(), mt.resource_name if mt and mt.resource_name != "" else (mt as BaseMaterial3D).albedo_color.to_html(false) if mt is BaseMaterial3D else "?", up.name if up else "?", (" " + src) if src != "" else ""]
 
 static func _ok(a: String, b: String) -> bool:
 	for w in ALLOW: if (a.begins_with(w[0]) and b.begins_with(w[1])) or (b.begins_with(w[0]) and a.begins_with(w[1])): return true
@@ -332,16 +337,24 @@ static func _overlap(all: Array) -> void:
 					for t in tris: 
 						if AABB(h, Vector3.ZERO).grow(.05).intersects(AABB(_tri[t * 3], Vector3.ZERO).expand(_tri[t * 3 + 1]).expand(_tri[t * 3 + 2]).grow(.02)): who = "%s %s" % [owners[_own[t]], _v(AABB(_tri[t * 3], Vector3.ZERO).expand(_tri[t * 3 + 1]).expand(_tri[t * 3 + 2]).size)]; break
 					if not _ok(it["n"], who): _say("c %d" % i, "CROSS %s at %s through %s at %s" % [it["n"], _v(it["at"]), who, _v(h)])
+			var ty := CityMap.terrain_y(box.get_center().x, box.get_center().z)       # 10.3: buried in a hill (the floor ray starts under it)
+			if CityMap.region_of(box.get_center().x, box.get_center().z) in ["suburbs", "hill"] and ty - box.end.y > .3 and not it["n"].begins_with("nature_"):
+				_say("u %d" % i, "SUNK %s at %s: all of it %.2f under the hill (terrain %.2f)" % [it["n"], _v(it["at"]), ty - box.position.y, ty])
 			var gy := _floor(box.get_center(), it)
 			if gy > -50.0 and not it["n"].begins_with("nature_") and not AIR.any(func(a): return a in it["n"]):
-				if box.position.y - gy > .36: _say("f %d" % i, "FLOAT %s at %s: %.2f over the ground" % [it["n"], _v(it["at"]), box.position.y - gy])
-				elif gy - box.position.y > .35 and gy - box.position.y > box.size.y * .25: _say("u %d" % i, "SUNK %s at %s: %.2f of %.2f under" % [it["n"], _v(it["at"]), gy - box.position.y, box.size.y])
+				if box.position.y - gy > .36: _say("f %d" % i, "FLOAT %s at %s: %.2f over the ground (%.2f) size %s" % [it["n"], _v(it["at"]), box.position.y - gy, gy, _v(box.size)])
+				# 10.3: a "floor" at or over its top is its own collider's lid (a mesh and its box added side by side) or it is
+				# all buried, so nothing shows either way: not SUNK
+				elif gy - box.position.y > .35 and gy - box.position.y > box.size.y * .25 and gy < box.end.y - .02: _say("u %d" % i, "SUNK %s at %s: %.2f of %.2f under (ground %.2f, box %s)" % [it["n"], _v(it["at"]), gy - box.position.y, box.size.y, gy, _v(box.size)])
 		# against each other
 		for gx in range(int(floor(box.position.x / 6.0)), int(floor(box.end.x / 6.0)) + 1): for gz in range(int(floor(box.position.z / 6.0)), int(floor(box.end.z / 6.0)) + 1):
 			var k := Vector2i(gx, gz)
 			for j in g.get(k, []):
 				var ot: Dictionary = items[j]
-				if not (ot["box"] as AABB).grow(-.05).intersects(box.grow(-.05)) or _seen.has("p %d %d" % [j, i]) or _ok(it["n"], ot["n"]): continue
+				if not _shrunk(ot["box"]).intersects(_shrunk(box)) or _seen.has("p %d %d" % [j, i]) or _ok(it["n"], ot["n"]): continue
+				# 10.3: the same mesh twice in the very same place shows as one thing: noted, not a CROSS
+				if (ot["box"] as AABB).is_equal_approx(box) and ot["m"].size() == it["m"].size() and ot["m"][0][0] == it["m"][0][0]:
+					_seen["p %d %d" % [j, i]] = true; print("STREETWALK note: the same mesh twice at %s (%s)" % [_v(it["at"]), it["n"]]); continue
 				var h := _cross(_faces(it), _faces(ot))
 				if h != Vector3.INF: _say("p %d %d" % [j, i], "CROSS %s at %s / %s at %s" % [it["n"], _v(it["at"]), ot["n"], _v(ot["at"])])
 			if not g.has(k): g[k] = []
@@ -387,6 +400,10 @@ static func _overlap(all: Array) -> void:
 	print("STREETWALK parked vehicles %d against %d walker lines" % [nv, lines.size()])
 	print("STREETWALK overlap: %d things, %d city triangles, %.1f s, bad=%d" % [items.size(), _own.size(), (Time.get_ticks_msec() - t0) / 1000.0, bad - b0])
 	await _islands()
+
+static func _shrunk(b: AABB) -> AABB:        # 10.3: grow(-.05) turned tiny boxes inside out (1109 engine errors per run)
+	var k := Vector3(minf(.05, b.size.x * .5), minf(.05, b.size.y * .5), minf(.05, b.size.z * .5))
+	return AABB(b.position + k, b.size - k * 2.0)
 
 static func _v(v: Vector3) -> String: return "(%.1f, %.1f, %.1f)" % [v.x, v.y, v.z]
 

@@ -650,8 +650,9 @@ func _dev_tour(p: Node3D, arg: String, path: String) -> void:
 		if SkyCycle.me: SkyCycle.me._pin_h = h; SkyCycle.me._tick(true)
 		for spot in arg.split(";"):
 			var v := spot.split(",")
-			var gy: float = p._ground_y(float(v[0]), float(v[1])) if p.has_method("_ground_y") else 0.0   # hills, the bridge deck
-			p.global_position = Vector3(float(v[0]), gy + 1.0, float(v[1])); p.yaw = float(v[2]); p.velocity = Vector3.ZERO
+			var at := _tour_spot(float(v[0]), float(v[1]))      # 10.3: never inside a building (the mall, Midtown's houses)
+			var gy: float = p._ground_y(at.x, at.y) if p.has_method("_ground_y") else 0.0   # hills, the bridge deck
+			p.global_position = Vector3(at.x, gy + 1.0, at.y); p.yaw = float(v[2]); p.velocity = Vector3.ZERO
 			p.snap_camera()
 			var t0 := Time.get_ticks_msec()
 			await get_tree().create_timer(1.0).timeout
@@ -666,6 +667,20 @@ func _dev_tour(p: Node3D, arg: String, path: String) -> void:
 			await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_png("%s_%s_%s_%d.png" % [path.get_basename(), v[0], v[1], int(h)])
 	get_tree().quit()
+
+func _tour_spot(x: float, z: float) -> Vector2:
+	var sp := PhysicsShapeQueryParameters3D.new(); var sh := SphereShape3D.new(); sh.radius = 1.6; sp.shape = sh
+	var space := get_viewport().world_3d.direct_space_state
+	var ok := func(q: Vector2) -> bool:              # room for her and the camera: no wall, house or prop within 1.6 m (props too)
+		if not CityMap.is_walkable(q.x, q.y): return false
+		sp.transform = Transform3D(Basis(), Vector3(q.x, CityMap.ground_y(q.x, q.y) + 2.0, q.y))
+		return space.intersect_shape(sp, 1).is_empty()
+	if ok.call(Vector2(x, z)): return Vector2(x, z)
+	for r in range(1, 30):
+		for a in 16:
+			var q := Vector2(x, z) + Vector2.from_angle(TAU * a / 16.0) * float(r)
+			if ok.call(q): print("TOUR %.0f,%.0f is inside something: moved to %.1f,%.1f" % [x, z, q.x, q.y]); return q
+	return Vector2(x, z)
 
 # dev only (--shot=PATH --clear --at=x,z,yaw --bike --bikeride=SECS): she rides straight on for SECS; prints RIDE lines
 # (where she is, her speed, the slowest frame, frames over 33 ms) every second and saves <PATH>_ride.png half way

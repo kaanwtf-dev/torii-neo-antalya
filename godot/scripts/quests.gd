@@ -58,6 +58,7 @@ func setup(w: Node3D, p: Node3D, h: Hud) -> void:
 	_layer.add_child(line)
 	for G in D["QGIVERS"]:
 		var y := float(G["y"]) if G.has("y") else Shops.ground_y(G["x"], G["z"])      # 9.4: the Sacramento places are built after this
+		if not G.has("y"): G["y"] = y          # 10.3: the body stands on it too (Selin / Can were 4 m inside Yeşiltepe's hill at y 0.05)
 		if G.has("npc"): _body(G)
 		var m := Shops.sign3d("🔁" if G.get("replay", false) else "!", Color("8ff2ff") if G.get("replay", false) else Color("ffd66b"), 110 if G.get("replay", false) else 150, 6.0); m.position = Vector3(G["x"], y + 3.3, G["z"]); world.add_child(m)
 		var lo := Shops.sign3d("⏳", Color("9a88c0"), 90, 6.0); lo.position = Vector3(G["x"], y + 3.2, G["z"]); lo.visible = false; world.add_child(lo)
@@ -363,7 +364,7 @@ func _begin(st: Dictionary) -> void:
 		"collect":
 			qa["left"] = int(st["n"])
 			for s in st.get("pickups", []):
-				if s.size() < 3 and str(qa["id"]).begins_with("u"): s = [s[0], s[1], Shops.ground_y(s[0], s[1], 3.0)]      # 10.0 unit quests: on the ground under a roof or tree, not on top
+				if s.size() < 3 and str(qa["id"]).begins_with("u"): s = [s[0], s[1], Shops.ground_y(s[0], s[1], CityMap.terrain_y(s[0], s[1]) + 3.0)]      # 10.0 unit quests: on the ground under a roof or tree, not on top
 				Shops.me.drop_item(st["item"], Vector3(s[0], float(s[2]) if s.size() > 2 else 0.0, s[1]), _on_item, s.size() > 2)
 		"boss":
 			boss = Enemy.spawn(world, st["boss"], Vector3(st["x"], 0, st["z"]), torii)
@@ -844,7 +845,7 @@ func _drop_wave(st: Dictionary) -> void:
 	var sp: Dictionary = st["spawn"]
 	for k in int(sp["n"]):
 		var at := CityMap.free_spot(sp["x"] + randf_range(-sp["r"], sp["r"]), sp["z"] + randf_range(-sp["r"], sp["r"]))      # never inside a building (or up on it)
-		var e := Enemy.spawn(world, (sp["mob"] as Array).pick_random() if sp["mob"] is Array else str(sp["mob"]), Vector3(at.x, Shops.ground_y(at.x, at.y, 2.0), at.y), torii)
+		var e := Enemy.spawn(world, (sp["mob"] as Array).pick_random() if sp["mob"] is Array else str(sp["mob"]), Vector3(at.x, Shops.ground_y(at.x, at.y, CityMap.terrain_y(at.x, at.y) + 2.0), at.y), torii)
 		r["mobs"].append(e)
 
 func _drop_roll(st: Dictionary, e) -> void:
@@ -855,7 +856,9 @@ func _drop_roll(st: Dictionary, e) -> void:
 	if randf() < float(st.get("p", .4)) or int(qa["pity"]) >= int(st.get("pity", 2)):
 		qa["pity"] = 0
 		var at: Vector3 = (e as Node3D).global_position if is_instance_valid(e) else torii.global_position
-		var n := Shops.me.drop_item(str(st["item"]), Vector3(at.x, Shops.ground_y(at.x, at.z, at.y + 2.0), at.z), _on_item, true)
+		# 10.3: the floor under the monster, never a monster's head (the ray used to land on the dying one or a
+		# neighbour, and the glass then hung in the air out of her reach, so the quest could not finish)
+		var n := Shops.me.drop_item(str(st["item"]), Vector3(at.x, Shops.ground_y(at.x, at.z, at.y + 2.0, Props.NOT_PROPS & ~Enemy.LAYER), at.z), _on_item, true)
 		for c in n.get_children(): if c is Label3D: (c as Label3D).text = str(st.get("emo", "✨"))
 		hud.toast("%s It dropped a [b]%s[/b]! Pick it up." % [st.get("emo", "✨"), st["word"][0] if st.has("word") else st["item"]], 2.5)
 	else:
@@ -887,7 +890,7 @@ func _pick_start(st: Dictionary) -> void:
 	for j in st["spots"].size():
 		var sp: Array = st["spots"][j]
 		var g := Node3D.new(); world.add_child(g)
-		g.position = Vector3(sp[0], Shops.ground_y(sp[0], sp[1], 3.0), sp[1])      # (from 3 m: under a tree, not on it)
+		g.position = Vector3(sp[0], Shops.ground_y(sp[0], sp[1], CityMap.terrain_y(sp[0], sp[1]) + 3.0), sp[1])      # (from 3 m: under a tree, not on it; 10.3: 3 m over the HILL, the boxes by Selin were 5 m inside Yeşiltepe's hill)
 		var c: Color = Color(str(sp[3])) if sp.size() > 3 else cols[j % cols.size()]
 		match lk:
 			"lamp":

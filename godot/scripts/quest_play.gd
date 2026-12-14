@@ -16,6 +16,7 @@ static var space: PhysicsDirectSpaceState3D
 static var _box: PhysicsShapeQueryParameters3D
 static var dist := 0.0; static var clock := 0.0; static var stuck: Array = []; static var bad := 0
 static var _cache := {}
+static var _blocked := {}
 static var _dbg_t := -99.0
 
 static func run(main: Node, pl: CharacterBody3D, h: Hud, arg: String) -> void:
@@ -31,7 +32,7 @@ static func run(main: Node, pl: CharacterBody3D, h: Hud, arg: String) -> void:
 	if arg == "spots": _spots(); print("CFPLAY done bad=%d" % bad); tr.root.propagate_notification(Node.NOTIFICATION_WM_CLOSE_REQUEST); return
 	var ids: Array = (ALL + UNITS()) if arg == "" else (UNITS() if arg == "units" else Array(arg.split(",")))
 	for id in ids:
-		dist = 0.0; clock = 0.0; stuck.clear()
+		dist = 0.0; clock = 0.0; stuck.clear(); _blocked.clear()
 		if id.begins_with("gob"): await _goblin(id == "gob_bike")
 		elif id == "replay": await _replay()
 		else: await _quest(id)
@@ -172,7 +173,7 @@ static func plan(to: Vector3, reach := 1.4, ty := NAN, cap := 30000) -> PackedVe
 				var g1 := ground(nx, roundi(c.z), c.y); var g2 := ground(roundi(c.x), nz, c.y)
 				if is_nan(g1) or is_nan(g2) or not open_at(nx, g1, roundi(c.z)) or not open_at(roundi(c.x), g2, nz): continue
 			var nk: Vector3i = key.call(nx, nz, gy)
-			if closed.has(nk): continue
+			if closed.has(nk) or _blocked.has(Vector2i(nx, nz)): continue
 			if not _pass(c, Vector3(nx, gy, nz)): continue
 			var g: float = node[k][1] + (1.414 if d.x != 0 and d.y != 0 else 1.0) + absf(gy - c.y)
 			if node.has(nk) and node[nk][1] <= g: continue
@@ -282,11 +283,16 @@ static func off_ship() -> void:
 	if a.x < -199.0 and a.y > 2.5 and a.z > -100.0 and a.z < -55.0: await go_ship(Vector3(-205.6, 1.4, -62.8), 1.5, 1.4)
 
 # walk (or ride) to a spot by a planned path; re-plans when she stops; false if she never gets there
-static func go_to(to: Vector3, reach := 1.6, ty := NAN, secs := 150.0, until := Callable()) -> bool:
-	var t0 := clock
+# 10.3: cap = how many cells the path search may open. A monster up on something she can't reach made every short
+# go_to of the drop fight open 4 x 30000 cells (minutes of CPU, no frame, no output: the "hang"); a failed search is
+# not repeated inside one go_to, and the fights use a small cap.
+static func go_to(to: Vector3, reach := 1.6, ty := NAN, secs := 150.0, until := Callable(), cap := 30000) -> bool:
+	var t0 := clock; var failed := false
 	for attempt in 4:
-		var P := plan(to, maxf(reach - .4, 1.0), ty)
-		if P.is_empty(): _say("  no way from %s to %s" % [_v(p.global_position), _v(to)]); P = PackedVector3Array([to])
+		var P := PackedVector3Array() if failed else plan(to, maxf(reach - .4, 1.0), ty, cap)
+		if P.is_empty():
+			if not failed: _say("  no way from %s to %s" % [_v(p.global_position), _v(to)])
+			failed = true; P = PackedVector3Array([to])
 		var i := 0; var still := 0.0; var last := p.global_position
 		while clock - t0 < secs:
 			if until.is_valid() and until.call(): stop(); return true
@@ -296,7 +302,7 @@ static func go_to(to: Vector3, reach := 1.6, ty := NAN, secs := 150.0, until := 
 			face(P[mini(i + (3 if p.get("on_bike") else 1), P.size() - 1)])
 			if Overlay.any() and (hud._choice or Overlay._open.has("say")): stop(); return true
 			await step(true)
-			if p.global_position.distance_to(last) < .025: still += 1.0 / 60.0
+			if flat(p.global_position, last) < .025: still += 1.0 / 60.0      # 10.3: flat (a jump's hop used to reset it, so she never re-planned)
 			else: still = 0.0
 			last = p.global_position
 			if still > 1.5:
@@ -305,7 +311,14 @@ static func go_to(to: Vector3, reach := 1.6, ty := NAN, secs := 150.0, until := 
 					var tch := []
 					for c in p.get_slide_collision_count(): tch.append("%s %s %s" % [(p.get_slide_collision(c).get_collider() as Node).get_path(), _v(p.get_slide_collision(c).get_position()), _v(p.get_slide_collision(c).get_normal())])
 					_say("  dbg at %s yaw %.2f aim %s path %d/%d %s touches %s" % [_v(p.global_position), p.get("yaw"), _v(P[mini(i + 1, P.size() - 1)]), i, P.size(), str(Array(P.slice(0, 6)).map(_v)), tch])
-				if still > 3.0: _cache.clear(); _gcache.clear(); break
+				if still > 3.0:
+					# 10.3: the cell she keeps walking into is shut for this quest (a fence panel on a slope leaves a gap under
+					# its low end that the planner's rays slip through, but her body doesn't)
+					var aim: Vector3 = P[mini(i + 1, P.size() - 1)]; var at2 := p.global_position
+					var dv := Vector2(aim.x - at2.x, aim.z - at2.z).normalized()
+					for k in [1.0, 2.0]: _blocked[Vector2i(roundi(at2.x + dv.x * k), roundi(at2.z + dv.y * k))] = true
+					_blocked[Vector2i(roundi(aim.x), roundi(aim.z))] = true
+					_cache.clear(); _gcache.clear(); break
 		stop()
 		if clock - t0 >= secs: break
 	return flat(p.global_position, to) < reach
@@ -329,17 +342,21 @@ static func _quest(id: String) -> void:
 	for i in 20: await tr.physics_frame
 	await go_to(gp, 2.2, NAN, 40.0)
 	var tries := 0
-	while Q.qa.is_empty() and tries < 6:
-		tries += 1; await key(KEY_E)
+	while Q.qa.is_empty() and tries < 12:      # 10.3: 6 was sometimes too few (a passer-by or a card took an E)
+		tries += 1
+		if tries % 4 == 0 and flat(p.global_position, gp) > 2.0: await go_to(gp, 1.8, NAN, 10.0)
+		face(gp); await key(KEY_E)
 		for i in 20:
 			await tr.physics_frame
 			if hud._choice: hud._pick_choice(0)
-			elif Overlay.any(): hud.skip_say()
+			elif Overlay.any(): quiet(); hud.skip_say()      # 10.3: a kill quiz left open from the quest before ate the E
 			if not Q.qa.is_empty(): break
-	if Q.qa.is_empty(): _say("%s: could not start it at the giver %s" % [id, _v(gp)]); bad += 1; return
+	if Q.qa.is_empty(): _say("%s: could not start it at the giver %s (she %s, overlay %s, prompt '%s')" % [id, _v(gp), _v(p.global_position), str(Overlay._open), Q.prompt(p)]); bad += 1; return
 	var cur := -1; var t_step := 0.0; dist = 0.0; stuck.clear(); var guard := 0
+	var q0 := clock
 	while Q._done(id) == 0 and guard < 60 * 60 * 12:
 		guard += 1
+		if clock - q0 > 900.0: _say("%-8s gave up after 15 game minutes" % id); break      # 10.3: never hang the whole run
 		if Q.qa.is_empty():
 			if hud._choice: hud._pick_choice(0)
 			elif Overlay.any(): hud.skip_say()
@@ -355,7 +372,9 @@ static func _quest(id: String) -> void:
 			if st["t"] == "choice": _pick_right(st)
 			else: hud._pick_choice(guard % 3)
 			await step(false); continue
-		if Overlay.any(): hud.skip_say(); await step(false); continue
+		if Overlay.any():
+			if clock - _dbg_t > 10.0: _dbg_t = clock; _say("  %s: waiting on %s" % [st["t"], str(Overlay._open)])
+			hud.skip_say(); await step(false); continue
 		match str(st["t"]):
 			"photo": await _photo(id, st)
 			"tram": await _tram(id, st)
@@ -367,15 +386,18 @@ static func _quest(id: String) -> void:
 			"dance": await go_ship(Vector3(st["x"], st["y"], st["z"]), float(st["r"]) - 1.0, float(st["y"])); await step(false)
 			_:
 				var tg = Q.target()
+				if clock - _dbg_t > 10.0: _dbg_t = clock; _say("  %s %.0f s: target %s · she %s" % [st["t"], clock - t_step, _v(tg) if tg is Vector3 else str(tg), _v(p.global_position)])
 				if tg is Vector3:
 					var ty := NAN
 					if (st.has("y3") or float((tg as Vector3).y) > 1.0) and st["t"] == "collect": ty = (tg as Vector3).y
 					var ship: bool = (tg as Vector3).x < -201.5 and (tg as Vector3).y > 1.0
-					if flat(p.global_position, tg) > 2.0 or (not is_nan(ty) and absf(p.global_position.y - ty) > 1.4):
+					# 10.3: a pickup is taken by walking onto it (shops.gd, ~1.7 m), so stand on it; E only does talk/choice steps
+					var close := 1.2 if st["t"] == "collect" else 2.0
+					if flat(p.global_position, tg) > close or (not is_nan(ty) and absf(p.global_position.y - ty) > 1.4):
 						if ship: await go_ship(tg, 1.6, (tg as Vector3).y - .7)
 						else:
 							await off_ship()
-							await go_to(tg, 1.6 if st["t"] == "collect" else 2.2, ty, 90.0)
+							await go_to(tg, 1.2 if st["t"] == "collect" else 2.2, ty, 90.0)
 					else:
 						await key(KEY_E)
 						for i in 30: await step(false)
@@ -400,7 +422,7 @@ static func _drop(id: String, st: Dictionary) -> void:
 		var foe: Node3D = null; var fd := 99.0
 		for e in Q.r.get("mobs", []):
 			if is_instance_valid(e) and e.is_alive():
-				seen[e] = true
+				seen[e.get_instance_id()] = true
 				var d := flat(p.global_position, e.global_position)
 				if d < fd: fd = d; foe = e
 		var item = null; var idd := 99.0
@@ -410,14 +432,24 @@ static func _drop(id: String, st: Dictionary) -> void:
 				if d < idd: idd = d; item = it["node"].global_position
 		if clock - _dbg_t > (2.0 if "--dropdbg" in OS.get_cmdline_user_args() else 20.0):
 			_dbg_t = clock; _say("  drop %.0f s: cnt %d pity %d · mobs %d · nearest foe %.1f m %s · item %.1f m · she %s" % [clock - t0, int(Q.qa.get("cnt", 0)), int(Q.qa.get("pity", 0)), (Q.r.get("mobs", []) as Array).size(), fd, _v(foe.global_position) if foe else "", idd, _v(p.global_position)])
-		if item != null and (foe == null or idd < fd + 4.0): await go_to(item, 1.2, NAN, 8.0); continue
+		# 10.3: go_to returns at once when she already stands there; a glass she could not take (it hung on a monster's
+		# head, out of reach) then spun this loop forever without a frame. Always let a frame pass.
+		if item != null and (foe == null or idd < fd + 4.0): await go_to(item, 1.2, NAN, 8.0, Callable(), 3000); await step(false); continue
 		if foe == null: await step(false); continue
 		if fd < 2.2: face(foe.global_position); Input.action_press("attack"); await step(false); Input.action_release("attack"); await step(false); await step(false)
 		elif _clear(foe.global_position): face(foe.global_position); await step(true)
-		else: await go_to(foe.global_position, 2.0, NAN, 2.0)
+		else:
+			var c0 := clock
+			await go_to(foe.global_position, 2.0, NAN, 2.0, Callable(), 3000)
+			if clock == c0 and clock - _dbg_t > 5.0: _dbg_t = clock; _say("  drop: go_to came back without a frame (foe %.1f m at %s, she %s, overlay %s, choice %s)" % [fd, _v(foe.global_position), _v(p.global_position), str(Overlay._open), hud._choice != null])
+			await step(false)      # 10.3: the frozen runs spun here (go_to can return without a frame)
 	stop()
 	var kills := 0
-	for e in seen: if not is_instance_valid(e) or not e.is_alive(): kills += 1
+	# 10.3: keyed by instance id. With the monsters themselves as keys, walking the dictionary after they were freed hung
+	# the engine (100% CPU inside this loop, seen with SIGSEGV's GDScript backtrace): the "hang at a drop step"
+	for k in seen:
+		var o = instance_from_id(k)
+		if o == null or not o.is_alive(): kills += 1
 	_say("%-8s DROP %s in %.1f s · about %d monsters beaten for %d · %.0f m" % [id, "all got" if Q.qa.get("step", 0) != i0 or Q._done(id) == 1 else "NOT got", clock - t0, kills, int(st["n"]), dist - d0])
 
 # 10.0 puzzles: the bot knows the answer (order); it walks to each spot and presses E
@@ -433,7 +465,7 @@ static func _pick(id: String, st: Dictionary) -> void:
 		var i1: int = Q.r.get("i", 0)
 		presses += 1; await key(KEY_E)
 		for i in 10: await step(false)
-		if Q.qa.get("step", 0) == i0 and int(Q.r.get("i", 0)) == i1: _say("  E at spot %d did nothing (%.1f m away, prompt '%s')" % [k, flat(p.global_position, g.global_position), Q.prompt(p)])
+		if Q.qa.get("step", 0) == i0 and int(Q.r.get("i", 0)) == i1: _say("  E at spot %d did nothing (%.1f m away, prompt '%s', overlay %s, dy %.1f)" % [k, flat(p.global_position, g.global_position), Q.prompt(p), str(Overlay._open), g.global_position.y - p.global_position.y])
 	_say("%-8s PUZZLE %s in %.1f s · %d presses of E (%d needed) · %.0f m" % [id, "solved" if Q.qa.get("step", 0) != i0 or Q._done(id) == 1 else "NOT solved", clock - t0, presses, (st["order"] as Array).size(), dist])
 
 # 10.0 a replay: ask Öğretmen Yıldız, take the first mission on her list, play it to the end (goto, kill, collect, return),
@@ -482,7 +514,7 @@ static func _replay() -> void:
 				if foe == null: await step(false); continue
 				if fd < 2.2: face(foe.global_position); Input.action_press("attack"); await step(false); Input.action_release("attack"); await step(false); await step(false)
 				elif _clear(foe.global_position) and fd < 12.0: face(foe.global_position); await step(true)
-				else: await go_to(foe.global_position, 2.0, NAN, 3.0)
+				else: await go_to(foe.global_position, 2.0, NAN, 3.0, Callable(), 3000)
 			"collect":
 				var best = null; var bd := 999.0
 				for pk in M.pickups:
@@ -495,6 +527,7 @@ static func _replay() -> void:
 				var tg = M._target()
 				if tg is Vector3: await go_to(tg, 3.0, NAN, 60.0)
 				else: await step(false)
+		await step(false)                                   # 10.3: go_to can return without a frame (already there)
 	stop()
 	for i in 600:                                           # the unit quiz comes 2.5 s after it ends (after a phone line)
 		if QuizUI.open: break
@@ -539,7 +572,7 @@ static func _chase_runner(id: String, st: Dictionary) -> void:
 		var d := flat(p.global_position, g.global_position); close = minf(close, d)
 		if d < 2.6: face(g.global_position); Input.action_press("attack"); await step(true); Input.action_release("attack"); continue
 		if _clear(g.global_position): face(g.global_position); await step(true)
-		else: await go_to(g.global_position, 3.0, NAN, 1.0)
+		else: await go_to(g.global_position, 3.0, NAN, 1.0); await step(false)
 	stop()
 	_say("%-8s CHASE %s after %.1f s · %.0f m · closest %.1f m%s" % [id, "caught" if Q.qa.get("step", 0) != i0 or Q._done(id) == 1 else "NOT caught", clock - t0, dist - d0, close, (" · stuck at " + ", ".join(stuck.slice(0, 4))) if stuck.size() else ""])
 
@@ -588,6 +621,12 @@ static func _escort(id: String, st: Dictionary) -> void:
 	while Q.qa.get("step", 0) == i0 and clock - t0 < 200.0:
 		var g: Node3D = Q.r.get("who")
 		if not is_instance_valid(g): await step(false); continue
+		if Overlay.any():                     # 10.3: the escort only moves with nothing open (quests.gd _process); a card left open froze Leo
+			if clock - _dbg_t > 10.0: _dbg_t = clock; _say("  escort: waiting on %s choice %s quiz %s" % [str(Overlay._open), hud._choice != null, QuizUI.open])
+			quiet()
+			if hud._choice: hud._pick_choice(0)
+			else: hud.skip_say()
+			await step(false); continue
 		var foe: Node3D = null
 		for e in tr.get_nodes_in_group("enemies"): if e.is_alive() and flat(e.global_position, g.global_position) < 14.0: foe = e
 		if foe:
@@ -629,7 +668,7 @@ static func _goblin(bike: bool) -> void:
 			var d := flat(p.global_position, g.global_position); close = minf(close, d)
 			if d < 1.9 and not bike: face(g.global_position); Input.action_press("attack"); await step(true); Input.action_release("attack"); continue
 			if _clear(g.global_position) or d < 6.0: face(g.global_position); await step(true)
-			else: await go_to(g.global_position, 4.0, NAN, .5)
+			else: await go_to(g.global_position, 4.0, NAN, .5); await step(false)
 		stop()
 		for i in 20: await tr.physics_frame
 		var caught: bool = int(SaveBridge.data.get("goblin_owed", 0)) == 0

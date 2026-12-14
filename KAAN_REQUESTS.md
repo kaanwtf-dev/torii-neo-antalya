@@ -23,6 +23,22 @@ Tick an item `[x]` with the version that did it. Queue order: easy and quick fir
 - [x] After she kills monsters, the quiz pops up with no delay and she accidentally clicks an answer. Add a short wait or a "Ready for the quiz?" step. (done in 9.8.1)
 - [x] Move fullscreen off the X key (she hits it by accident). Ideally the game starts in fullscreen window mode on its own. Only if it's easy. (done in 9.8.1)
 
+## 2026-12-14 (after 10.2)
+
+### Batch C: leftovers from the 5-round run (Kaan: "Yes")
+- [x] Make the --cfplay test bot finish reliably (it hung at quest-step starts: u03_osman drop, u07_rifat collect, the ship-party bulb). (10.3) (done in 10.3)
+- [x] --streetwalk=overlap shows bad=194 (mostly meshes stacked at 0,0,0, 2 floating props near Yeşiltepe, canopy_light vs vic_apt). Fix the real ones. (10.3) (done in 10.3)
+- [x] Bare city spots: the plain asphalt lot between downtown and Yeşiltepe, the flat grey plazas (HOME, riverside), no kerbs or sidewalks on the suburb roads. (10.3) (done in 10.3)
+- [x] Check that the game really starts fullscreen on his Mac (only tested windowed so far). (10.3) (done in 10.3: checked with the screen locked, so the switch got a retry; still look once by hand)
+- [ ] A second side quest per textbook unit (about 2 per unit asked; 1 per unit exists). (10.4)
+- [ ] Real puzzle steps (lamps, signs, boxes etc.) inside the main missions, not just kill steps. (10.4)
+
+### Batch D: Turkish teaching research (asked 2026-12-14)
+- [ ] One agent dedicated to researching how to teach Turkish to American (English-speaking) learners, academic, based on real sources.
+- [ ] Use that research to improve the Turkish teaching methods: the quizzes and the lessons. (10.5)
+- [ ] Fix the bugs in the quizzes and lessons and improve them. (10.5)
+- [ ] Make them more engaging, with funny things that help her remember easily. (10.5)
+
 ### Standing rules from this day
 - Near the usage limit: pause the run and restart it automatically after the reset.
 - He may add more tasks at any time. Never drop or shorten earlier ones. Queue by difficulty and time, easy first.

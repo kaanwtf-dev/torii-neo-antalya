@@ -124,9 +124,9 @@ static func sign3d(text: String, col: Color, size := 64, hide_near := 0.0) -> La
 	l.outline_size = 10; l.outline_modulate = Color(0, 0, 0, .8); l.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	return l
 
-static func ground_y(x: float, z: float, from := 60.0) -> float:
+static func ground_y(x: float, z: float, from := 60.0, mask := Props.NOT_PROPS) -> float:
 	if me == null or me.world == null: return 0.0
-	var q := PhysicsRayQueryParameters3D.create(Vector3(x, from, z), Vector3(x, -30, z)); q.collision_mask = Props.NOT_PROPS
+	var q := PhysicsRayQueryParameters3D.create(Vector3(x, from, z), Vector3(x, -30, z)); q.collision_mask = mask
 	if me.torii is CollisionObject3D: q.exclude = [me.torii.get_rid()]
 	var hit := me.world.get_world_3d().direct_space_state.intersect_ray(q)
 	return hit.position.y if hit else 0.0
@@ -542,7 +542,8 @@ func _process(dt: float) -> void:
 		var n: Node3D = it["node"]
 		if not is_instance_valid(n): items.erase(it); continue
 		n.rotation.y += dt * 2.0
-		if n.global_position.distance_squared_to(torii.global_position) < 3.2:
+		var dp: Vector3 = n.global_position - torii.global_position      # 10.3: in reach by her feet AND by height (a glass .7 m up counted against her)
+		if Vector2(dp.x, dp.z).length_squared() < 3.0 and dp.y > -1.0 and dp.y < 2.0:
 			items.erase(it)
 			if Fx.me: Fx.me.puff(n.global_position, Fx.CONF, 10, 1.2, 2.0, .7)
 			sfx("ding", n.global_position); n.queue_free()

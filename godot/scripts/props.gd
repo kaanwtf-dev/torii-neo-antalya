@@ -74,6 +74,7 @@ const KINDS := [
 	"50_nature_river",
 	"50_nature_trees",
 	"52_midtown_trees",
+	"54_temiz",                           # 10.3: the bare lot, the grey plazas, the suburb sidewalks (after the rest: it only fills gaps)
 	"55_coast",
 	"60_life_animals",
 	"60_life_people",
@@ -508,6 +509,7 @@ static func _xform(p: Dictionary, origin: Vector3) -> Transform3D:
 	var b := Basis(Vector3.UP, float(p.get("yaw", 0.0)))
 	var s = p.get("scale", 1.0)
 	b = b.scaled_local(s if s is Vector3 else Vector3(float(s), float(s), float(s)))
+	if p.get("n") is Vector3: b = Basis(Quaternion(Vector3.UP, (p["n"] as Vector3).normalized())) * b      # 10.3: tilted to a slope (54_temiz's sidewalks)
 	return Transform3D(b, (p["at"] as Vector3) - origin)
 
 func _meshes_of(K: Dictionary) -> Array:

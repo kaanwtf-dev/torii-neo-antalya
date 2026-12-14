@@ -61,6 +61,10 @@ static func _lamp_near(p: Vector2, d: float) -> bool:
 		if absf(lp.x - p.x) < d and absf(lp.y - p.y) < d and lp.distance_to(p) < d: return true
 	return false
 
+static func _vic_lot_near(p: Vector2, d: float) -> bool:      # the Victorian builder's lots outside Midtown (41_victorian.gd)
+	for l in load("res://scripts/kinds/41_victorian.gd")._extras(): if (l["rect"] as Rect2).grow(d).has_point(p): return true
+	return false
+
 static func _wall_close(p: Vector2, d: float) -> bool:
 	var w := CityMap.nearest_wall(p.x, p.y, d + 1.0)
 	return not w.is_empty() and float(w["dist"]) < d
@@ -281,6 +285,7 @@ static func _light_spots(rect: Rect2, rng: RandomNumberGenerator, _cell: Vector2
 		else:
 			for L in LIGHT_Z: on = on or absf(c.y - L) < 1.5
 		if not on or CityMap.roll(p.x, p.y, "canopy_ls") > .7 or _lamp_near(p, 3.0) or _wall_close(p, 1.8): continue
+		if _vic_lot_near(p, 2.6): continue        # 10.3: a crown poked into the Victorian apartment at (-170, 135)
 		var a := Props.at(p, s["yaw"], rng.randi() % 2, rng.randf_range(.9, 1.1))
 		if CityMap.roll(p.x, p.y, "canopy_meet") < .1: a["read"] = ["agac", "", "meet"]
 		out.append(a)
