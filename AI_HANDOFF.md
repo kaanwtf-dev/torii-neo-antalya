@@ -4,9 +4,20 @@ Kaan switches between Claude (Claude Code) and ChatGPT when one runs out of cred
 **Whoever works on this project: read this first, and update it before you stop.**
 Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on top.
 
-## Current state (2026-12-13)
+## Current state (2026-12-14)
 
-- **ALPHA 9.8 · DERS is the newest release** (round 1 of Kaan's lessons + weapons request). Lessons: every turkish.json question (UNITS qs, POOLS, GQ)
+- **ALPHA 9.8.1 · YAMA is the newest release** (Kaan's batch B fixes, KAAN_REQUESTS.md). (1) GÖKDELEN: Trader Joe's lifted 7.2 block (`Bulvar.TJ`)
+  shared the tower's walls (x -109/-91, z 14.7) and its brick flickered through the glass; TJ is now Rect2(-108.8, 15.0, 17.6, 7.0), scaled in x and z
+  inside the tower, only its front (z 22) shows. Views `--cfbul=DIR --bulviews=gok,gok2,gok3,gok4`. (2) **Ağaç Ev Kafe** (`Sacramento._treecafe`, consts
+  TREE / DECK / DY / STAIR / KIOSK / CAFE_SPOT / COFFEE_P): lawn south of the car park behind the Ziggurat (x -337..-320.5, z -30..-9): big tree, deck at
+  3.6 m with rail colliders, stair ramp on the street side, tables, rail bulbs + lanterns (m_lit) + one OmniLight by `_glow_tick`, kiosk facing the street,
+  barista Npc, minimap dot (group minimap). E at CAFE_SPOT = `hud.choose` with the right order (ORDERS rotate) + 2 of WRONG; right = 40₺ → `kahve` in the
+  bag (FOOD kahve: heal .1 + caffeine). Tip `treecafe` (Shops.tip), guide entry "Tree House Cafe", Sehir spots kafe + agac. Views `--cfsac=DIR
+  --sacviews=cafe,cafe_night,cafe_deck,cafe_counter` (the run ends by ordering a coffee: SAC cafe lines + sac_order/sac_bought.png). (3) QuizUI "Hazır mısın?"
+  card on every `run()` (rbox/rbtn, `_gate`), E/Enter/Space/READY, answers ignored for GUARD_MS 600 after the card or a question opens; dev runs skip
+  the card unless `--quizgate` (`--fsdemo=DIR --continue --quizgate` shoots quiz + quiz_ready). (4) Fullscreen key X → F11 (menus.gd); save field `gWin`
+  (default 1): the game starts in borderless fullscreen (`Menus._apply_window`, not in headless or dev runs), F11 / the button saves the choice.
+- **ALPHA 9.8 · DERS** (round 1 of Kaan's lessons + weapons request). Lessons: every turkish.json question (UNITS qs, POOLS, GQ)
   now carries `tr` / `en` (Turkish line + its English), `y` (why), `p` (emoji picture), `s` (split `gel·iyor·um`); `Lessons.convert_q` / `gq_of` map them
   to `tr / en / why / pic / split`. `Teach.tr_en(q)` works the English out for any quiz item (never returns the Turkish twice), `why_of`, `nudge` (rule with
   the answer masked), `pic_of`, `split_of` (auto for `stem___` blanks), `colour_split`, `letters`. Quiz UI: 💡 hint LADDER on H / the button (free,
@@ -273,6 +284,7 @@ Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on to
 - Never put Torii's real photo (`assets/screenshots/torii face.jpg`) in git — it's ignored on purpose.
 
 ## Log
+- 2026-12-14 Claude (9.8.1 builder): YAMA — skyscraper flicker, Tree House Cafe, quiz ready card + input guard, F11 fullscreen + fullscreen start. Boot close/reload clean; roadcheck/streetwalk bad=0.
 - 2026-12-13 Claude (9.8 builder): DERS — lessons, hints, weapons (see Current state). Boot close/reload clean; teachcheck bad=0, weaponcheck bad=0.
 - 2026-12-13 Claude (9.7.1 builder): CİLA fixes (see Current state). cfplay: all 8 quests DONE; Neşe 20.5 s of 75 (shortest way 198 m = 27 s at a jog);
   squirrels 3 in 2 s / 2 T; tram legs 16-50 s; goblin on foot 6/6 in 2-4 s after a 1.2 s reaction (5/6 before the ledge fix), bike 6/6 in 2-5 s.

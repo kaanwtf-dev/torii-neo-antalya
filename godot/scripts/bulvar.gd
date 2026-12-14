@@ -27,9 +27,10 @@ const TOWERS := [
 	["otel", Rect2(-137, 14.8, 11.5, 18.2), 42.0, "otel", "OTEL · HOTEL"],
 	["gokdelen", Rect2(-109, 14.7, 18, 7.1), 62.0, "gokdelen", ""],
 	["krem1", Rect2(-114.9, 14.7, 5.6, 7.1), 11.0, "", ""], ["krem2", Rect2(-90.7, 14.7, 5.6, 7.1), 11.0, "", ""]]
-# Trader Joe's (7.2 building (-100, 16)) keeps its front, z 22; its back is cut short: z 14.7..22
+# Trader Joe's (7.2 building (-100, 16)) keeps its front, z 22; its back is cut short. 9.8.1: it sits a little INSIDE
+# GÖKDELEN's walls (x -108.8..-91.2, back z 15.0) — on the same planes the brick flickered through the tower's glass
 const TJ_OLD := Vector2(-100, 16)
-const TJ := Rect2(-109, 14.7, 18, 7.3)
+const TJ := Rect2(-108.8, 15.0, 17.6, 7.0)
 # cut: three blocks where the Capitol stands, and one behind the little shop at (-46, -170), which moves off the street
 const GONE := [[-68.0, -12.0], [-52.0, -28.0], [-52.0, -12.0], [-52.0, -172.0]]
 const SHOP_OLD := Vector2(-46, -170); const SHOP_DX := -4.0
@@ -149,7 +150,9 @@ static func done(fix: CityFix) -> void:
 	for q in [["cart", Vector3.ZERO, CART], ["tj", Vector3(-100, 0, 22), Vector3(-100, 0, 22)], ["shop", Vector3.ZERO, Vector3(SHOP_DX, 0, 0)]]:
 		if int(_j[q[0]]["n"]) == 0: print("Bulvar: nothing to move for ", q[0]); continue
 		var n := fix._lifted([[_j[q[0]], q[1], q[2], 0.0, 1.0]]); n.name = "Moved_" + str(q[0])
-		if q[0] == "tj": n.transform = Transform3D(Basis.from_scale(Vector3(1, 1, TJ.size.y / 12.0)), Vector3(0, 0, 22.0 - 22.0 * TJ.size.y / 12.0))
+		if q[0] == "tj":
+			var sx := TJ.size.x / 18.0; var sz := TJ.size.y / 12.0
+			n.transform = Transform3D(Basis.from_scale(Vector3(sx, 1, sz)), Vector3(-100.0 * (1.0 - sx), 0, 22.0 - 22.0 * sz))
 	# Tower Bridge's two ramps ended in a 34 cm step (7.2's kerb box at x -177.6): at speed the bike crashed into it. A smooth way up:
 	# a short wedge of road before the box, then one clean slope over the baked ramp
 	var rb := StaticBody3D.new(); rb.name = "BridgeRamps"; var lp := LowPoly.new(); var rm: Material = fix._mats.get("Material_1023")
@@ -364,7 +367,8 @@ func dev_shots(dir: String) -> void:
 	await get_tree().create_timer(6.0).timeout
 	var views := [["photo", Vector3(-262, 64, 0), Vector3(-90, 9, 0), 13.0, 35.0], ["deck", Vector3(-206, 6.2, 0), Vector3(-60, 14, 0), 13.0, 50.0], ["street", Vector3(-150, 2.4, 6.6), Vector3(-60, 13, 0), 14.0, 60.0], ["front", Vector3(-96, 3, 0), Vector3(-58, 16, 0), 15.0, 65.0],
 		["up", Vector3(-122, 2.2, -3), Vector3(-104, 24, -26), 14.0, 75.0], ["tj", Vector3(-118, 5, 42), Vector3(-100, 10, 18), 12.0, 75.0], ["north", Vector3(-122, 3, -38), Vector3(-104, 14, -62), 14.0, 75.0], ["ngarden", Vector3(-80, 9, -38), Vector3(-58, 2, -14), 13.0, 70.0], ["sgarden", Vector3(-80, 9, 38), Vector3(-58, 2, 14), 13.0, 70.0],
-		["foot", Vector3(-163, 5, 12), Vector3(-176, 0, 0), 13.0, 70.0], ["back", Vector3(-30, 8, 12), Vector3(-58, 14, 0), 10.0, 70.0], ["book", Vector3(-76, 11, 42), Vector3(-60, 1, 62), 13.0, 65.0], ["aerial", Vector3(-110, 150, 60), Vector3(-108, 0, -4), 13.0, 70.0], ["night", Vector3(-262, 64, 0), Vector3(-90, 9, 0), 22.0, 35.0], ["night2", Vector3(-150, 2.4, 6.6), Vector3(-60, 13, 0), 22.0, 60.0], ["shop", Vector3(-38, 5, -156), Vector3(-50, 2, -171), 13.0, 65.0]]
+		["foot", Vector3(-163, 5, 12), Vector3(-176, 0, 0), 13.0, 70.0], ["back", Vector3(-30, 8, 12), Vector3(-58, 14, 0), 10.0, 70.0], ["book", Vector3(-76, 11, 42), Vector3(-60, 1, 62), 13.0, 65.0], ["aerial", Vector3(-110, 150, 60), Vector3(-108, 0, -4), 13.0, 70.0], ["night", Vector3(-262, 64, 0), Vector3(-90, 9, 0), 22.0, 35.0], ["night2", Vector3(-150, 2.4, 6.6), Vector3(-60, 13, 0), 22.0, 60.0], ["shop", Vector3(-38, 5, -156), Vector3(-50, 2, -171), 13.0, 65.0],
+		["gok", Vector3(-116, 2.6, 5), Vector3(-100, 7, 16), 19.5, 70.0], ["gok2", Vector3(-84, 4, 30), Vector3(-100, 8, 18), 19.5, 70.0], ["gok3", Vector3(-96, 3, -8), Vector3(-104, 5, 14.7), 19.5, 40.0], ["gok4", Vector3(-88.4, 4, 13.5), Vector3(-90.8, 3, 21), 19.5, 70.0]]
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--bulviews="): var keep := a.substr(11).split(","); views = views.filter(func(v): return v[0] in keep)
 	var cam := Camera3D.new(); cam.far = 600.0; world.add_child(cam); var p := world.get_node("Torii") as CharacterBody3D

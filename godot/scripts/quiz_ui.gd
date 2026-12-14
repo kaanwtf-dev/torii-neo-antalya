@@ -10,6 +10,9 @@
 # It's an overlay: the fight stops while it's open. Every quiz of 3+ questions ends with the score toast
 # (Lessons.summary, 7.2's nextQ); answers make 7.2's sounds (fx.yes / fx.chuckle / fx.no) and a wrong one
 # flashes the screen red (vig('hurt')).
+# 9.8.1 HAZIR MISIN: every quiz (kill, revision, mission, hoca, tutor) opens on a "Ready?" card — E / Enter / Space
+# or the READY button — and every answer key/click is ignored for GUARD_MS after a quiz card or a question appears,
+# so a fight click can't answer by accident. Dev runs (any user arg but --savedir / --quizgate) skip the card.
 class_name QuizUI
 extends CanvasLayer
 
@@ -58,6 +61,13 @@ var _misses := 0
 var _dlg: Array = []
 var _dn := 0
 var _den := {}
+const GUARD_MS := 600
+var body: VBoxContainer
+var rbox: VBoxContainer       # 9.8.1: the "Hazır mısın?" card
+var rbtn: Button
+var _gate := false
+var _t_open := 0
+var _was: Array = []
 
 func _ready() -> void:
 	layer = 5
@@ -66,8 +76,18 @@ func _ready() -> void:
 	var sb := StyleBoxFlat.new(); sb.bg_color = Color(.07, .04, .13, 1.0); sb.border_color = Color("ff5fa2")
 	sb.set_border_width_all(2); sb.set_corner_radius_all(12); sb.set_content_margin_all(18)
 	panel.add_theme_stylebox_override("panel", sb); add_child(panel)
-	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 10); panel.add_child(v)
+	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 10); panel.add_child(v); body = v
 	tag = _lab(v, 14, Color("ffd66b")); tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	rbox = VBoxContainer.new(); rbox.add_theme_constant_override("separation", 14); rbox.visible = false; v.add_child(rbox)
+	var rl := RichTextLabel.new(); rl.bbcode_enabled = true; rl.fit_content = true; rl.custom_minimum_size = Vector2(700, 0)
+	rl.add_theme_font_size_override("normal_font_size", 26); rl.add_theme_font_size_override("italics_font_size", 18)
+	rl.add_theme_color_override("default_color", Color.WHITE)
+	rl.text = "[center]🧠\n[b]Hazır mısın?[/b]\n[i][color=#bfb0e0]Ready for the quiz? Take a breath first.[/color][/i][/center]"
+	rbox.add_child(rl)
+	rbtn = Button.new(); rbtn.text = "✅ HAZIRIM · READY  [E]"; rbtn.focus_mode = Control.FOCUS_NONE
+	rbtn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; rbtn.custom_minimum_size = Vector2(300, 52)
+	rbtn.add_theme_font_size_override("font_size", 20); rbtn.add_theme_color_override("font_color", Color("3dff9e"))
+	rbtn.pressed.connect(_gate_go); rbox.add_child(rbtn)
 	prog = HBoxContainer.new(); prog.alignment = BoxContainer.ALIGNMENT_CENTER; v.add_child(prog)
 	vis = _lab(v, 40, Color.WHITE); vis.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vis.set_meta("fs_skip", true)             # the big emoji picture keeps its size; TEXT SIZE scales the words
@@ -80,11 +100,11 @@ func _ready() -> void:
 	opts = GridContainer.new(); opts.columns = 2; opts.add_theme_constant_override("h_separation", 10)
 	opts.add_theme_constant_override("v_separation", 10); v.add_child(opts)
 	fill = LineEdit.new(); fill.placeholder_text = "type here, press ENTER"; fill.add_theme_font_size_override("font_size", 20)
-	fill.text_submitted.connect(func(_t): _submit_fill()); v.add_child(fill)
+	fill.text_submitted.connect(func(_t): if not _guard(): _submit_fill()); v.add_child(fill)
 	order_box = VBoxContainer.new(); v.add_child(order_box)
 	slot = HFlowContainer.new(); order_box.add_child(slot)
 	bank = HFlowContainer.new(); order_box.add_child(bank)
-	var ok_btn := Button.new(); ok_btn.text = "CHECK ✓"; ok_btn.pressed.connect(_submit_order); order_box.add_child(ok_btn)
+	var ok_btn := Button.new(); ok_btn.text = "CHECK ✓"; ok_btn.pressed.connect(func(): if not _guard(): _submit_order()); order_box.add_child(ok_btn)
 	hbtn = Button.new(); hbtn.focus_mode = Control.FOCUS_NONE; hbtn.visible = false
 	hbtn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	hbtn.add_theme_font_size_override("font_size", 14); hbtn.add_theme_color_override("font_color", Color("ffd66b"))
@@ -124,7 +144,7 @@ func _show(on: bool) -> void:
 	panel.visible = on; open = on
 	if on: _fs()
 	if on: Overlay.open("quiz")
-	else: Overlay.close("quiz"); qskip.visible = false
+	else: _gate_end(); Overlay.close("quiz"); qskip.visible = false
 
 # 🔠 TEXT SIZE (UiScale): every word on the panel scales; the panel gets wider (and moves up) to keep it on screen
 func _w() -> float: return UiScale.wide(740, 940)
@@ -204,13 +224,15 @@ func _dlg_click(m) -> void:
 func run(qs: Array, on_done: Callable, tag_text := "TURKISH QUIZ 🇹🇷", skippable := false) -> void:
 	_run += 1; _dlg = []; _streak = 0; _misses = 0
 	queue = qs.duplicate(); done_cb = on_done; score = []; total = qs.size(); lesson_cb = Callable(); pages = []
-	tag.text = tag_text; _place_quiz(); _show(true); qskip.visible = skippable; _next()
+	tag.text = tag_text; _place_quiz(); _show(true); qskip.visible = skippable
+	_gate = _gate_wanted(); _next()
+	if _gate: _gate_up()
 	Tips.tip("hints")                         # 9.8: the first quiz explains the hint ladder (the card waits for the quiz to end)
 
 # 7.2's quizSkipAll(): drop the rest of the quiz and move on
 func skip_all() -> void:
 	if not open or not qskip.visible: return
-	_run += 1
+	_run += 1; _gate_end()
 	queue = []; lock = true; total = 0; _show(false)
 	if Lessons.me: Lessons.me.hud.toast("⏭ Quiz atlandı. [i](Quiz skipped — no re-rolls this game.)[/i]", 5.0)
 	var cb := done_cb; done_cb = Callable()
@@ -235,12 +257,12 @@ func _dots() -> void:
 func _next() -> void:
 	_reset()
 	if queue.is_empty():
-		_show(false)
+		_gate_end(); _show(false)
 		if total > 2 and Lessons.me: Lessons.me.summary(score)
 		var cb := done_cb; done_cb = Callable()
 		if cb.is_valid(): cb.call(score)
 		return
-	cur = queue.pop_front(); lock = false
+	cur = queue.pop_front(); lock = false; _t_open = Time.get_ticks_msec()
 	var harder := false
 	if _streak >= 3 and cur.get("hard") is Dictionary:           # desirable difficulty: recall instead of recognition
 		var h: Dictionary = (cur["hard"] as Dictionary).duplicate()
@@ -252,7 +274,7 @@ func _next() -> void:
 	match cur.get("kind", "mc"):
 		"fill":
 			hint.text = "TYPE YOUR ANSWER — accents optional"
-			fill.visible = true; fill.text = ""; fill.editable = true; fill.grab_focus.call_deferred()
+			fill.visible = true; fill.text = ""; fill.editable = true; _focus_fill.call_deferred()
 		"order":
 			hint.text = "TAP THE WORDS IN THE RIGHT ORDER — remember: the verb goes LAST"
 			if cur.has("extra"): hint.text = "TAP THE WORDS TO BUILD IT — one or two tiles don't belong"
@@ -267,7 +289,7 @@ func _next() -> void:
 			opts.visible = true
 			for i in cur["opts"].size():
 				var b := Button.new(); b.text = "%d. %s" % [i + 1, cur["opts"][i]]; b.custom_minimum_size = Vector2(340, 44)
-				b.add_theme_font_size_override("font_size", 18); b.pressed.connect(_pick.bind(i)); opts.add_child(b)
+				b.add_theme_font_size_override("font_size", 18); b.pressed.connect(func(): if not _guard(): _pick(i)); opts.add_child(b)
 				UiScale.apply(b)
 				if UiScale.k() > 1.0:                # bigger text: two answers per row still, long ones wrap
 					b.custom_minimum_size = Vector2((_w() - 46) / 2, 44 * UiScale.k()); b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -276,7 +298,7 @@ func _next() -> void:
 	if Teach.split_of(cur).contains("·"): _plan.append("split")
 	_plan.append("elim" if cur.get("kind", "mc") == "mc" else "letters")
 	hbtn.visible = true; hbtn.disabled = false; _hlabel()
-	if cur.has("say"): Tts.say(cur["say"])
+	if cur.has("say") and not _gate: Tts.say(cur["say"])
 	again.visible = cur.get("listen", false) == true
 	if _misses >= 2 and not cur.get("listen", false): _apply_hint(true)   # after misses: easier, a free hint
 
@@ -285,11 +307,11 @@ func _draw_order() -> void:
 	for c in bank.get_children(): c.queue_free()
 	for i in picked.size():
 		var b := Button.new(); b.text = picked[i]; b.pressed.connect(func():
-			if lock: return
+			if lock or _guard(): return
 			pool.append(picked[i]); picked.remove_at(i); _draw_order()); slot.add_child(b)
 	for i in pool.size():
 		var b := Button.new(); b.text = pool[i]; b.pressed.connect(func():
-			if lock: return
+			if lock or _guard(): return
 			picked.append(pool[i]); pool.remove_at(i); _draw_order()); bank.add_child(b)
 	UiScale.apply(order_box)
 
@@ -356,6 +378,12 @@ func _unhandled_input(e: InputEvent) -> void:
 	if not open: return
 	if e is InputEventKey and e.pressed and not e.echo:
 		var enter: bool = e.keycode == KEY_ENTER or e.keycode == KEY_KP_ENTER
+		if _gate:                                   # 9.8.1: only READY (or K skip) works on the "Hazır mısın?" card
+			if enter or e.keycode == KEY_E or e.keycode == KEY_SPACE: _gate_go()
+			elif e.keycode == KEY_K and qskip.visible: skip_all()
+			get_viewport().set_input_as_handled(); return
+		if not lesson_cb.is_valid() and _guard():   # a key held from the fight lands nowhere for GUARD_MS
+			get_viewport().set_input_as_handled(); return
 		if lesson_cb.is_valid() and (enter or e.keycode == KEY_E or e.keycode == KEY_SPACE):
 			_next_page()
 			get_viewport().set_input_as_handled()
@@ -435,3 +463,38 @@ func _apply_hint(free: bool) -> void:
 			_hsec["elim"] = "❌ %d wrong answer%s gone." % [gone, "" if gone == 1 else "s"]
 			if left.size() <= 2: _hstep += 1
 	_hshow(); _hlabel()
+
+# ---------------------------------------------------------------- 9.8.1 HAZIR MISIN · the ready card + input guard
+func _guard() -> bool: return _gate or Time.get_ticks_msec() - _t_open < GUARD_MS
+
+func _gate_wanted() -> bool:
+	if "--quizgate" in OS.get_cmdline_user_args(): return true       # dev: shots of the card
+	for a in OS.get_cmdline_user_args():
+		if not (a.begins_with("--savedir=") or a == "--quizgate"): return false
+	return true
+
+func _focus_fill() -> void:
+	if not _gate and fill.visible and fill.is_visible_in_tree(): fill.grab_focus()
+
+# hide the question (remember what was showing), show the card
+func _gate_up() -> void:
+	_was = []
+	for c in body.get_children():
+		if c == tag or c == rbox: continue
+		if (c as Control).visible: _was.append(c); (c as Control).visible = false
+	if qskip in _was: qskip.visible = true; _was.erase(qskip)
+	rbox.visible = true; UiScale.apply(rbox)
+	_t_open = Time.get_ticks_msec()
+
+func _gate_go() -> void:
+	if not _gate or Time.get_ticks_msec() - _t_open < GUARD_MS: return
+	_gate_end(); _t_open = Time.get_ticks_msec()
+	Bus.emit_ev("sfx", {"name": "ding"})
+	if cur.has("say"): Tts.say(cur["say"])
+	if fill.visible: _focus_fill.call_deferred()
+
+func _gate_end() -> void:
+	if not _gate: return
+	_gate = false; rbox.visible = false
+	for c in _was: if is_instance_valid(c): (c as Control).visible = true
+	_was = []

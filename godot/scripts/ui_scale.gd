@@ -93,7 +93,10 @@ static func _demo(main: Node, hud: Hud, dir: String) -> void:
 		L.quiz.show_lesson("Selamlar · Greetings", ["[b]Merhaba[/b] (hello) works any time of day. [b]Günaydın[/b] (good morning) is for the morning, and [b]İyi akşamlar[/b] (good evening) for later."], func(): pass)
 		await _shot(main, dir, "lesson")
 		L.quiz.run([{"text": "What does [b]Teşekkür ederim[/b] mean?", "vis": "🙏", "opts": ["thank you very much", "good morning", "see you later, my friend", "excuse me"], "a": 0}], func(_s): pass)
-		await _shot(main, dir, "quiz"); L.quiz.queue = []; L.quiz.done_cb = Callable(); L.quiz.total = 0; L.quiz._show(false)
+		await _shot(main, dir, "quiz")
+		if L.quiz._gate:                                 # 9.8.1 (--quizgate): READY, then the question
+			await main.get_tree().create_timer(.7, true).timeout; L.quiz._gate_go(); await _shot(main, dir, "quiz_ready")
+		L.quiz.queue = []; L.quiz.done_cb = Callable(); L.quiz.total = 0; L.quiz._show(false)
 	hud.toast("🍉 [b]Karpuz[/b] (watermelon) — a long toast line to see how the wrapping looks at this size", 9.0)
 	hud.toast("💰 +30₺ · [b]+12 XP[/b]", 9.0)
 	hud.banner("⭐ LEVEL 12 ⭐\n[font_size=16]✨ invulnerable[/font_size]")

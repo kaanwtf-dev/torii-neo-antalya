@@ -25,6 +25,21 @@ const GH := 3.6
 const STEP := Vector2(2.2, 1.95)                             # every floor steps in this much on each side
 const KDOOR := Vector2(-245.6, -50.0)                        # where E rings Kaan
 const QUEST_SPOT := Vector2(-265.0, -28.0)                   # for a quest giver (9.x): open paving in front of the entrance
+# 9.8.1 AĞAÇ EV KAFE: the Tree House Cafe on the lawn behind the Ziggurat (south of the car park, x -337..-320.5, z -30..-9):
+# a big plane tree, a deck round it at DY (stairs on the street side), tables up and down, warm lights after dark,
+# and a counter (KIOSK, faces the street) where E orders a coffee in Turkish (CAFE_SPOT) -> kahve in her backpack
+const TREE := Vector2(-330.5, -20.5)
+const DECK := Rect2(-335.5, -25.5, 10, 10)
+const DY := 3.6
+const STAIR := Rect2(-325.5, -17.0, 2.0, 7.0)                # x -325.5..-323.5, from z -10 (ground) up to z -17
+const KIOSK := Rect2(-326.2, -29.8, 2.8, 3.8)
+const CAFE_SPOT := Vector2(-322.4, -27.9)
+const COFFEE_P := 40
+const ORDERS := [["Bir kahve, lütfen.", "One coffee, please."], ["Bir kahve alabilir miyim?", "Can I have a coffee?"]]
+const WRONG := [["Hesap, lütfen.", "The bill, please.", "Hesap = the bill. You pay at the end, canım, you haven't ordered yet! 😄"],
+	["Bir su, lütfen.", "One water, please.", "Su = water. Nice try, but this is a coffee counter! ☕"],
+	["Kahve nerede?", "Where is the coffee?", "Nerede = where. The coffee is right here, you just have to order it! 😄"],
+	["Kahve sevmem.", "I don't like coffee.", "Sevmem = I don't like. Then why are you at a cafe? 😂"]]
 # the 7.2 blocks that stood here (city_map.json / city_data.json centres)
 const GONE := [[-264.0, -68.0], [-248.0, -52.0]]
 # what the minimap draws instead: [x, z, half w, half d]
@@ -49,6 +64,9 @@ var _night_mats: Array[StandardMaterial3D] = []
 var _glow := -1.0
 var _t := 0.0
 var _line := -1; var _nline := -1
+var _cafe_light: OmniLight3D
+var _order := 0
+var _right_i := -1                                           # (dev check: which answer was the right one)
 var _rng := RandomNumberGenerator.new()
 # materials
 var m_conc: StandardMaterial3D; var m_win: StandardMaterial3D; var m_glass: StandardMaterial3D; var m_slab: StandardMaterial3D
@@ -70,14 +88,15 @@ static func is_gone(x: float, z: float) -> bool:
 # inside one of the landmarks' walls (CityMap.surface -> BUILDING)
 static func inside(x: float, z: float) -> bool:
 	var p := Vector2(x, z)
-	return ZIG.has_point(p) or CAL.has_point(p) or POD.has_point(p)
+	return ZIG.has_point(p) or CAL.has_point(p) or POD.has_point(p) or KIOSK.has_point(p) or p.distance_to(TREE) < 1.6
 
 # ---------------------------------------------------------------- build
 func setup(w: Node3D, h: Hud) -> void:
 	world = w; hud = h; _rng.seed = 91
 	if "--nosac" in OS.get_cmdline_user_args(): return            # dev: the bank without them (fps baseline)
-	_materials(); _ground(); _ziggurat(); _calstrs(); _walk(); _kaan()
+	_materials(); _ground(); _ziggurat(); _calstrs(); _walk(); _kaan(); _treecafe()
 	if Sehir.me:
+		Sehir.spot(Vector3(CAFE_SPOT.x, 1, CAFE_SPOT.y), "kafe", "", "meet"); Sehir.spot(Vector3(TREE.x + 2, 1, TREE.y + 6), "agac", "", "meet")
 		Sehir.spot(Vector3(-262, 1, -36), "bina", "", "meet")
 		Sehir.spot(Vector3(-238, 1, -74), "nehir", "", "meet")
 	_glow_tick()
@@ -92,7 +111,12 @@ func _dev_shots(dir: String) -> void:
 		["walk", Vector3(-237.5, 2.2, -28), Vector3(-243, 4, -70), 17.0], ["door", Vector3(-239.5, 2.2, -47.5), Vector3(-248, 1.7, -50), 13.0],
 		["back", Vector3(-350, 12, -20), Vector3(-285, 14, -80), 15.0], ["aerial", Vector3(-190, 80, 40), Vector3(-280, 0, -70), 13.0],
 		["night_river", Vector3(-196, 5, -8), Vector3(-262, 20, -80), 22.0], ["night_square", Vector3(-262, 2.6, -8), Vector3(-279, 11, -60), 22.0],
-		["night_far", Vector3(-150, 4, -42), Vector3(-262, 16, -80), 22.0], ["door2", Vector3(-243.2, 2.0, -53.6), Vector3(-247, 1.3, -48.5), 13.0], ["far", Vector3(-120, 3, 0), Vector3(-262, 16, -60), 13.0]]
+		["night_far", Vector3(-150, 4, -42), Vector3(-262, 16, -80), 22.0], ["door2", Vector3(-243.2, 2.0, -53.6), Vector3(-247, 1.3, -48.5), 13.0], ["far", Vector3(-120, 3, 0), Vector3(-262, 16, -60), 13.0],
+		["behind", Vector3(-300, 90, -10), Vector3(-330, 0, -70), 13.0], ["west", Vector3(-316, 2.2, -14), Vector3(-345, 1, -22), 13.0], ["west2", Vector3(-330, 30, 10), Vector3(-345, 0, -40), 13.0],
+		["cafe", Vector3(-313, 3.5, -4), Vector3(-329, 4.5, -21), 13.0], ["cafe_night", Vector3(-313, 3.5, -4), Vector3(-329, 4.5, -21), 22.0],
+		["cafe_deck", Vector3(-326.5, 5.4, -16.5), Vector3(-334, 4.2, -24), 18.0], ["cafe_counter", Vector3(-318.5, 2.2, -25.5), Vector3(-324.5, 1.6, -28.2), 13.0]]
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--sacviews="): var keep := a.substr(11).split(","); views = views.filter(func(v): return v[0] in keep)
 	var cam := Camera3D.new(); cam.fov = 60.0; cam.far = 600.0; world.add_child(cam)
 	for v in views:
 		if SkyCycle.me and SkyCycle.me._pin_h != float(v[3]):
@@ -112,6 +136,16 @@ func _dev_shots(dir: String) -> void:
 	print("SAC interact=", get_parent().call("_interact", p))
 	await get_tree().create_timer(1.0).timeout
 	get_viewport().get_texture().get_image().save_png(dir.path_join("sac_call.png"))
+	await get_parent().call("_dev_clear", hud)                                    # 9.8.1: order a coffee at the Tree House Cafe
+	p.global_position = Vector3(CAFE_SPOT.x, .3, CAFE_SPOT.y); p.set("yaw", -PI * .5); p.call("snap_camera"); Shops.add_lira(100)
+	await get_tree().create_timer(1.5).timeout
+	print("SAC cafe prompt='", prompt(p), "' lira=", Shops.lira())
+	print("SAC cafe interact=", try_interact(p))
+	await get_tree().create_timer(1.0).timeout
+	get_viewport().get_texture().get_image().save_png(dir.path_join("sac_order.png"))
+	hud.call("_pick_choice", _right_i); await get_tree().create_timer(1.0).timeout
+	print("SAC cafe bought kahve=", int(Shops.bag().get("kahve", 0)), " lira=", Shops.lira())
+	get_viewport().get_texture().get_image().save_png(dir.path_join("sac_bought.png"))
 	print("SACSHOTS done")
 	get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
 
@@ -126,6 +160,7 @@ func _glow_tick() -> void:
 	if is_equal_approx(k, _glow): return
 	_glow = k
 	for m in _night_mats: m.emission_energy_multiplier = k * float(m.get_meta("e"))
+	if is_instance_valid(_cafe_light): _cafe_light.visible = k > .05; _cafe_light.light_energy = 1.6 * k
 
 func _mat(img: Image, emit: Image = null, e := 1.0) -> StandardMaterial3D:
 	img.generate_mipmaps()
@@ -396,16 +431,147 @@ func _kaan() -> void:
 	var sb := StaticBody3D.new(); var cs := CollisionShape3D.new(); var bx := BoxShape3D.new(); bx.size = Vector3(.6, 1.2, 1.9); cs.shape = bx
 	sb.position = Vector3(-246.6, .65, -46.4); sb.add_child(cs); world.add_child(sb)
 
+# ---------------------------------------------------------------- 9.8.1 AĞAÇ EV KAFE · the Tree House Cafe
+func _treecafe() -> void:
+	var b := LowPoly.new(); var f := m_flat
+	var bark := Color("7a5a40"); var wood := Color("b07a48"); var dark := Color("6e4a2e"); var plank := Color("c8935a")
+	var T := Vector3(TREE.x, 0, TREE.y)
+	# the tree: a fat trunk with roots, four big branches, a crown in three greens (high enough to stand under on the deck)
+	b.cyl(f, T, 1.55, 1.05, 12.0, 9, bark, true, false)
+	for k in 5:
+		var a := TAU * k / 5.0 + .4; var d := Vector3(cos(a), 0, sin(a))
+		b.beam(f, T + d * 1.1 + Vector3.UP * 1.0, T + d * 2.6 + Vector3.UP * .05, .5, .35, bark.darkened(.1))
+	var crown := [[Vector3(0, 9.4, 0), 6.4, 3.2], [Vector3(-3.0, 10.6, -2.2), 4.0, 3.0], [Vector3(3.0, 10.4, 2.0), 4.2, 3.0], [Vector3(2.4, 11.2, -3.0), 3.6, 2.6], [Vector3(-2.6, 11.0, 2.8), 3.8, 2.6], [Vector3(0, 12.6, 0), 4.6, 3.4]]
+	var greens := [Color("4f7f3a"), Color("5e8f42"), Color("6c9a48"), Color("57873e")]
+	for i in crown.size():
+		var q: Array = crown[i]; var g: Color = greens[i % greens.size()]; var o: Vector3 = T + q[0]; var r: float = q[1]; var h: float = q[2]
+		if i < 5:
+			var a := TAU * i / 5.0; b.beam(f, T + Vector3.UP * 7.0, o + Vector3(cos(a) * .5, -.4, sin(a) * .5), .45, .4, bark)
+		b.cyl(f, o, r * .62, r, h * .45, 9, g.darkened(.12), false, false)
+		b.cyl(f, o + Vector3.UP * h * .45, r, r * .45, h * .55, 9, g, false, true, g.lightened(.08))
+	# the deck: planks on four posts and the trunk, a rail round it (open where the stairs come up)
+	var dc := DECK.get_center()
+	b.box(f, Vector3(dc.x, DY - .15, dc.y), Vector3(DECK.size.x, .3, DECK.size.y), plank, 0.0, true, 0.0, 0)
+	for k in 5: b.box(f, Vector3(dc.x, DY - .32, DECK.position.y + 1.0 + k * 2.0), Vector3(DECK.size.x, .06, .06), dark)       # board lines underneath
+	for k in 9: b.box(f, Vector3(DECK.position.x + 1.0 + k * 1.0, DY + .012, dc.y), Vector3(.05, .01, DECK.size.y - .1), plank.darkened(.25), 0.0, false, 0.0, 0)
+	for p: Vector2 in [DECK.position + Vector2(.3, .3), Vector2(DECK.end.x - .3, DECK.position.y + .3), Vector2(DECK.position.x + .3, DECK.end.y - .3), DECK.end - Vector2(.3, .3)]:
+		b.cyl(f, Vector3(p.x, 0, p.y), .2, .18, DY - .3, 6, dark, true, false)
+		b.beam(f, Vector3(p.x, DY - 1.4, p.y), Vector3(lerpf(p.x, dc.x, .45), DY - .32, lerpf(p.y, dc.y, .45)), .14, .14, dark)
+	var rails := [[Vector2(DECK.position.x, DECK.position.y), Vector2(DECK.end.x, DECK.position.y)], [Vector2(DECK.position.x, DECK.end.y), Vector2(DECK.end.x, DECK.end.y)],
+		[Vector2(DECK.position.x, DECK.position.y), Vector2(DECK.position.x, DECK.end.y)], [Vector2(DECK.end.x, DECK.position.y), Vector2(DECK.end.x, STAIR.position.y - 2.0)]]
+	for r in rails:
+		var a: Vector2 = r[0]; var e: Vector2 = r[1]; var n := int(ceil(a.distance_to(e) / 1.25))
+		b.beam(f, Vector3(a.x, DY + 1.0, a.y), Vector3(e.x, DY + 1.0, e.y), .12, .1, wood)
+		b.beam(f, Vector3(a.x, DY + .5, a.y), Vector3(e.x, DY + .5, e.y), .07, .07, wood)
+		for k in n + 1:
+			var p := a.lerp(e, float(k) / n); b.box(f, Vector3(p.x, DY + .5, p.y), Vector3(.1, 1.0, .1), dark)
+			if k < n:                                                                                                       # a string of warm bulbs on the rail
+				var q := a.lerp(e, (k + .5) / n); b.box(m_lit, Vector3(q.x, DY + 1.12, q.y), Vector3(.13, .13, .13), Color("ffd27a"))
+		var mid := (a + e) * .5
+		b.shape_box(Vector3(mid.x, DY + .6, mid.y), Vector3(maxf(absf(e.x - a.x), .2), 1.2, maxf(absf(e.y - a.y), .2)))
+	# the landing and the stairs down to the street side
+	var land := Rect2(STAIR.position.x, STAIR.position.y - 2.0, STAIR.size.x, 2.0)
+	b.box(f, Vector3(land.get_center().x, DY - .15, land.get_center().y), Vector3(land.size.x, .3, land.size.y), plank, 0.0, true, 0.0, 0)
+	b.cyl(f, Vector3(land.end.x - .2, 0, land.position.y + .2), .16, .14, DY - .3, 6, dark, true, false)
+	b.beam(f, Vector3(land.end.x, DY + 1.0, land.position.y), Vector3(land.end.x, DY + 1.0, land.end.y), .1, .1, wood)
+	b.beam(f, Vector3(land.position.x, DY + 1.0, land.position.y), Vector3(land.end.x, DY + 1.0, land.position.y), .1, .1, wood)
+	b.shape_box(Vector3(land.end.x, DY + .6, land.get_center().y), Vector3(.2, 1.2, land.size.y)); b.shape_box(Vector3(land.get_center().x, DY + .6, land.position.y), Vector3(land.size.x, 1.2, .2))
+	var steps := 12
+	for k in steps:
+		var z0 := STAIR.end.y - STAIR.size.y * float(k) / steps; var y := DY * float(k + 1) / steps
+		b.box(f, Vector3(STAIR.get_center().x, y - .09, z0 - STAIR.size.y / steps * .5), Vector3(STAIR.size.x, .18, STAIR.size.y / steps + .02), plank if k % 2 else plank.darkened(.06), 0.0, false, 0.0, 0)
+	for x: float in [STAIR.position.x + .05, STAIR.end.x - .05]:
+		b.beam(f, Vector3(x, 0, STAIR.end.y), Vector3(x, DY, STAIR.position.y), .12, .26, dark)
+		b.beam(f, Vector3(x, 1.0, STAIR.end.y), Vector3(x, DY + 1.0, STAIR.position.y), .08, .08, wood)
+		b.box(f, Vector3(x, .5, STAIR.end.y - .05), Vector3(.1, 1.0, .1), dark)
+	var ramp := ConvexPolygonShape3D.new(); var rp := PackedVector3Array()
+	for x: float in [STAIR.position.x, STAIR.end.x]: rp.append_array([Vector3(x, 0, STAIR.end.y + .3), Vector3(x, DY, STAIR.position.y), Vector3(x, 0, STAIR.position.y)])
+	ramp.points = rp; b._shapes.append([ramp, Transform3D()])
+	# seats: two tables up on the deck, two on the grass, stools round them
+	for t: Vector2 in [Vector2(-333.6, -23.4), Vector2(-327.6, -23.6), Vector2(-333.6, -17.6), Vector2(-333.2, -12.2), Vector2(-328.6, -11.8)]:
+		var y0 := DY if DECK.has_point(t) else .03
+		b.cyl(f, Vector3(t.x, y0, t.y), .07, .07, .75, 5, Color("3d4148"), false, false)
+		b.cyl(f, Vector3(t.x, y0 + .75, t.y), .55, .55, .06, 8, Color("efe6d2"))
+		b.cyl(f, Vector3(t.x + .12, y0 + .81, t.y), .07, .09, .12, 7, Color("f4efe6"), false, true, Color("4a2c1a"))       # a cup
+		b.shape_box(Vector3(t.x, y0 + .4, t.y), Vector3(.9, .8, .9))
+		for k in 3:
+			var a := TAU * k / 3.0 + .5; var sp := t + Vector2(cos(a), sin(a)) * 1.0
+			b.cyl(f, Vector3(sp.x, y0, sp.y), .2, .2, .46, 6, wood, false, true, plank)
+	# hanging lanterns under the crown, a lamp by the stairs
+	for k in 6:
+		var a := TAU * k / 6.0 + .3; var p := T + Vector3(cos(a), 0, sin(a)) * 4.2
+		b.beam(f, p + Vector3.UP * 7.6, p + Vector3.UP * 6.5, .03, .03, Color("2f3b3a"))
+		b.box(m_lit, p + Vector3.UP * 6.3, Vector3(.34, .42, .34), Color("ffc46a"))
+	_lamp(b, -323.0, -9.6)
+	# the counter: a little wooden hut facing the street, a striped awning, the coffee machine and a menu board
+	var kc := KIOSK.get_center()
+	b.box(f, Vector3(KIOSK.position.x + .75, 1.3, kc.y), Vector3(1.5, 2.6, KIOSK.size.y), wood, 0.0, true, 0.0, 0)                  # the back room; she stands between it and the counter
+	for z: float in [KIOSK.position.y + .06, KIOSK.end.y - .06]: b.box(f, Vector3(kc.x, 1.3, z), Vector3(KIOSK.size.x, 2.6, .12), wood, 0.0, true, 0.0, 0)
+	b.box(f, Vector3(kc.x, .02, kc.y), Vector3(KIOSK.size.x - .2, .04, KIOSK.size.y - .2), dark)
+	b.box(f, Vector3(KIOSK.end.x - .15, .55, kc.y), Vector3(.3, 1.1, KIOSK.size.y), dark, 0.0, true, 0.0, 0)
+	b.box(f, Vector3(KIOSK.end.x - .1, 1.13, kc.y), Vector3(.5, .07, KIOSK.size.y + .1), Color("efe6d2"))
+	b.box(f, Vector3(kc.x, 2.68, kc.y), Vector3(KIOSK.size.x + .2, .16, KIOSK.size.y + .3), dark, 0.0, false, 0.0, 0)
+	for k in 6:
+		var z := KIOSK.position.y + (k + .5) * KIOSK.size.y / 6.0
+		b.quad(f, Vector3(KIOSK.end.x - .5, 2.62, z - KIOSK.size.y / 12.0), Vector3(KIOSK.end.x - .5, 2.62, z + KIOSK.size.y / 12.0), Vector3(KIOSK.end.x + .9, 2.0, z + KIOSK.size.y / 12.0), Vector3(KIOSK.end.x + .9, 2.0, z - KIOSK.size.y / 12.0), Vector3(.4, 1, 0).normalized(), Color("2f8a5e") if k % 2 else Color("f4ead6"))
+	b.box(f, Vector3(KIOSK.end.x - .25, 1.45, kc.y - .9), Vector3(.4, .55, .45), Color("3d4148")); b.box(m_lit, Vector3(KIOSK.end.x - .04, 1.5, kc.y - .9), Vector3(.04, .12, .2), Color("ff8a5c"))
+	for k in 3: b.cyl(f, Vector3(KIOSK.end.x - .15, 1.17, kc.y + .3 + k * .28), .06, .08, .12, 7, Color("f4efe6"), false, true, Color("4a2c1a"))
+	b.box(m_lit, Vector3(kc.x + .3, 2.57, kc.y), Vector3(.9, .05, KIOSK.size.y - .5), Color("ffe6b0"), 0.0, false, 0.0, 0)
+	var mi := b.commit(world, "TreeCafe"); mi.visibility_range_end = 260.0
+	_sign("AĞAÇ EV KAFE · TREE HOUSE CAFE", Vector3(KIOSK.end.x - .1, 2.95, kc.y), PI * .5, 3.8, {"px": 16, "bold": true, "fg": Color("fff4dc"), "bg": Color("2f6a3e"), "thick": .08, "night": true})
+	_sign("KAHVE %d₺" % COFFEE_P, Vector3(KIOSK.end.x + .02, .45, kc.y), PI * .5, 1.3, {"px": 14, "bold": true, "fg": Color("3a2a1a"), "bg": Color("fff3c8")})
+	_sign("AĞAÇ EV KAFE", Vector3(DECK.end.x + .06, DY + 1.45, DECK.get_center().y + 1.5), PI * .5, 3.0, {"px": 16, "bold": true, "fg": Color("ffe6b0"), "bg": Color("3a2a1a"), "thick": .06, "night": true})
+	_cafe_light = OmniLight3D.new(); _cafe_light.position = Vector3(TREE.x, DY + 2.6, TREE.y); _cafe_light.omni_range = 11.0
+	_cafe_light.light_color = Color("ffc27a"); _cafe_light.shadow_enabled = false; _cafe_light.visible = false; world.add_child(_cafe_light)
+	var dot := Node3D.new(); dot.name = "TreeCafeDot"; dot.position = Vector3(TREE.x, 0, TREE.y); dot.add_to_group("minimap")
+	dot.set_meta("mm_color", Color("c8935a")); dot.set_meta("mm_size", 5.0); world.add_child(dot)
+	_barista.call_deferred()
+
+func _barista() -> void:
+	var p := world.get_node_or_null("Torii") as Node3D
+	if p == null: return
+	var n := Npc.new(); world.add_child(n); n.setup("female", "res://assets/npc/female_2.png", 1.0, p, 27)
+	n.position = Vector3(KIOSK.end.x - .75, .05, KIOSK.get_center().y + .3); n.base_y = .05; n.rotation.y = PI * .5
+
+func _near_cafe(p: Node3D) -> bool:
+	return p != null and Vector2(p.global_position.x, p.global_position.z).distance_to(CAFE_SPOT) < 2.4 and absf(p.global_position.y) < 2.0
+
+func _cafe_order(p: Node3D) -> void:
+	var right: Array = ORDERS[_order % ORDERS.size()]; _order += 1
+	var w := WRONG.duplicate(); w.shuffle(); var opts := [right, w[0], w[1]]; opts.shuffle()
+	var labels := opts.map(func(o): return "%s  [i](%s)[/i]" % [o[0], o[1]]); _right_i = opts.find(right)
+	hud.choose("☕ AĞAÇ EV KAFE · Barista Elif", "Hoş geldiniz! Ne alırsınız? [i](Welcome! What would you like?)[/i]\nOrder a coffee in Turkish (%d₺):" % COFFEE_P, labels, func(i: int):
+		if i < 0 or i >= opts.size(): return
+		var o: Array = opts[i]
+		if o != right:
+			Shops.sfx("no"); hud.say("☕ Barista Elif", [o[2], "Try again: [b]Bir kahve, lütfen.[/b] [i](One coffee, please.)[/i]"]); return
+		if Shops.lira() < COFFEE_P:
+			Shops.sfx("no"); hud.say("☕ Barista Elif", ["Kırk lira, lütfen... [i](Forty lira, please...)[/i]", "Paran yok mu? Sorun değil, sonra gel! [i](No money? No problem, come back later!)[/i] Monsters drop ₺ coins."]); return
+		if not Shops.add_food("kahve", 1):
+			Shops.sfx("no"); hud.toast("🎒 Your backpack is full — eat something first ([b]H[/b]).", 3.5, true); return
+		Shops.add_lira(-COFFEE_P); Shops.sfx("coin")
+		hud.say("☕ Barista Elif", ["Buyurun, bir kahve! Kırk lira. [i](Here you are, one coffee! Forty lira.)[/i]", "Teşekkür ederim! — Afiyet olsun! [i](Thank you! — Enjoy!)[/i]",
+			"☕ Türk kahvesi is in your backpack: drink it from the bag ([b]I[/b]) or with [b]H[/b]. It heals a little and gives you a [b]caffeine rush[/b]: faster attacks for a while."],
+			func(): Shops.teach("kahve"))
+		SaveBridge.write())
+
 # ---------------------------------------------------------------- E: ring Kaan at work
 func _near(p: Node3D) -> bool:
 	if Quests.me and is_instance_valid(Quests.me.kaan_out): return false       # 9.4: he is standing right here
 	return p != null and Vector2(p.global_position.x, p.global_position.z).distance_to(KDOOR) < 2.2 and absf(p.global_position.y) < 2.0
 
 func prompt(p: Node3D) -> String:
-	if p == null or bool(p.get("dead")) or bool(p.get("on_bike")) or not _near(p): return ""
+	if p == null or bool(p.get("dead")) or bool(p.get("on_bike")): return ""
+	if _near_cafe(p): return "E: AĞAÇ EV KAFE ☕ — order a coffee (%d₺)" % COFFEE_P
+	if not _near(p): return ""
 	return "E: KAAN'IN OFİSİ 📞 — ring Kaan at work"
 
 func try_interact(p: Node3D) -> bool:
+	if _near_cafe(p) and not Overlay.any() and not bool(p.get("dead")) and not bool(p.get("on_bike")):
+		Shops.tip("treecafe", "☕ AĞAÇ EV KAFE · TREE HOUSE CAFE", ["Order at the counter [b]in Turkish[/b]: pick the right sentence, like [b]Bir kahve, lütfen.[/b] (One coffee, please.) A wrong one just gets a funny answer, try again.",
+			"A coffee costs %d₺ and goes in your backpack. Drink it with [b]H[/b] or from the bag ([b]I[/b]): a little healing and a ☕ caffeine rush." % COFFEE_P,
+			"Climb the stairs: there are tables up on the deck in the tree, and it lights up at night. (They say the tree is older than the city. Elif's grandmother wouldn't let them cut it down, so she built her cafe round it.)"])
+		_cafe_order(p); return true
 	if not _near(p) or Overlay.any() or bool(p.get("dead")) or bool(p.get("on_bike")): return false
 	var late := SkyCycle.me != null and SkyCycle.me.night
 	var L: Array

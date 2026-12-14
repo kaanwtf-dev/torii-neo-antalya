@@ -511,6 +511,12 @@ x -241..-235. Two 7.2 blocks at (-264, -68) / (-248, -52) are cut (`Sacramento.j
 - **Kaan's office**: `KDOOR` (-245.6, -50), river side of the Ziggurat; E = `try_interact` (LINES by day, NIGHT_LINES after dark).
 - **Quest giver spot**: `Sacramento.QUEST_SPOT` (-265, -28), open paving in front of the entrance, nothing within 3 m; on
   foot from the bridge: (-252, -7) -> (-265, -28). A second good one: the walk by CalSTRS (-238, -100).
+- **Ağaç Ev Kafe / Tree House Cafe (9.8.1)**: the lawn south of the car park, x -337..-320.5, z -30..-9. Tree (-330.5, -20.5),
+  deck x -335.5..-325.5, z -25.5..-15.5 at y 3.6, stairs x -325.5..-323.5 from z -10 up to z -17 (landing to z -19), kiosk
+  x -326.2..-323.4, z -29.8..-26 facing the street, counter spot `CAFE_SPOT` (-322.4, -27.9). The lawn north of the car park
+  (z -124..-92) is still free.
+- GÖKDELEN (Bulvar): Trader Joe's lifted block sits INSIDE the tower (`Bulvar.TJ` x -108.8..-91.2, z 15..22) — never let two
+  buildings share a wall plane, it flickers.
 - Colliders are on layer 1 like city.glb (camera, spawner and ground rays see them). `Sacramento.inside(x, z)` feeds
   `CityMap.surface` (BUILDING): add new landmarks' footprints there, to `BLOCKS` (minimap) and to the keep-clear rects.
 - Windows follow Kit's night material (`_glow_tick`). All meshes are whole (no LOD): ~50 draw calls, ~20 k triangles.

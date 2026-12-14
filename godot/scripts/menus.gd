@@ -12,7 +12,8 @@
 #   guide        GUIDE / openGuide / closeGuide: every section, with her own numbers.
 #   toggle bar   #btns + #ver (bottom right, while the mouse is free) and the E prompt line (#prompt,
 #                setPrompt) over the skill bar: shops, quests, gods, fountains, simit carts, DJ, the bike.
-#   keys         P pause · X fullscreen · G sunglasses (7.2's keys; nobody else reads them).
+#   keys         P pause · F11 fullscreen (was X until 9.8.1) · G sunglasses.
+# Save field gWin (9.8.1): 1 = start in borderless fullscreen (the default, old saves too), 0 = windowed.
 # Save fields: shades (7.2), gPatch, gGfx, gGlow (new, Godot only; NIGHT GRADE = gGrade is sky.gd's).
 # Volumes/voice stay Audio's.
 # Dev runs (--autoplay etc.) never show the title: Missions starts the story by itself.
@@ -25,7 +26,7 @@ const PINK := Color("ff5fa2")
 const CYAN := Color("7bf7ff")
 const GOLD := Color("ffd66b")
 const PURP := Color("b06bff")
-var GAME_VER := "ALPHA 9.8 · DERS"
+var GAME_VER := "ALPHA 9.8.1 · YAMA"
 var PATCHES: Array = []
 var _gpatches := 0                     # how many of PATCHES are Godot notes (shown in full)
 var torii: CharacterBody3D
@@ -75,6 +76,7 @@ func setup(p: CharacterBody3D, h: CanvasLayer, sui: Node) -> void:
 	_prompt.add_theme_color_override("font_outline_color", Color(0, 0, 0, .9)); _prompt.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_prompt)
 	call_deferred("_apply_display")
+	call_deferred("_apply_window")
 	if SaveBridge.data.get("shades", false) == true: call_deferred("set_shades", true, true)
 
 # ---------------------------------------------------------------- little UI kit (7.2's neon cards)
@@ -152,7 +154,7 @@ func title() -> void:
 		"[b]SPACE[/b] jump [color=#9a94a8](bike boost)[/color] · [b]SHIFT[/b] sprint · [b]E[/b] interact / talk / bike\n" +
 		"[b]CLICK[/b] or [b]F[/b] attack · [b]RIGHT CLICK[/b] heavy · [b]Left CTRL[/b] roll · [b]hold Z[/b] block / parry · [b]TAB[/b] lock-on\n" +
 		"[b]HOLD Q[/b] weapon wheel · [b]1-0[/b] skills [color=#9a94a8](R too)[/color] · [b]C[/b] look behind · [b]T[/b] photo\n" +
-		"[b]I[/b] bag & gear · [b]J[/b] quests · [b]H[/b] eat a snack · [b]X[/b] fullscreen · [b]P[/b] pause & options[/center]", 14, Color("d8ccf4"), 720)
+		"[b]I[/b] bag & gear · [b]J[/b] quests · [b]H[/b] eat a snack · [b]F11[/b] fullscreen · [b]P[/b] pause & options[/center]", 14, Color("d8ccf4"), 720)
 	var row := _row(v)
 	var has_save := not SaveBridge.is_new() or SaveBridge.get_i("lvl", 1) > 1 or SaveBridge.get_i("next") > 0
 	if has_save:
@@ -214,7 +216,7 @@ func _wipe() -> void:
 		return
 	f.store_string(raw); f.close()
 	var keep := {}
-	for k in ["musVol", "sfxVol", "voiceOn", "musicOn", "shades", "gGfx", "gGlow", "gGrade", "gFilm", "gPatch", "gFs", "rvset"]:
+	for k in ["musVol", "sfxVol", "voiceOn", "musicOn", "shades", "gGfx", "gGlow", "gGrade", "gFilm", "gPatch", "gFs", "gWin", "rvset"]:
 		if SaveBridge.data.has(k): keep[k] = SaveBridge.data[k]
 	for k in ["gView", "gManual"]:         # Quality's VIEW + "she picked it herself"
 		if SaveBridge.data.has(k): keep[k] = SaveBridge.data[k]
@@ -257,10 +259,10 @@ func _unhandled_input(e: InputEvent) -> void:
 		return
 	if _pause:
 		if k in [KEY_ESCAPE, KEY_P]: close_pause(); get_viewport().set_input_as_handled()
-		elif k == KEY_X: toggle_fullscreen()
+		elif k == KEY_F11: toggle_fullscreen()
 		return
 	if title_up or QuizUI.open: return
-	if k == KEY_X: toggle_fullscreen(); get_viewport().set_input_as_handled()
+	if k == KEY_F11: toggle_fullscreen(); get_viewport().set_input_as_handled()
 	elif Overlay.any(): return
 	elif k == KEY_P: open_pause(); get_viewport().set_input_as_handled()
 	elif k == KEY_G: set_shades(not _shades_on()); get_viewport().set_input_as_handled()
@@ -344,7 +346,7 @@ func _opt_text() -> void:
 	if SkyCycle.me and _opt_btns.has("film"): _opt_btns["film"].text = SkyCycle.me.film_label()
 	_opt_btns["voice"].text = "🔊 MONSTER VOICES: %s" % ("ON" if Audio.me == null or Audio.me.voice_on else "OFF")
 	_opt_btns["shades"].text = "🕶 SHADES: %s" % ("ON" if _shades_on() else "OFF")
-	_opt_btns["fs"].text = "⛶ FULLSCREEN [X]"
+	_opt_btns["fs"].text = "⛶ FULLSCREEN [F11]"
 	if _opt_btns.has("review"): _opt_btns["review"].text = Review.level_label()
 	if _opt_btns.has("read"): _opt_btns["read"].text = Reading.label() + ["  (cards stay until you press E)", "  (cards close by themselves · E = next)", "  (the old quick timers)"][Reading.mode()]
 	if _opt_btns.has("text"): _opt_btns["text"].text = "🔠 YAZI BOYUTU · TEXT SIZE: %s" % UiScale.label()
@@ -394,6 +396,17 @@ func _apply_glow() -> void:
 func toggle_fullscreen() -> void:
 	var fs := DisplayServer.window_get_mode() in [DisplayServer.WINDOW_MODE_FULLSCREEN, DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN]
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if fs else DisplayServer.WINDOW_MODE_FULLSCREEN)
+	SaveBridge.data["gWin"] = 0 if fs else 1; SaveBridge.write()
+
+# 9.8.1: the game opens fullscreen (borderless, not exclusive) unless she turned it off (gWin 0). Dev runs
+# (any user arg besides --savedir) and headless runs keep their window so shots stay the same size.
+func _apply_window() -> void:
+	if DisplayServer.get_name() == "headless": return
+	for a in OS.get_cmdline_user_args():
+		if not a.begins_with("--savedir="): return
+	if SaveBridge.get_i("gWin", 1) == 0: return
+	if DisplayServer.window_get_mode() in [DisplayServer.WINDOW_MODE_FULLSCREEN, DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN]: return
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 
 # ---------------------------------------------------------------- 🕶 sunglasses (G, 7.2 setShades + save `shades`)
 func _shades_on() -> bool: return _shades != null and _shades.visible
@@ -467,8 +480,9 @@ func _guide_list() -> Array:
 		"[b]Left CTRL[/b] dodge roll · [b]hold Z[/b] block (just before a hit = parry) · [b]TAB[/b] lock-on / next target",
 		"Tap [b]Q[/b] or the mouse wheel = next weapon · [b]HOLD Q[/b] weapon wheel · [b]E[/b] talk, open, get on and off the bike",
 		"[b]1-0[/b] skills ([b]R[/b] is Dance Blast too) · [b]I[/b] bag & gear · [b]J[/b] quests · [b]H[/b] eat your best snack · [b]T[/b] take a photo",
-		"[b]C[/b] look behind · [b]G[/b] sunglasses · [b]V[/b] monster voices · [b]M[/b] music · [b]X[/b] fullscreen · [b]P[/b] pause",
-		"Lessons and quizzes: [b]1-4[/b] to answer · [b]E[/b] next line · [b]K[/b] skip · [b]H[/b] 💡 hint (free, press again for more) · [b]E[/b] next question"]})
+		"[b]C[/b] look behind · [b]G[/b] sunglasses · [b]V[/b] monster voices · [b]M[/b] music · [b]F11[/b] fullscreen · [b]P[/b] pause",
+		"Lessons and quizzes: [b]1-4[/b] to answer · [b]E[/b] next line · [b]K[/b] skip · [b]H[/b] 💡 hint (free, press again for more) · [b]E[/b] next question",
+		"Every quiz starts on a [b]Hazır mısın? · Ready?[/b] card: press [b]E[/b] or click [b]READY[/b] when you are. For a moment after a question appears, clicks and keys are ignored, so a fight click can't answer by accident."]})
 	out.append({"id": "hints", "ic": "💡", "n": "Quiz hints", "tip": "hints"})
 	out.append({"id": "fight", "ic": "⚔️", "n": "Fighting", "t": "DÖVÜŞ · FIGHTING", "sub": ["combo", "roll", "block", "lockon"]})
 	var mana := "You: [b]%d / %d[/b] mana right now." % [int(torii.get("mana")), int(torii.get("max_mana"))] if torii else ""
@@ -519,6 +533,10 @@ func _guide_list() -> Array:
 	out.append(Sehir.guide())             # 📖 reading the city (8.3)
 	out.append(Tarih.guide())             # 📜 history plaques (9.4)
 	out.append(Review.guide())            # 🔁 remembering words (8.5)
+	out.append({"id": "treecafe", "ic": "☕", "n": "Tree House Cafe", "t": "AĞAÇ EV KAFE · TREE HOUSE CAFE", "l": [
+		"Behind the Ziggurat, across the back street and next to the car park, a cafe is built round a big old tree: a counter on the grass, stairs up to a deck in the branches, lanterns at night. They say the plane tree was here before the city: Elif's grandmother wouldn't let them cut it, so she built her cafe round it.",
+		"At the counter press [b]E[/b] and order [b]in Turkish[/b]: pick the right sentence, like [b]Bir kahve, lütfen[/b] (one coffee, please) or [b]Bir kahve alabilir miyim?[/b] (can I have a coffee?). A wrong one gets a funny answer and you try again.",
+		"A coffee costs [b]%d₺[/b] and goes in your backpack: drink it with [b]H[/b] or from the bag. It heals a little and gives a ☕ caffeine rush." % Sacramento.COFFEE_P]})
 	out.append({"id": "saves", "ic": "💾", "n": "Saving", "t": "KAYIT · SAVING", "l": [
 		"The game saves by itself, all the time. [b]💾 SAVE & LOAD[/b] on this pause menu gives you a file to keep somewhere safe.",
 		"Same save as the browser game: bring it over with that file, and take it back the same way.",
@@ -607,7 +625,7 @@ func _build_bar() -> void:
 	var items := [["🔊 VOICES [V]", func(): if Audio.me: Audio.me.set_voice(not Audio.me.voice_on)],
 		["👁 LOOK BEHIND [C]", func(): if torii and torii.has_method("_set_look"): torii._set_look(not torii.look_back)],
 		["🕶 SUNGLASSES [G]", func(): set_shades(not _shades_on())],
-		["⛶ FULLSCREEN [X]", toggle_fullscreen],
+		["⛶ FULLSCREEN [F11]", toggle_fullscreen],
 		["🎒 ÇANTA [I]", func(): if InventoryUI.me and not Overlay.any(): InventoryUI.me.open()],
 		["⚙ OPTIONS [P]", open_pause],
 		["📜 WHAT'S NEW", func(): show_patch(true)]]
