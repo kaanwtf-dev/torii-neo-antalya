@@ -22,7 +22,11 @@
 "Buyurun"
 ],
 "a": 0,
-"x": "güle güle is said TO the leaver"
+"x": "güle güle is said TO the leaver",
+"tr": "Güle güle",
+"en": "Bye! (said TO the one leaving)",
+"y": "[b]Güle güle[/b] = \"go smiling\" — the one who STAYS says it to the one who leaves. The leaver says [b]Hoşça kal[/b].",
+"p": "🚪👋😊"
 },
 {
 "q": "\"Good morning\" =",
@@ -32,7 +36,12 @@
 "Hoşça kal",
 "Teşekkürler"
 ],
-"a": 0
+"a": 0,
+"tr": "Günaydın",
+"en": "Good morning",
+"y": "[b]Gün[/b] (day) + [b]aydın[/b] (bright): \"a bright day\" — only in the morning.",
+"p": "🌅☀️",
+"s": "Gün·aydın"
 }
 ]
 },
@@ -53,7 +62,11 @@
 "Su mu var?",
 "Var su mı?"
 ],
-"a": 0
+"a": 0,
+"tr": "Su var mı?",
+"en": "Is there any water?",
+"y": "[b]var[/b] = there is, [b]mı[/b] makes it a question. The question word goes right AFTER the thing it asks about.",
+"p": "💧❓"
 },
 {
 "q": "The café is out of tea. They say:",
@@ -63,7 +76,11 @@
 "Çay mı",
 "Çay lütfen"
 ],
-"a": 0
+"a": 0,
+"tr": "Çay yok",
+"en": "There's no tea.",
+"y": "[b]yok[/b] = there isn't / none. It's the opposite of [b]var[/b], and it goes LAST.",
+"p": "🍵🚫"
 }
 ]
 },
@@ -85,7 +102,12 @@
 "müsün"
 ],
 "a": 0,
-"x": "u → mu"
+"x": "u → mu",
+"tr": "Yorgun musun?",
+"en": "Are you tired?",
+"y": "Question ending follows vowel harmony: last vowel in yorg[b]u[/b]n is [b]u[/b] → [b]mu[/b], + [b]-sun[/b] = you → [b]musun[/b].",
+"p": "😴❓",
+"s": "Yorgun mu·sun"
 },
 {
 "q": "Which is TRUE about Turkish questions?",
@@ -95,7 +117,11 @@
 "You raise the first word",
 "You add -ler"
 ],
-"a": 0
+"a": 0,
+"tr": "Ekmek var mı?",
+"en": "Is there any bread?",
+"y": "Turkish keeps the normal order and just adds [b]mı / mi / mu / mü[/b] after the word you ask about. No flipping words like English.",
+"p": "❓"
 }
 ]
 }
@@ -123,7 +149,12 @@
 "Hemşireler"
 ],
 "a": 0,
-"x": "vowel + y + im"
+"x": "vowel + y + im",
+"tr": "Hemşireyim",
+"en": "I am a nurse",
+"y": "After a vowel (hemşir[b]e[/b]) a buffer [b]y[/b] joins the ending: e → [b]-yim[/b] = I am.",
+"p": "👩‍⚕️",
+"s": "Hemşire·y·im"
 },
 {
 "q": "\"She is a doctor\" (doktor) =",
@@ -134,7 +165,11 @@
 "Doktoruz"
 ],
 "a": 0,
-"x": "he/she takes NO ending"
+"x": "he/she takes NO ending",
+"tr": "Doktor",
+"en": "She is a doctor",
+"y": "He / she / it gets NO ending: [b]Doktor[/b] alone = \"she is a doctor\".",
+"p": "👩‍⚕️"
 }
 ]
 },
@@ -155,7 +190,12 @@
 "Antalyada",
 "Antalyalar"
 ],
-"a": 0
+"a": 0,
+"tr": "Antalyalıyım",
+"en": "I am from Antalya",
+"y": "[b]-lı[/b] = from (a place), + [b]-yım[/b] = I am. Last vowel a → ı.",
+"p": "📍🏙️",
+"s": "Antalya·lı·yım"
 },
 {
 "q": "\"Pleased to meet you\" =",
@@ -165,7 +205,12 @@
 "Buyurun",
 "Afiyet olsun"
 ],
-"a": 0
+"a": 0,
+"tr": "Memnun oldum",
+"en": "Pleased to meet you",
+"y": "[b]Memnun oldum[/b] = \"I became pleased\" — said when you first meet someone.",
+"p": "🤝😊",
+"s": "Memnun ol·du·m"
 }
 ]
 },
@@ -186,7 +231,11 @@
 "köpek üç",
 "üçler köpek"
 ],
-"a": 0
+"a": 0,
+"tr": "üç köpek",
+"en": "Three dogs",
+"y": "After a number the noun stays SINGULAR: üç köpek, never \"köpekler\".",
+"p": "3️⃣🐕"
 },
 {
 "q": "What is [b]on yedi[/b]?",
@@ -196,7 +245,11 @@
 "107",
 "7"
 ],
-"a": 0
+"a": 0,
+"tr": "on yedi",
+"en": "seventeen (17)",
+"y": "Numbers just stack: [b]on[/b] (10) + [b]yedi[/b] (7) = 17. Big number first.",
+"p": "🔟➕7️⃣"
 }
 ]
 }
@@ -223,7 +276,11 @@
 "Buyurun",
 "Bir şey değil"
 ],
-"a": 0
+"a": 0,
+"tr": "Hesap lütfen.",
+"en": "The bill, please.",
+"y": "[b]Hesap[/b] = the bill, + [b]lütfen[/b] at the end.",
+"p": "🧾🙏"
 },
 {
 "q": "\"Enjoy your meal!\" =",
@@ -233,7 +290,11 @@
 "Memnun oldum",
 "Kolay gelsin"
 ],
-"a": 0
+"a": 0,
+"tr": "Afiyet olsun",
+"en": "Enjoy your meal!",
+"y": "[b]Afiyet olsun[/b] = \"may it be health\" — said to someone eating.",
+"p": "🍽️😋"
 }
 ]
 },
@@ -254,7 +315,12 @@
 "Gidiyor",
 "Gidin"
 ],
-"a": 0
+"a": 0,
+"tr": "Gitme!",
+"en": "Don't go!",
+"y": "Negative command: stem + [b]-me / -ma[/b]. git → [b]gitme[/b] = don't go.",
+"p": "🚫🚶",
+"s": "Git·me"
 },
 {
 "q": "Polite \"please come in\" =",
@@ -264,7 +330,11 @@
 "Dur",
 "Bakma"
 ],
-"a": 0
+"a": 0,
+"tr": "Buyurun",
+"en": "Please, come in",
+"y": "[b]Buyurun[/b] = come in / go ahead (polite). The others are commands: dur = stop, bakma = don't look.",
+"p": "🚪🙌"
 }
 ]
 },
@@ -285,7 +355,12 @@
 "Düz gidin",
 "Burada durun"
 ],
-"a": 0
+"a": 0,
+"tr": "Sola dönün",
+"en": "Turn left",
+"y": "[b]sol-a[/b] = to the left (-a = to), [b]dön-ün[/b] = turn (polite).",
+"p": "⬅️↩️",
+"s": "Sol·a dön·ün"
 },
 {
 "q": "[b]düz[/b] means:",
@@ -295,7 +370,11 @@
 "left",
 "back"
 ],
-"a": 0
+"a": 0,
+"tr": "düz",
+"en": "straight",
+"y": "[b]düz[/b] = straight (ahead). [b]sağ[/b] = right, [b]sol[/b] = left.",
+"p": "⬆️"
 }
 ]
 }
@@ -323,7 +402,12 @@
 "Gitti"
 ],
 "a": 0,
-"x": "t softens to d"
+"x": "t softens to d",
+"tr": "Gidiyor",
+"en": "She is going",
+"y": "[b]git[/b] + [b]-iyor[/b]: the t softens to [b]d[/b] before a vowel → [b]gidiyor[/b].",
+"p": "🚶▶️",
+"s": "Gid·iyor"
 },
 {
 "q": "\"I am dancing\" (dans etmek) =",
@@ -333,7 +417,12 @@
 "Dans ettim",
 "Dans edeceğim"
 ],
-"a": 0
+"a": 0,
+"tr": "Dans ediyorum",
+"en": "I am dancing",
+"y": "[b]et[/b] → [b]ed[/b] before a vowel (t softens), + [b]-iyor[/b] + [b]-um[/b].",
+"p": "💃▶️",
+"s": "Dans ed·iyor·um"
 }
 ]
 },
@@ -354,7 +443,12 @@
 "Çay içmedim",
 "Çay yok"
 ],
-"a": 0
+"a": 0,
+"tr": "Çay içmiyorum",
+"en": "I am not drinking tea",
+"y": "Negative [b]-mi-[/b] goes BEFORE -yor: iç + mi + yor + um.",
+"p": "🍵🚫",
+"s": "Çay iç·mi·yor·um"
 },
 {
 "q": "\"He is not coming\" =",
@@ -364,7 +458,12 @@
 "Gelmez",
 "Gelmedi"
 ],
-"a": 0
+"a": 0,
+"tr": "Gelmiyor",
+"en": "He is not coming",
+"y": "gel + [b]-mi[/b] (not) + [b]-yor[/b] (now). No ending = he/she.",
+"p": "🚫🚶",
+"s": "Gel·mi·yor"
 }
 ]
 },
@@ -385,7 +484,12 @@
 "Bisikletim yok",
 "Bisiklet istiyorum"
 ],
-"a": 0
+"a": 0,
+"tr": "Bir bisikletim var",
+"en": "I have a bicycle",
+"y": "\"I have\" = [b]my X exists[/b]: bisiklet-[b]im[/b] var.",
+"p": "🚲✅",
+"s": "Bir bisiklet·im var"
 },
 {
 "q": "\"your bag\" (çanta) =",
@@ -395,7 +499,12 @@
 "onun çantası",
 "çantalar"
 ],
-"a": 0
+"a": 0,
+"tr": "senin çantan",
+"en": "your bag",
+"y": "Your = [b]-(i)n[/b]: çanta (ends in a vowel) → çanta[b]n[/b]. [b]senin[/b] = your.",
+"p": "👜👉",
+"s": "senin çanta·n"
 }
 ]
 }
@@ -422,7 +531,12 @@
 "Simit alacağım",
 "Simit al"
 ],
-"a": 0
+"a": 0,
+"tr": "Simit aldım",
+"en": "I bought a simit",
+"y": "Past = [b]-dı / -di / -du / -dü[/b]: al + dı + m (I).",
+"p": "🥯⏪",
+"s": "Simit al·dı·m"
 },
 {
 "q": "\"We didn't go\" =",
@@ -432,7 +546,12 @@
 "Gitmiyoruz",
 "Gideceğiz"
 ],
-"a": 0
+"a": 0,
+"tr": "Gitmedik",
+"en": "We didn't go",
+"y": "Negative [b]-me[/b] + past [b]-di[/b] + [b]-k[/b] (we). git·me·di·k.",
+"p": "🚫🚶⏪",
+"s": "Git·me·di·k"
 }
 ]
 },
@@ -453,7 +572,11 @@
 "Ne kadar?",
 "Nerede?"
 ],
-"a": 0
+"a": 0,
+"tr": "Saat kaç?",
+"en": "What time is it?",
+"y": "[b]Saat[/b] = hour / clock, [b]kaç[/b] = how many: \"hour how-many?\"",
+"p": "🕐❓"
 },
 {
 "q": "[b]buçuk[/b] means:",
@@ -463,7 +586,11 @@
 "o'clock",
 "noon"
 ],
-"a": 0
+"a": 0,
+"tr": "buçuk",
+"en": "half past",
+"y": "[b]buçuk[/b] = and a half: Üç buçuk = half past three.",
+"p": "🕞"
 }
 ]
 },
@@ -484,7 +611,12 @@
 "Arkadaşım var",
 "Arkadaş mı?"
 ],
-"a": 0
+"a": 0,
+"tr": "Bu benim arkadaşım",
+"en": "This is my friend",
+"y": "[b]arkadaş-ım[/b] = my friend. [b]Bu[/b] = this.",
+"p": "👉🧑‍🤝‍🧑",
+"s": "Bu benim arkadaş·ım"
 },
 {
 "q": "Someone says \"Memnun oldum\". You reply:",
@@ -494,7 +626,11 @@
 "Buyurun",
 "Güle güle"
 ],
-"a": 0
+"a": 0,
+"tr": "Ben de.",
+"en": "Me too.",
+"y": "[b]Ben de[/b] = me too. Reply to \"Memnun oldum\" (pleased to meet you).",
+"p": "🙋‍♀️➕"
 }
 ]
 }
@@ -521,7 +657,12 @@
 "Plaja gittim",
 "Plaja git"
 ],
-"a": 0
+"a": 0,
+"tr": "Plaja gideceğim",
+"en": "I will go to the beach",
+"y": "Future = [b]-ecek / -acak[/b]: git → gid + eceğ + im (k → ğ before a vowel).",
+"p": "🏖️⏩",
+"s": "Plaj·a gid·eceğ·im"
 },
 {
 "q": "\"We will eat\" (yemek) =",
@@ -531,7 +672,12 @@
 "Yiyoruz",
 "Yiyin"
 ],
-"a": 0
+"a": 0,
+"tr": "Yiyeceğiz",
+"en": "We will eat",
+"y": "ye → [b]yi[/b] + [b]-yeceğ[/b] + [b]-iz[/b] (we will eat).",
+"p": "🍽️⏩",
+"s": "Yi·yeceğ·iz"
 }
 ]
 },
@@ -552,7 +698,12 @@
 "Dans etti",
 "Dans et"
 ],
-"a": 0
+"a": 0,
+"tr": "Dans edelim!",
+"en": "Let's dance!",
+"y": "Let's = [b]-elim / -alım[/b]: ed + elim.",
+"p": "💃🎉",
+"s": "Dans ed·elim"
 },
 {
 "q": "[b]Hadi bakalım![/b] roughly means:",
@@ -562,7 +713,12 @@
 "I'm sorry",
 "How much?"
 ],
-"a": 0
+"a": 0,
+"tr": "Hadi bakalım!",
+"en": "Come on then!",
+"y": "[b]Hadi[/b] = come on, [b]bakalım[/b] = let's see.",
+"p": "💪🔥",
+"s": "Hadi bak·alım"
 }
 ]
 },
@@ -583,7 +739,12 @@
 "denizin üstünde",
 "denizin içinde"
 ],
-"a": 0
+"a": 0,
+"tr": "denizin yanında",
+"en": "next to the sea",
+"y": "[b]yan[/b] = side → [b]denizin yanında[/b] = at the sea's side.",
+"p": "🌊⬅️",
+"s": "deniz·in yan·ın·da"
 },
 {
 "q": "[b]arkasında[/b] =",
@@ -593,7 +754,12 @@
 "inside",
 "on top"
 ],
-"a": 0
+"a": 0,
+"tr": "arkasında",
+"en": "behind",
+"y": "[b]arka[/b] = back → [b]arkasında[/b] = at its back = behind.",
+"p": "🔙",
+"s": "arka·sı·n·da"
 }
 ]
 }
@@ -620,7 +786,12 @@
 "Yardım ediyorum",
 "Yardım var mı?"
 ],
-"a": 0
+"a": 0,
+"tr": "Yardım eder misiniz?",
+"en": "Would you help?",
+"y": "Polite request = [b]-er misiniz?[/b] \"Would you…?\"",
+"p": "🆘🙏",
+"s": "Yardım ed·er misiniz"
 },
 {
 "q": "Which is the POLITEST?",
@@ -630,7 +801,12 @@
 "Açma",
 "Açtım"
 ],
-"a": 0
+"a": 0,
+"tr": "Açar mısınız?",
+"en": "Would you open it?",
+"y": "[b]-ar mısınız?[/b] = \"would you…?\" — the politest. [b]Aç![/b] is a bare command.",
+"p": "🚪🙏",
+"s": "Aç·ar mı·sınız"
 }
 ]
 },
@@ -651,7 +827,12 @@
 "Yedim",
 "Ye!"
 ],
-"a": 0
+"a": 0,
+"tr": "Yemek istiyorum",
+"en": "I want to eat",
+"y": "Want to = [b]verb-mek[/b] + [b]istiyorum[/b].",
+"p": "🍽️🙋",
+"s": "Yemek ist·iyor·um"
 },
 {
 "q": "\"I don't want to dance\" =",
@@ -661,7 +842,12 @@
 "Dans etmedim",
 "Dans etme"
 ],
-"a": 0
+"a": 0,
+"tr": "Dans etmek istemiyorum",
+"en": "I don't want to dance",
+"y": "Not want = [b]istemiyorum[/b] (iste + mi + yor + um).",
+"p": "💃🚫",
+"s": "Dans etmek iste·mi·yor·um"
 }
 ]
 },
@@ -682,7 +868,11 @@
 "yesterday",
 "finally"
 ],
-"a": 0
+"a": 0,
+"tr": "birden",
+"en": "suddenly",
+"y": "[b]birden[/b] = suddenly (\"from one\").",
+"p": "⚡"
 },
 {
 "q": "\"then / after that\" =",
@@ -692,7 +882,11 @@
 "şimdi",
 "hiç"
 ],
-"a": 0
+"a": 0,
+"tr": "sonra",
+"en": "then / after that",
+"y": "[b]sonra[/b] = then / after. [b]önce[/b] = before.",
+"p": "➡️⏩"
 }
 ]
 }
@@ -719,7 +913,12 @@
 "Dans ettim",
 "Dans edemem"
 ],
-"a": 0
+"a": 0,
+"tr": "Dans edebilirim",
+"en": "I can dance",
+"y": "Can = [b]-ebil[/b]: ed + ebil + ir + im.",
+"p": "💃✅",
+"s": "Dans ed·ebil·ir·im"
 },
 {
 "q": "\"I can't come\" =",
@@ -729,7 +928,12 @@
 "Geliyorum",
 "Geldim"
 ],
-"a": 0
+"a": 0,
+"tr": "Gelemem",
+"en": "I can't come",
+"y": "Can't = [b]-eme[/b]: gel + em + em (I can't).",
+"p": "🚫🚶",
+"s": "Gel·eme·m"
 }
 ]
 },
@@ -750,7 +954,12 @@
 "çok ucuz",
 "ucuzlar"
 ],
-"a": 0
+"a": 0,
+"tr": "bundan daha ucuz",
+"en": "cheaper than this",
+"y": "[b]bun-dan[/b] = than this (-dan = from/than) + [b]daha[/b] = more.",
+"p": "⬇️💸",
+"s": "Bun·dan daha ucuz"
 },
 {
 "q": "[b]en[/b] marks:",
@@ -760,7 +969,11 @@
 "a question",
 "the past"
 ],
-"a": 0
+"a": 0,
+"tr": "en güzel",
+"en": "the most beautiful",
+"y": "[b]en güzel[/b] = the most beautiful. [b]daha[/b] = more.",
+"p": "🥇"
 }
 ]
 },
@@ -781,7 +994,11 @@
 "Güzel değil",
 "Çok güzel var"
 ],
-"a": 0
+"a": 0,
+"tr": "Ne kadar güzel!",
+"en": "How beautiful!",
+"y": "[b]Ne kadar[/b] + adjective = how…!",
+"p": "😍"
 },
 {
 "q": "[b]Maşallah[/b] is said to:",
@@ -791,7 +1008,11 @@
 "order food",
 "apologize"
 ],
-"a": 0
+"a": 0,
+"tr": "Maşallah!",
+"en": "Wonderful! (warding off the evil eye)",
+"y": "Said when praising something — so the evil eye ([b]nazar[/b]) doesn't touch it.",
+"p": "🧿✨"
 }
 ]
 }
@@ -818,7 +1039,12 @@
 "Çalıştım",
 "Çalış!"
 ],
-"a": 0
+"a": 0,
+"tr": "Çalışmalıyım",
+"en": "I must work",
+"y": "Must = [b]-malı[/b] + [b]-yım[/b].",
+"p": "💼❗",
+"s": "Çalış·malı·yım"
 },
 {
 "q": "[b]lazım[/b] means:",
@@ -828,7 +1054,11 @@
 "tired",
 "expensive"
 ],
-"a": 0
+"a": 0,
+"tr": "lazım",
+"en": "necessary",
+"y": "[b]lazım[/b] = needed: Su lazım = water is needed.",
+"p": "❗"
 }
 ]
 },
@@ -849,7 +1079,12 @@
 "Dansı sevdim",
 "Dans edeceğim"
 ],
-"a": 0
+"a": 0,
+"tr": "Dans etmeyi seviyorum",
+"en": "I love dancing",
+"y": "Love doing = [b]verb-meyi[/b] + sevmek.",
+"p": "💃❤️",
+"s": "Dans et·me·yi sev·iyor·um"
 },
 {
 "q": "\"I love my dog\" =",
@@ -859,7 +1094,12 @@
 "Köpek seviyor",
 "Köpeği sev"
 ],
-"a": 0
+"a": 0,
+"tr": "Köpeğimi seviyorum",
+"en": "I love my dog",
+"y": "The object gets [b]-i[/b]: köpeğim-[b]i[/b].",
+"p": "🐕❤️",
+"s": "Köpeğ·im·i sev·iyor·um"
 }
 ]
 },
@@ -880,7 +1120,11 @@
 "Güle güle",
 "Kolay gelsin"
 ],
-"a": 0
+"a": 0,
+"tr": "Geçmiş olsun!",
+"en": "Get well soon!",
+"y": "[b]Geçmiş olsun[/b] = \"may it have passed\" — for the sick or someone who had bad luck.",
+"p": "🤒💐"
 },
 {
 "q": "[b]Bence[/b] =",
@@ -890,7 +1134,12 @@
 "maybe",
 "again"
 ],
-"a": 0
+"a": 0,
+"tr": "Bence",
+"en": "in my opinion",
+"y": "[b]ben[/b] + [b]-ce[/b] = \"by me\" = in my opinion.",
+"p": "💭",
+"s": "Ben·ce"
 }
 ]
 }
@@ -917,7 +1166,12 @@
 "istedin",
 "iste"
 ],
-"a": 0
+"a": 0,
+"tr": "istersen",
+"en": "if you want",
+"y": "[b]-se / -sa[/b] = if: ister + sen.",
+"p": "🤷",
+"s": "İster·se·n"
 },
 {
 "q": "[b]eğer[/b] is:",
@@ -927,7 +1181,11 @@
 "a past marker",
 "a question word"
 ],
-"a": 0
+"a": 0,
+"tr": "Eğer gelirsen…",
+"en": "If you come…",
+"y": "[b]eğer[/b] is optional; the ending [b]-se[/b] already means \"if\".",
+"p": "🤷"
 }
 ]
 },
@@ -948,7 +1206,12 @@
 "Yardım et",
 "Yardım var"
 ],
-"a": 0
+"a": 0,
+"tr": "Yardıma ihtiyacım var",
+"en": "I need help",
+"y": "[b]ihtiyacım var[/b] = I have a need; the thing takes [b]-a[/b]: yardım-a.",
+"p": "🆘",
+"s": "Yardım·a ihtiyac·ım var"
 },
 {
 "q": "Before [b]ihtiyacım var[/b] the noun takes:",
@@ -958,7 +1221,11 @@
 "-den (ablative)",
 "nothing"
 ],
-"a": 0
+"a": 0,
+"tr": "Yardıma ihtiyacım var.",
+"en": "I need help.",
+"y": "The thing you need takes [b]-e / -a[/b] (to): yardım-a.",
+"p": "➡️"
 }
 ]
 },
@@ -979,7 +1246,12 @@
 "future",
 "imperative"
 ],
-"a": 0
+"a": 0,
+"tr": "Bir saattir bekliyorum.",
+"en": "I've been waiting for an hour.",
+"y": "Still going on → [b]present -iyor[/b] + [b]-dir[/b] for \"for (a time)\".",
+"p": "⏳▶️",
+"s": "Bir saat·tir bekl·iyor·um"
 },
 {
 "q": "[b]Ne kadar zamandır?[/b] =",
@@ -989,7 +1261,11 @@
 "Where?",
 "Why?"
 ],
-"a": 0
+"a": 0,
+"tr": "Ne kadar zamandır?",
+"en": "For how long?",
+"y": "[b]zaman[/b] = time, [b]-dır[/b] = for: since how much time?",
+"p": "⏳❓"
 }
 ]
 }
@@ -1016,7 +1292,12 @@
 "Afiyet olsun",
 "Güle güle"
 ],
-"a": 0
+"a": 0,
+"tr": "Affedersiniz!",
+"en": "Excuse me! / Sorry!",
+"y": "[b]Affedersiniz[/b] = \"you'll forgive\" — sorry / excuse me.",
+"p": "🙇",
+"s": "Affed·er·siniz"
 },
 {
 "q": "\"I apologize\" =",
@@ -1026,7 +1307,12 @@
 "Memnun oldum",
 "Hoş geldin"
 ],
-"a": 0
+"a": 0,
+"tr": "Özür dilerim",
+"en": "I apologize",
+"y": "[b]Özür dilerim[/b] = I ask for pardon.",
+"p": "🙇",
+"s": "Özür dil·er·im"
 }
 ]
 },
@@ -1047,7 +1333,12 @@
 "Gel dedi mi",
 "Gelecek"
 ],
-"a": 0
+"a": 0,
+"tr": "Geldiğini söyledi",
+"en": "She said she was coming",
+"y": "[b]gel-diğ-i-ni[/b] = that she came/comes; [b]söyledi[/b] = she said.",
+"p": "🗣️🚶",
+"s": "Gel·diğ·i·ni söyle·di"
 },
 {
 "q": "Reported clauses come:",
@@ -1057,7 +1348,11 @@
 "at the start only",
 "never"
 ],
-"a": 0
+"a": 0,
+"tr": "Geldiğini söyledi.",
+"en": "She said she was coming.",
+"y": "The reported bit (geldiğini) comes FIRST; [b]söyledi[/b] (said) last.",
+"p": "🗣️"
 }
 ]
 },
@@ -1093,7 +1388,12 @@
 "dans kızı",
 "kız ki dans"
 ],
-"a": 0
+"a": 0,
+"tr": "dans eden kız",
+"en": "the girl who is dancing",
+"y": "Who-is-dancing = [b]dans eden[/b]: verb + [b]-en[/b] BEFORE the noun.",
+"p": "💃👧",
+"s": "dans ed·en kız"
 },
 {
 "q": "Turkish relative clauses go:",
@@ -1103,7 +1403,11 @@
 "at sentence end",
 "with ki only"
 ],
-"a": 0
+"a": 0,
+"tr": "dans eden kız",
+"en": "the girl who is dancing",
+"y": "The describing bit comes BEFORE the noun: dans eden → kız.",
+"p": "👧⬅️"
 }
 ]
 },
@@ -1124,7 +1428,12 @@
 "Gidiyor gördüm",
 "Git gör"
 ],
-"a": 0
+"a": 0,
+"tr": "Gidip gördüm",
+"en": "I went and saw",
+"y": "[b]-ip[/b] = and (then): git → gid + ip.",
+"p": "🚶➡️👀",
+"s": "Gid·ip gör·dü·m"
 },
 {
 "q": "With -ip, tense is carried by:",
@@ -1134,7 +1443,11 @@
 "both verbs",
 "neither"
 ],
-"a": 0
+"a": 0,
+"tr": "Gidip gördüm.",
+"en": "I went and saw.",
+"y": "[b]-ip[/b] has no tense; the LAST verb (gördüm) carries it.",
+"p": "➡️⏪"
 }
 ]
 },
@@ -1170,7 +1483,12 @@
 "Bekleyeceğim",
 "Beklerim"
 ],
-"a": 0
+"a": 0,
+"tr": "Bekliyordum",
+"en": "I was waiting",
+"y": "Was -ing = [b]-iyordu[/b]: bekl + iyor + du + m.",
+"p": "⏳⏪",
+"s": "Bekl·iyor·du·m"
 },
 {
 "q": "For a sudden completed event you use:",
@@ -1180,7 +1498,11 @@
 "-ecek",
 "-meli"
 ],
-"a": 0
+"a": 0,
+"tr": "Birden durdum.",
+"en": "Suddenly I stopped.",
+"y": "Sudden, finished event = [b]-di[/b]. Background \"was -ing\" = -iyordu.",
+"p": "⚡⏪"
 }
 ]
 },
@@ -1201,7 +1523,11 @@
 "-iyor",
 "-ecek"
 ],
-"a": 0
+"a": 0,
+"tr": "Gitmiş.",
+"en": "Apparently she left.",
+"y": "[b]-miş[/b] = I heard it / didn't see it myself.",
+"p": "👂"
 },
 {
 "q": "\"Apparently she left\" =",
@@ -1211,7 +1537,12 @@
 "Gidiyor",
 "Gidecek"
 ],
-"a": 0
+"a": 0,
+"tr": "Gitmiş",
+"en": "Apparently she left",
+"y": "[b]-miş[/b] = apparently: git + miş.",
+"p": "👂🚶",
+"s": "Git·miş"
 }
 ]
 },
@@ -1247,7 +1578,12 @@
 "Burada oturdum",
 "Burada otur"
 ],
-"a": 0
+"a": 0,
+"tr": "Burada otururdum",
+"en": "I used to live here",
+"y": "Used to = [b]-urdu[/b] (aorist + past): otur + ur + du + m.",
+"p": "🏠⏪",
+"s": "Burada otur·ur·du·m"
 },
 {
 "q": "[b]çocukken[/b] =",
@@ -1257,7 +1593,12 @@
 "children",
 "childish"
 ],
-"a": 0
+"a": 0,
+"tr": "çocukken",
+"en": "when I was a child",
+"y": "[b]-ken[/b] = while / when (being).",
+"p": "🧸",
+"s": "Çocuk·ken"
 }
 ]
 },
@@ -1278,7 +1619,12 @@
 "my hair grew",
 "I will cut it"
 ],
-"a": 0
+"a": 0,
+"tr": "Saçımı kestirdim.",
+"en": "I had my hair cut.",
+"y": "[b]-tir[/b] (causative) = made someone do it.",
+"p": "💇",
+"s": "Saç·ım·ı kes·tir·di·m"
 },
 {
 "q": "[i]öl[/i] = to die. [i]öldür[/i] =",
@@ -1288,7 +1634,12 @@
 "to almost die",
 "to revive"
 ],
-"a": 0
+"a": 0,
+"tr": "öldür",
+"en": "to kill (make die)",
+"y": "Causative [b]-dür[/b] = make (it) happen: öl → öldür.",
+"p": "☠️",
+"s": "Öl·dür"
 }
 ]
 },
@@ -1324,7 +1675,12 @@
 "Yazıyor",
 "Yazacak"
 ],
-"a": 0
+"a": 0,
+"tr": "Yazıldı",
+"en": "It was written",
+"y": "Passive = [b]-ıl[/b] + past [b]-dı[/b].",
+"p": "✍️⏪",
+"s": "Yaz·ıl·dı"
 },
 {
 "q": "[b]tarafından[/b] marks:",
@@ -1334,7 +1690,11 @@
 "the time",
 "the reason"
 ],
-"a": 0
+"a": 0,
+"tr": "tarafından",
+"en": "by (the doer)",
+"y": "[b]X tarafından[/b] = by X (who did it).",
+"p": "🧑‍🎨"
 }
 ]
 },
@@ -1355,7 +1715,12 @@
 "musical",
 "to play music"
 ],
-"a": 0
+"a": 0,
+"tr": "müzisyen / müzikçi",
+"en": "musician",
+"y": "[b]-ci[/b] = the person who does it.",
+"p": "🎸🧑",
+"s": "Müzik·çi"
 },
 {
 "q": "[i]arkadaş[/i] (friend) + -lık =",
@@ -1365,7 +1730,12 @@
 "friends",
 "befriend"
 ],
-"a": 0
+"a": 0,
+"tr": "arkadaşlık",
+"en": "friendship",
+"y": "[b]-lık[/b] makes a thing / idea: friend → friendship.",
+"p": "🧑‍🤝‍🧑",
+"s": "Arkadaş·lık"
 }
 ]
 },
@@ -1401,7 +1771,12 @@
 "Bildim",
 "Bileceğim"
 ],
-"a": 0
+"a": 0,
+"tr": "Bilseydim",
+"en": "If I had known",
+"y": "If only / had = [b]-seydi[/b] + [b]-m[/b].",
+"p": "🤔⏪",
+"s": "Bil·seydi·m"
 },
 {
 "q": "\"I wouldn't have gone\" =",
@@ -1411,7 +1786,12 @@
 "Gitmiyorum",
 "Gitmem"
 ],
-"a": 0
+"a": 0,
+"tr": "Gitmezdim",
+"en": "I wouldn't have gone",
+"y": "Wouldn't have = [b]-mezdi[/b] + [b]-m[/b].",
+"p": "🚫🚶⏪",
+"s": "Git·mez·di·m"
 }
 ]
 },
@@ -1432,7 +1812,11 @@
 "always",
 "why"
 ],
-"a": 0
+"a": 0,
+"tr": "Keşke",
+"en": "if only",
+"y": "[b]Keşke[/b] = if only / I wish.",
+"p": "🙏💭"
 },
 {
 "q": "\"I love you\" =",
@@ -1442,7 +1826,12 @@
 "Seni gördüm",
 "Sensiz"
 ],
-"a": 0
+"a": 0,
+"tr": "Seni seviyorum",
+"en": "I love you",
+"y": "[b]Seni[/b] (you, object) + [b]seviyorum[/b] (I love).",
+"p": "❤️",
+"s": "Sen·i sev·iyor·um"
 }
 ]
 },
@@ -1465,21 +1854,33 @@
 "a": [
 "merhaba"
 ],
-"x": "merhaba"
+"x": "merhaba",
+"tr": "merhaba",
+"en": "Hello (informal)",
+"y": "[b]Merhaba[/b] = hello — works any time of day, with anyone.",
+"p": "👋"
 },
 {
 "f": "Is there any bread? = Ekmek ___ mı?",
 "a": [
 "var"
 ],
-"x": "var mı = is there"
+"x": "var mı = is there",
+"tr": "Ekmek var mı?",
+"en": "Is there any bread?",
+"y": "[b]var[/b] = there is. Add [b]mı[/b] and it becomes \"is there?\" — perfect for shops.",
+"p": "🍞❓"
 },
 {
 "f": "There is no tea. = Çay ___",
 "a": [
 "yok"
 ],
-"x": "yok = there isn't"
+"x": "yok = there isn't",
+"tr": "Çay yok",
+"en": "There is no tea.",
+"y": "[b]yok[/b] = there isn't / we're out. Thing first, [b]yok[/b] last.",
+"p": "🍵🚫"
 },
 {
 "q": "\"Good day\" =",
@@ -1489,7 +1890,12 @@
 "Hoşça kal",
 "Buyurun"
 ],
-"a": 0
+"a": 0,
+"tr": "İyi günler",
+"en": "Good day",
+"y": "[b]İyi[/b] = good, [b]gün[/b] = day, [b]-ler[/b] = plural: literally \"good days\".",
+"p": "☀️👍",
+"s": "İyi gün·ler"
 },
 {
 "q": "The shopkeeper invites you in with:",
@@ -1499,7 +1905,11 @@
 "Yok",
 "Lütfen"
 ],
-"a": 0
+"a": 0,
+"tr": "Buyurun!",
+"en": "Go ahead! / Come in! / How can I help?",
+"y": "[b]Buyurun[/b] = \"please, go ahead\" — shopkeepers, waiters and hosts say it all the time.",
+"p": "🛍️🙌"
 },
 {
 "q": "\"See you\" =",
@@ -1509,7 +1919,12 @@
 "Efendim",
 "Var"
 ],
-"a": 0
+"a": 0,
+"tr": "Görüşürüz",
+"en": "See you",
+"y": "[b]Görüşürüz[/b] = \"we'll see each other\" (görüş = meet up, [b]-ürüz[/b] = we will).",
+"p": "👀🔜",
+"s": "Görüş·ür·üz"
 },
 {
 "w": [
@@ -1517,21 +1932,33 @@
 "var",
 "mı"
 ],
-"x": "the mi word goes last"
+"x": "the mi word goes last",
+"tr": "Ekmek var mı?",
+"en": "Is there any bread?",
+"y": "Thing → [b]var[/b] → [b]mı[/b]. The question word always comes last here.",
+"p": "🍞❓"
 },
 {
 "w": [
 "Çay",
 "yok"
 ],
-"x": "yok closes the sentence"
+"x": "yok closes the sentence",
+"tr": "Çay yok.",
+"en": "There's no tea.",
+"y": "Thing first, [b]yok[/b] closes the sentence.",
+"p": "🍵🚫"
 },
 {
 "f": "\"please\" = ___",
 "a": [
 "lütfen"
 ],
-"x": "lütfen"
+"x": "lütfen",
+"tr": "lütfen",
+"en": "please",
+"y": "[b]Lütfen[/b] = please. In requests it usually goes at the END: \"Bir çay, lütfen.\"",
+"p": "🙏"
 },
 {
 "q": "Which means \"thank you\"?",
@@ -1541,14 +1968,24 @@
 "Efendim",
 "Yok"
 ],
-"a": 0
+"a": 0,
+"tr": "Teşekkürler",
+"en": "Thanks",
+"y": "[b]Teşekkürler[/b] = thanks (from teşekkür + [b]-ler[/b]). Longer and more polite: [b]Teşekkür ederim[/b].",
+"p": "🙏💛",
+"s": "Teşekkür·ler"
 },
 {
 "f": "Good night = İyi ___",
 "a": [
 "geceler"
 ],
-"x": "gece = night"
+"x": "gece = night",
+"tr": "İyi geceler",
+"en": "Good night",
+"y": "[b]Gece[/b] = night, [b]-ler[/b] = plural: \"good nights\". Said when going to bed or leaving late.",
+"p": "🌙😴",
+"s": "İyi gece·ler"
 },
 {
 "q": "You are the one leaving. You say:",
@@ -1558,7 +1995,11 @@
 "Buyurun",
 "Var mı"
 ],
-"a": 0
+"a": 0,
+"tr": "Hoşça kal",
+"en": "Goodbye (said by the one leaving)",
+"y": "[b]Hoşça kal[/b] = \"stay well\" — the LEAVER says it to the one who stays. They answer [b]Güle güle[/b].",
+"p": "🚶👋"
 },
 {
 "q": "\"sun\" =",
@@ -1568,7 +2009,11 @@
 "yıldız",
 "bulut"
 ],
-"a": 0
+"a": 0,
+"tr": "güneş",
+"en": "sun",
+"y": "[b]güneş[/b] = sun. ([b]ay[/b] = moon, [b]yıldız[/b] = star, [b]bulut[/b] = cloud.)",
+"p": "☀️"
 },
 {
 "q": "\"house\" =",
@@ -1578,14 +2023,23 @@
 "bahçe",
 "kapı"
 ],
-"a": 0
+"a": 0,
+"tr": "ev",
+"en": "house",
+"y": "[b]ev[/b] = house / home. \"Evim\" = my home.",
+"p": "🏠"
 },
 {
 "f": "Good morning = ___aydın",
 "a": [
 "gün"
 ],
-"x": "günaydın = day + bright"
+"x": "günaydın = day + bright",
+"tr": "günaydın",
+"en": "Good morning",
+"y": "[b]Gün[/b] = day + [b]aydın[/b] = bright → good morning.",
+"p": "🌅",
+"s": "Gün·aydın"
 },
 {
 "q": "A neighbour is a:",
@@ -1595,7 +2049,11 @@
 "öğretmen",
 "müşteri"
 ],
-"a": 0
+"a": 0,
+"tr": "komşu",
+"en": "neighbour",
+"y": "[b]komşu[/b] = neighbour. Neighbours matter a lot in Turkish life!",
+"p": "🏡🤝🏡"
 },
 {
 "w": [
@@ -1603,14 +2061,24 @@
 "benim",
 "evim"
 ],
-"x": "this / my / house"
+"x": "this / my / house",
+"tr": "Bu benim evim.",
+"en": "This is my house.",
+"y": "[b]Bu[/b] = this, [b]benim[/b] = my, [b]ev-im[/b] = my house. \"My\" shows twice: benim AND -im.",
+"p": "👉🏠",
+"s": "Bu benim ev·im"
 },
 {
 "f": "Thank you = Teşekkür ___",
 "a": [
 "ederim"
 ],
-"x": "teşekkür ederim"
+"x": "teşekkür ederim",
+"tr": "Teşekkür ederim",
+"en": "Thank you",
+"y": "[b]Teşekkür ederim[/b] = \"I do thanks\" — the polite thank you. ([b]ederim[/b] = I do.)",
+"p": "🙏",
+"s": "Teşekkür ed·er·im"
 }
 ],
 "2": [
@@ -1619,7 +2087,12 @@
 "a": [
 "yim"
 ],
-"x": "vowel + y + im"
+"x": "vowel + y + im",
+"tr": "Öğrenciyim",
+"en": "I am a student",
+"y": "After a vowel a [b]y[/b] joins the ending: öğrenci + y + im = I am a student.",
+"p": "🎓",
+"s": "Öğrenci·y·im"
 },
 {
 "f": "Are you Turkish? = Türk mü___?",
@@ -1627,7 +2100,12 @@
 "sün",
 "sun"
 ],
-"x": "-sün = you"
+"x": "-sün = you",
+"tr": "Türk müsün?",
+"en": "Are you Turkish?",
+"y": "Question word + person: [b]mü[/b] (after ü) + [b]-sün[/b] = you. ü → ü.",
+"p": "🇹🇷❓",
+"s": "Türk mü·sün"
 },
 {
 "q": "\"She is a doctor\" =",
@@ -1638,7 +2116,11 @@
 "Doktoruz"
 ],
 "a": 0,
-"x": "no ending for he/she"
+"x": "no ending for he/she",
+"tr": "Doktor",
+"en": "She is a doctor",
+"y": "He / she gets NO ending: [b]Doktor[/b] = she is a doctor.",
+"p": "👩‍⚕️"
 },
 {
 "q": "\"We are tired\" (yorgun) =",
@@ -1648,7 +2130,12 @@
 "Yorgunsun",
 "Yorgun"
 ],
-"a": 0
+"a": 0,
+"tr": "Yorgunuz",
+"en": "We are tired",
+"y": "[b]-uz[/b] = we are. Last vowel in yorg[b]u[/b]n is u → -uz.",
+"p": "😴😴",
+"s": "Yorgun·uz"
 },
 {
 "f": "Where are you from? = ___?",
@@ -1656,14 +2143,24 @@
 "nerelisiniz",
 "nerelisin"
 ],
-"x": "nereli + siniz"
+"x": "nereli + siniz",
+"tr": "nerelisiniz?",
+"en": "Where are you from?",
+"y": "[b]nere[/b] = where, [b]-li[/b] = from, [b]-siniz[/b] = you (polite). \"From-where-are-you?\"",
+"p": "🗺️❓",
+"s": "Nere·li·siniz"
 },
 {
 "f": "I am from Antalya = Antalya___",
 "a": [
 "lıyım"
 ],
-"x": "-lı + yım"
+"x": "-lı + yım",
+"tr": "Antalyalıyım",
+"en": "I am from Antalya",
+"y": "[b]-lı[/b] = from + [b]-yım[/b] = I am; a in Antaly[b]a[/b] → ı.",
+"p": "📍",
+"s": "Antalya·lı·yım"
 },
 {
 "q": "What is [b]yirmi bir[/b]?",
@@ -1673,7 +2170,11 @@
 "20",
 "31"
 ],
-"a": 0
+"a": 0,
+"tr": "yirmi bir",
+"en": "twenty-one (21)",
+"y": "[b]yirmi[/b] (20) + [b]bir[/b] (1) = 21. Tens first, then ones.",
+"p": "2️⃣0️⃣➕1️⃣"
 },
 {
 "q": "\"Five dogs\" =",
@@ -1683,28 +2184,45 @@
 "köpek beş",
 "beşler köpek"
 ],
-"a": 0
+"a": 0,
+"tr": "beş köpek",
+"en": "Five dogs",
+"y": "After a number: NO plural ending. beş köpek = five dogs.",
+"p": "5️⃣🐕"
 },
 {
 "f": "The number 7 = ___",
 "a": [
 "yedi"
 ],
-"x": "yedi"
+"x": "yedi",
+"tr": "yedi",
+"en": "The number 7",
+"y": "[b]yedi[/b] = 7. (bir, iki, üç, dört, beş, altı, yedi…)",
+"p": "7️⃣"
 },
 {
 "f": "The number 10 = ___",
 "a": [
 "on"
 ],
-"x": "on"
+"x": "on",
+"tr": "on",
+"en": "The number 10",
+"y": "[b]on[/b] = 10. on bir = 11, on iki = 12…",
+"p": "🔟"
 },
 {
 "w": [
 "Ben",
 "Amerikalıyım"
 ],
-"x": "ben is optional but comes first"
+"x": "ben is optional but comes first",
+"tr": "Ben Amerikalıyım.",
+"en": "I am American.",
+"y": "[b]Ben[/b] (I) is optional — the ending [b]-yım[/b] already says \"I am\". If you use ben, it goes first.",
+"p": "🇺🇸🙋‍♀️",
+"s": "Ben Amerika·lı·yım"
 },
 {
 "q": "\"Pleased to meet you\" =",
@@ -1714,7 +2232,11 @@
 "Afiyet olsun",
 "Buyurun"
 ],
-"a": 0
+"a": 0,
+"tr": "Memnun oldum",
+"en": "Pleased to meet you",
+"y": "[b]Memnun oldum[/b] = pleased to meet you.",
+"p": "🤝"
 },
 {
 "q": "\"chair\" =",
@@ -1724,7 +2246,11 @@
 "kapı",
 "pencere"
 ],
-"a": 0
+"a": 0,
+"tr": "sandalye",
+"en": "chair",
+"y": "[b]sandalye[/b] = chair. ([b]masa[/b] = table.)",
+"p": "🪑"
 },
 {
 "q": "\"road\" =",
@@ -1734,14 +2260,22 @@
 "dağ",
 "deniz"
 ],
-"a": 0
+"a": 0,
+"tr": "yol",
+"en": "road",
+"y": "[b]yol[/b] = road / way.",
+"p": "🛣️"
 },
 {
 "f": "two chairs = iki ___",
 "a": [
 "sandalye"
 ],
-"x": "no plural after a number"
+"x": "no plural after a number",
+"tr": "iki sandalye",
+"en": "two chairs",
+"y": "No plural after a number: iki [b]sandalye[/b], not sandalyeler.",
+"p": "2️⃣🪑"
 },
 {
 "q": "Which is the plural of ev?",
@@ -1751,7 +2285,12 @@
 "eviler",
 "evleri"
 ],
-"a": 0
+"a": 0,
+"tr": "evler",
+"en": "houses",
+"y": "Plural is [b]-ler / -lar[/b] by vowel harmony: e, i, ö, ü → [b]-ler[/b]; a, ı, o, u → [b]-lar[/b]. ev → evler.",
+"p": "🏠🏠",
+"s": "ev·ler"
 },
 {
 "w": [
@@ -1760,7 +2299,12 @@
 "araba",
 "var"
 ],
-"x": "place first, var last"
+"x": "place first, var last",
+"tr": "Sokakta çok araba var.",
+"en": "There are lots of cars in the street.",
+"y": "Place first ([b]sokak-ta[/b] = in the street), then the thing, [b]var[/b] last.",
+"p": "🛣️🚗🚗",
+"s": "Sokak·ta çok araba var"
 },
 {
 "q": "\"rubbish / litter\" =",
@@ -1770,7 +2314,11 @@
 "çorba",
 "çanta"
 ],
-"a": 0
+"a": 0,
+"tr": "çöp",
+"en": "rubbish / litter",
+"y": "[b]çöp[/b] = rubbish. Careful: [b]çay[/b] = tea, [b]çorba[/b] = soup!",
+"p": "🗑️"
 }
 ],
 "3": [
@@ -1779,14 +2327,22 @@
 "a": [
 "lütfen"
 ],
-"x": "lütfen"
+"x": "lütfen",
+"tr": "Bir çay lütfen",
+"en": "One tea please",
+"y": "[b]Lütfen[/b] goes at the end of a request.",
+"p": "🍵🙏"
 },
 {
 "f": "The bill please = ___ lütfen",
 "a": [
 "hesap"
 ],
-"x": "hesap = bill"
+"x": "hesap = bill",
+"tr": "hesap lütfen",
+"en": "The bill please",
+"y": "[b]Hesap[/b] = bill / account.",
+"p": "🧾"
 },
 {
 "q": "\"Enjoy your meal!\" =",
@@ -1796,7 +2352,11 @@
 "Kolay gelsin",
 "Hoş geldin"
 ],
-"a": 0
+"a": 0,
+"tr": "Afiyet olsun",
+"en": "Enjoy your meal!",
+"y": "[b]Afiyet olsun[/b] = enjoy your meal. ([b]Geçmiş olsun[/b] = get well soon.)",
+"p": "🍽️😋"
 },
 {
 "q": "\"Don't go!\" =",
@@ -1806,14 +2366,23 @@
 "Gidin",
 "Gidiyor"
 ],
-"a": 0
+"a": 0,
+"tr": "Gitme!",
+"en": "Don't go!",
+"y": "Don't + verb = stem + [b]-me[/b]: git → gitme.",
+"p": "🚫🚶",
+"s": "Git·me"
 },
 {
 "f": "Come! (informal command) = ___",
 "a": [
 "gel"
 ],
-"x": "bare stem = command"
+"x": "bare stem = command",
+"tr": "gel",
+"en": "Come! (informal command)",
+"y": "A command to a friend is just the bare verb: [b]gel[/b] = come!",
+"p": "👉🏃"
 },
 {
 "f": "Turn right = Sağa ___",
@@ -1821,7 +2390,12 @@
 "dön",
 "dönün"
 ],
-"x": "dönmek = to turn"
+"x": "dönmek = to turn",
+"tr": "Sağa dön",
+"en": "Turn right",
+"y": "[b]Sağ-a[/b] = to the right; [b]dön[/b] = turn (friendly), [b]dönün[/b] = turn (polite).",
+"p": "➡️↩️",
+"s": "Sağ·a dön·ün"
 },
 {
 "q": "[b]düz[/b] means:",
@@ -1831,7 +2405,11 @@
 "behind",
 "near"
 ],
-"a": 0
+"a": 0,
+"tr": "düz",
+"en": "straight",
+"y": "[b]düz[/b] = straight.",
+"p": "⬆️"
 },
 {
 "q": "\"Don't put any more\" =",
@@ -1841,7 +2419,12 @@
 "Koydum",
 "Koyar mısınız"
 ],
-"a": 0
+"a": 0,
+"tr": "Daha koymayın",
+"en": "Don't put any more",
+"y": "Polite negative command: [b]koy[/b] (put) + [b]-ma[/b] (don't) + [b]-yın[/b] (polite).",
+"p": "🚫🍽️",
+"s": "Daha koy·ma·yın"
 },
 {
 "w": [
@@ -1849,21 +2432,34 @@
 "kahve",
 "lütfen"
 ],
-"x": "lütfen goes at the end"
+"x": "lütfen goes at the end",
+"tr": "Bir kahve lütfen.",
+"en": "One coffee, please.",
+"y": "Thing first, [b]lütfen[/b] last.",
+"p": "☕🙏"
 },
 {
 "w": [
 "Sola",
 "dönün"
 ],
-"x": "direction then verb"
+"x": "direction then verb",
+"tr": "Sola dönün.",
+"en": "Turn left.",
+"y": "Direction first, verb LAST — in Turkish the verb ends the sentence.",
+"p": "⬅️↩️",
+"s": "Sol·a dön·ün"
 },
 {
 "f": "You're welcome / it's nothing = Bir şey ___",
 "a": [
 "değil"
 ],
-"x": "değil = not"
+"x": "değil = not",
+"tr": "Bir şey değil",
+"en": "You're welcome / it's nothing",
+"y": "[b]Bir şey değil[/b] = \"it's not a thing\" = you're welcome. [b]değil[/b] = not.",
+"p": "🙂👍"
 },
 {
 "q": "Which is a polite command?",
@@ -1873,7 +2469,12 @@
 "Bakma",
 "Baktı"
 ],
-"a": 0
+"a": 0,
+"tr": "Bakın",
+"en": "Look (polite)",
+"y": "Polite command = stem + [b]-ın / -in / -un / -ün[/b]: bak → [b]bakın[/b]. Bare [b]bak[/b] is for friends.",
+"p": "👀🙏",
+"s": "Bak·ın"
 },
 {
 "q": "\"to run\" =",
@@ -1883,14 +2484,24 @@
 "uçmak",
 "yüzmek"
 ],
-"a": 0
+"a": 0,
+"tr": "koşmak",
+"en": "to run",
+"y": "[b]koşmak[/b] = to run. Dictionary form ends in [b]-mak / -mek[/b].",
+"p": "🏃",
+"s": "Koş·mak"
 },
 {
 "f": "I am running = Koş___",
 "a": [
 "uyorum"
 ],
-"x": "koş + uyor + um"
+"x": "koş + uyor + um",
+"tr": "Koşuyorum",
+"en": "I am running",
+"y": "[b]koş[/b] + [b]-uyor[/b] (now) + [b]-um[/b] (I). Last vowel o → u: -uyor.",
+"p": "🏃▶️",
+"s": "Koş·uyor·um"
 },
 {
 "q": "\"to jump\" =",
@@ -1900,7 +2511,12 @@
 "binmek",
 "inmek"
 ],
-"a": 0
+"a": 0,
+"tr": "zıplamak",
+"en": "to jump",
+"y": "[b]zıplamak[/b] = to jump.",
+"p": "🦘",
+"s": "Zıpla·mak"
 },
 {
 "q": "\"fast\" =",
@@ -1910,7 +2526,12 @@
 "yorgun",
 "uzak"
 ],
-"a": 0
+"a": 0,
+"tr": "hızlı",
+"en": "fast",
+"y": "[b]hızlı[/b] = fast ([b]hız[/b] = speed + [b]-lı[/b] = with). [b]yavaş[/b] = slow.",
+"p": "⚡",
+"s": "Hız·lı"
 },
 {
 "w": [
@@ -1918,14 +2539,24 @@
 "hızlı",
 "koşuyorsun"
 ],
-"x": "adverb before the verb"
+"x": "adverb before the verb",
+"tr": "Çok hızlı koşuyorsun.",
+"en": "You're running very fast.",
+"y": "How (çok hızlı) comes BEFORE the verb; the verb is last.",
+"p": "🏃💨",
+"s": "Çok hızlı koş·uyor·sun"
 },
 {
 "f": "I am tired = ___",
 "a": [
 "yorgunum"
 ],
-"x": "yorgun + um"
+"x": "yorgun + um",
+"tr": "yorgunum",
+"en": "I am tired",
+"y": "[b]yorgun[/b] + [b]-um[/b] = I am tired. u → -um.",
+"p": "😴",
+"s": "Yorgun·um"
 }
 ],
 "4": [
@@ -1934,21 +2565,36 @@
 "a": [
 "iyorum"
 ],
-"x": "stem + iyor + um"
+"x": "stem + iyor + um",
+"tr": "Geliyorum",
+"en": "I am coming",
+"y": "gel + [b]-iyor[/b] (now) + [b]-um[/b] (I).",
+"p": "🚶▶️",
+"s": "Gel·iyor·um"
 },
 {
 "f": "She is going = ___",
 "a": [
 "gidiyor"
 ],
-"x": "t softens to d"
+"x": "t softens to d",
+"tr": "gidiyor",
+"en": "She is going",
+"y": "git + iyor → t softens to d → [b]gidiyor[/b].",
+"p": "🚶▶️",
+"s": "Gid·iyor"
 },
 {
 "f": "I don't smoke = Sigara iç___",
 "a": [
 "miyorum"
 ],
-"x": "-mi- before -yor"
+"x": "-mi- before -yor",
+"tr": "Sigara içmiyorum",
+"en": "I don't smoke",
+"y": "Not = [b]-mi-[/b], before -yor: iç·mi·yor·um.",
+"p": "🚭",
+"s": "Sigara iç·mi·yor·um"
 },
 {
 "q": "\"We are dancing\" =",
@@ -1958,7 +2604,12 @@
 "Dans ettik",
 "Dans edelim"
 ],
-"a": 0
+"a": 0,
+"tr": "Dans ediyoruz",
+"en": "We are dancing",
+"y": "[b]-uz[/b] = we. ed + iyor + uz.",
+"p": "💃💃",
+"s": "Dans ed·iyor·uz"
 },
 {
 "q": "\"my dog\" =",
@@ -1968,14 +2619,23 @@
 "köpeği",
 "köpekler"
 ],
-"a": 0
+"a": 0,
+"tr": "köpeğim",
+"en": "my dog",
+"y": "My = [b]-im[/b]; köpek's k softens to [b]ğ[/b] before a vowel → köpeğim.",
+"p": "🐕💛",
+"s": "Köpeğ·im"
 },
 {
 "f": "I have a bicycle = Bir bisikletim ___",
 "a": [
 "var"
 ],
-"x": "literally \"my bike exists\""
+"x": "literally \"my bike exists\"",
+"tr": "Bir bisikletim var",
+"en": "I have a bicycle",
+"y": "\"I have\" = \"my bike [b]var[/b] (exists)\".",
+"p": "🚲✅"
 },
 {
 "q": "\"your car\" (araba) =",
@@ -1985,7 +2645,12 @@
 "arabası",
 "arabalar"
 ],
-"a": 0
+"a": 0,
+"tr": "araban",
+"en": "your car",
+"y": "Your = [b]-n[/b] after a vowel: araba → araban.",
+"p": "🚗👉",
+"s": "Araba·n"
 },
 {
 "w": [
@@ -1994,7 +2659,12 @@
 "kahve",
 "içiyorum"
 ],
-"x": "time first, verb last"
+"x": "time first, verb last",
+"tr": "Her sabah kahve içiyorum.",
+"en": "I drink coffee every morning.",
+"y": "Time first ([b]her sabah[/b]), object, verb LAST.",
+"p": "🌅☕",
+"s": "Her sabah kahve iç·iyor·um"
 },
 {
 "w": [
@@ -2002,7 +2672,12 @@
 "plaja",
 "gidiyorum"
 ],
-"x": "verb last!"
+"x": "verb last!",
+"tr": "Ben plaja gidiyorum.",
+"en": "I'm going to the beach.",
+"y": "[b]plaj-a[/b] = to the beach. Verb last!",
+"p": "🏖️🚶",
+"s": "Ben plaj·a gid·iyor·um"
 },
 {
 "f": "You are joking! = Şaka ___!",
@@ -2010,7 +2685,12 @@
 "yapıyorsunuz",
 "yapıyorsun"
 ],
-"x": "yapmak = to do/make"
+"x": "yapmak = to do/make",
+"tr": "Şaka yapıyorsunuz!",
+"en": "You are joking!",
+"y": "[b]şaka yapmak[/b] = to joke (\"make a joke\"). yap + ıyor + sunuz.",
+"p": "😂",
+"s": "Şaka yap·ıyor·sunuz"
 },
 {
 "q": "\"They are waiting\" =",
@@ -2020,14 +2700,24 @@
 "Beklediler",
 "Bekleyecekler"
 ],
-"a": 0
+"a": 0,
+"tr": "Bekliyorlar",
+"en": "They are waiting",
+"y": "[b]-lar[/b] = they: bekle + iyor + lar.",
+"p": "⏳👥",
+"s": "Bekl·iyor·lar"
 },
 {
 "f": "I want water = Su ___",
 "a": [
 "istiyorum"
 ],
-"x": "istemek = to want"
+"x": "istemek = to want",
+"tr": "Su istiyorum",
+"en": "I want water",
+"y": "[b]istemek[/b] = to want. iste → isti + yor + um.",
+"p": "💧🙋",
+"s": "İst·iyor·um"
 },
 {
 "q": "\"to ride / to get on\" =",
@@ -2037,14 +2727,24 @@
 "almak",
 "vermek"
 ],
-"a": 0
+"a": 0,
+"tr": "binmek",
+"en": "to ride / to get on",
+"y": "[b]binmek[/b] = to get on / ride. [b]inmek[/b] = to get off.",
+"p": "🚲⬆️",
+"s": "Bin·mek"
 },
 {
 "f": "I am riding a bike = Bisiklete ___",
 "a": [
 "biniyorum"
 ],
-"x": "bisiklet takes -e"
+"x": "bisiklet takes -e",
+"tr": "Bisiklete biniyorum",
+"en": "I am riding a bike",
+"y": "Bin- takes [b]-e[/b] (onto): bisiklet[b]e[/b] biniyorum.",
+"p": "🚲",
+"s": "Bin·iyor·um"
 },
 {
 "q": "\"to fall\" =",
@@ -2054,7 +2754,12 @@
 "durmak",
 "gitmek"
 ],
-"a": 0
+"a": 0,
+"tr": "düşmek",
+"en": "to fall",
+"y": "[b]düşmek[/b] = to fall.",
+"p": "🤕⬇️",
+"s": "Düş·mek"
 },
 {
 "q": "\"hill\" =",
@@ -2064,7 +2769,11 @@
 "deniz",
 "göl"
 ],
-"a": 0
+"a": 0,
+"tr": "tepe",
+"en": "hill",
+"y": "[b]tepe[/b] = hill. [b]dağ[/b] = mountain.",
+"p": "⛰️"
 },
 {
 "w": [
@@ -2072,7 +2781,12 @@
 "bisikletle",
 "çıkıyorum"
 ],
-"x": "destination, means, verb"
+"x": "destination, means, verb",
+"tr": "Tepeye bisikletle çıkıyorum.",
+"en": "I'm going up the hill by bike.",
+"y": "Where to (tepe[b]-ye[/b]), how (bisiklet[b]-le[/b] = by/with), verb last.",
+"p": "⛰️🚲⬆️",
+"s": "Tepe·ye bisiklet·le çık·ıyor·um"
 },
 {
 "q": "\"slow\" =",
@@ -2082,7 +2796,11 @@
 "yeni",
 "eski"
 ],
-"a": 0
+"a": 0,
+"tr": "yavaş",
+"en": "slow",
+"y": "[b]yavaş[/b] = slow. \"Yavaş yavaş\" = slowly, little by little.",
+"p": "🐢"
 }
 ],
 "5": [
@@ -2091,14 +2809,24 @@
 "a": [
 "dim"
 ],
-"x": "-di past + im"
+"x": "-di past + im",
+"tr": "Geldim",
+"en": "I came",
+"y": "Past [b]-di[/b] (after e) + [b]-m[/b] = I came.",
+"p": "🚶⏪",
+"s": "Gel·di·m"
 },
 {
 "f": "I drank tea = Çay iç___",
 "a": [
 "tim"
 ],
-"x": "hardens to -ti after ç"
+"x": "hardens to -ti after ç",
+"tr": "Çay içtim",
+"en": "I drank tea",
+"y": "After ç the past turns hard: d → [b]t[/b]: iç·ti·m.",
+"p": "🍵⏪",
+"s": "Çay iç·ti·m"
 },
 {
 "q": "\"We didn't go\" =",
@@ -2108,7 +2836,12 @@
 "Gitmiyoruz",
 "Gideceğiz"
 ],
-"a": 0
+"a": 0,
+"tr": "Gitmedik",
+"en": "We didn't go",
+"y": "git·me·di·k: not + past + we.",
+"p": "🚫🚶⏪",
+"s": "Git·me·di·k"
 },
 {
 "q": "\"What time is it?\" =",
@@ -2118,14 +2851,22 @@
 "Ne zaman?",
 "Nerede?"
 ],
-"a": 0
+"a": 0,
+"tr": "Saat kaç?",
+"en": "What time is it?",
+"y": "Saat kaç? = What time is it?",
+"p": "🕐❓"
 },
 {
 "f": "Half past three = Üç ___",
 "a": [
 "buçuk"
 ],
-"x": "buçuk = half"
+"x": "buçuk = half",
+"tr": "Üç buçuk",
+"en": "Half past three",
+"y": "[b]buçuk[/b] = half. \"Üç buçuk\" = 3:30.",
+"p": "🕞"
 },
 {
 "q": "\"This is my friend\" =",
@@ -2135,7 +2876,12 @@
 "Arkadaşım var",
 "Arkadaş mı"
 ],
-"a": 0
+"a": 0,
+"tr": "Bu benim arkadaşım",
+"en": "This is my friend",
+"y": "[b]Bu benim arkadaşım[/b] = this is my friend.",
+"p": "👉🧑‍🤝‍🧑",
+"s": "Bu benim arkadaş·ım"
 },
 {
 "w": [
@@ -2143,7 +2889,12 @@
 "simit",
 "aldım"
 ],
-"x": "time word first, verb last"
+"x": "time word first, verb last",
+"tr": "Dün simit aldım.",
+"en": "I bought a simit yesterday.",
+"y": "Time word ([b]dün[/b]) first, verb last.",
+"p": "🥯⏪",
+"s": "Dün simit al·dı·m"
 },
 {
 "w": [
@@ -2151,14 +2902,23 @@
 "beklediniz",
 "mi"
 ],
-"x": "question word at the end"
+"x": "question word at the end",
+"tr": "Çok beklediniz mi?",
+"en": "Have you been waiting long?",
+"y": "The question word [b]mi[/b] comes at the end, after the verb.",
+"p": "⏳❓",
+"s": "Çok bekle·di·niz mi"
 },
 {
 "f": "Yesterday = ___",
 "a": [
 "dün"
 ],
-"x": "dün"
+"x": "dün",
+"tr": "dün",
+"en": "Yesterday",
+"y": "[b]dün[/b] = yesterday, [b]bugün[/b] = today, [b]yarın[/b] = tomorrow.",
+"p": "📅⏪"
 },
 {
 "q": "\"Have you been waiting long?\" =",
@@ -2168,14 +2928,24 @@
 "Bekledim",
 "Bekleyin"
 ],
-"a": 0
+"a": 0,
+"tr": "Çok beklediniz mi?",
+"en": "Have you been waiting long?",
+"y": "bekle + [b]-di[/b] (past) + [b]-niz[/b] (you) + [b]mi[/b] (?).",
+"p": "⏳❓",
+"s": "Çok bekle·di·niz mi"
 },
 {
 "f": "I saw = Gör___",
 "a": [
 "düm"
 ],
-"x": "ö → -dü"
+"x": "ö → -dü",
+"tr": "Gördüm",
+"en": "I saw",
+"y": "Past after ö → [b]-dü[/b]; + m = I saw.",
+"p": "👀⏪",
+"s": "Gör·dü·m"
 },
 {
 "q": "Someone says \"Memnun oldum.\" You reply:",
@@ -2185,7 +2955,11 @@
 "Buyurun",
 "Hesap lütfen"
 ],
-"a": 0
+"a": 0,
+"tr": "Ben de.",
+"en": "Me too.",
+"y": "[b]Ben de[/b] = me too.",
+"p": "🙋‍♀️➕"
 },
 {
 "q": "\"dirty\" =",
@@ -2195,7 +2969,11 @@
 "yeni",
 "güzel"
 ],
-"a": 0
+"a": 0,
+"tr": "kirli",
+"en": "dirty",
+"y": "[b]kirli[/b] = dirty, [b]temiz[/b] = clean.",
+"p": "💩🚗"
 },
 {
 "q": "\"clean\" =",
@@ -2205,14 +2983,22 @@
 "zor",
 "kolay"
 ],
-"a": 0
+"a": 0,
+"tr": "temiz",
+"en": "clean",
+"y": "[b]temiz[/b] = clean.",
+"p": "✨"
 },
 {
 "f": "The car is dirty = Araba ___",
 "a": [
 "kirli"
 ],
-"x": "no \"is\" in Turkish"
+"x": "no \"is\" in Turkish",
+"tr": "Araba kirli",
+"en": "The car is dirty",
+"y": "No word for \"is\": [b]Araba kirli[/b] = the car (is) dirty.",
+"p": "🚗💩"
 },
 {
 "q": "\"to wash\" =",
@@ -2222,14 +3008,24 @@
 "yapmak",
 "yazmak"
 ],
-"a": 0
+"a": 0,
+"tr": "yıkamak",
+"en": "to wash",
+"y": "[b]yıkamak[/b] = to wash.",
+"p": "🧽",
+"s": "Yıka·mak"
 },
 {
 "w": [
 "Arabayı",
 "yıkamalıyım"
 ],
-"x": "object takes -ı"
+"x": "object takes -ı",
+"tr": "Arabayı yıkamalıyım.",
+"en": "I must wash the car.",
+"y": "The object gets [b]-(y)ı[/b] (\"the car\"), and [b]-malı[/b] = must + [b]-yım[/b] = I.",
+"p": "🚗🧽❗",
+"s": "Araba·yı yıka·malı·yım"
 },
 {
 "q": "\"angry\" =",
@@ -2239,7 +3035,11 @@
 "yorgun",
 "aç"
 ],
-"a": 0
+"a": 0,
+"tr": "kızgın",
+"en": "angry",
+"y": "[b]kızgın[/b] = angry.",
+"p": "😠"
 }
 ],
 "6": [
@@ -2248,14 +3048,23 @@
 "a": [
 "eceğim"
 ],
-"x": "-ecek + im"
+"x": "-ecek + im",
+"tr": "Gideceğim",
+"en": "I will go",
+"y": "Future [b]-eceğ[/b] + [b]-im[/b] = I will.",
+"p": "🚶⏩",
+"s": "Gid·eceğ·im"
 },
 {
 "f": "Tomorrow = ___",
 "a": [
 "yarın"
 ],
-"x": "yarın"
+"x": "yarın",
+"tr": "yarın",
+"en": "Tomorrow",
+"y": "[b]yarın[/b] = tomorrow.",
+"p": "📅⏩"
 },
 {
 "q": "\"I won't come\" =",
@@ -2265,7 +3074,12 @@
 "Gelmedim",
 "Gelmiyorum"
 ],
-"a": 0
+"a": 0,
+"tr": "Gelmeyeceğim",
+"en": "I won't come",
+"y": "gel + [b]-me[/b] (not) + [b]-yeceğ[/b] (will) + [b]-im[/b].",
+"p": "🚫🚶⏩",
+"s": "Gel·me·yeceğ·im"
 },
 {
 "q": "\"Let's go!\" =",
@@ -2275,14 +3089,24 @@
 "Gittim",
 "Git"
 ],
-"a": 0
+"a": 0,
+"tr": "Gidelim!",
+"en": "Let's go!",
+"y": "Let's = [b]-elim[/b]: gid + elim.",
+"p": "🚶🚶🎉",
+"s": "Gid·elim"
 },
 {
 "f": "Let's see = Bak___",
 "a": [
 "alım"
 ],
-"x": "-alım after a"
+"x": "-alım after a",
+"tr": "Bakalım",
+"en": "Let's see",
+"y": "Let's = [b]-alım[/b] after a/ı/o/u: bak + alım.",
+"p": "👀🎉",
+"s": "Bak·alım"
 },
 {
 "q": "\"under the table\" =",
@@ -2292,7 +3116,12 @@
 "masanın yanında",
 "masada"
 ],
-"a": 0
+"a": 0,
+"tr": "masanın altında",
+"en": "under the table",
+"y": "[b]alt[/b] = underneath → [b]masanın altında[/b] = under the table.",
+"p": "🪑⬇️",
+"s": "masa·nın alt·ın·da"
 },
 {
 "q": "[b]arkasında[/b] =",
@@ -2302,7 +3131,11 @@
 "inside",
 "between"
 ],
-"a": 0
+"a": 0,
+"tr": "arkasında",
+"en": "behind",
+"y": "[b]arkasında[/b] = behind.",
+"p": "🔙"
 },
 {
 "w": [
@@ -2310,21 +3143,35 @@
 "erken",
 "kalkacağım"
 ],
-"x": "verb last"
+"x": "verb last",
+"tr": "Yarın erken kalkacağım.",
+"en": "I'll get up early tomorrow.",
+"y": "Time, how, then the verb LAST.",
+"p": "⏰⏩",
+"s": "Yarın erken kalk·acağ·ım"
 },
 {
 "w": [
 "Hadi",
 "bakalım"
 ],
-"x": "a set phrase"
+"x": "a set phrase",
+"tr": "Hadi bakalım!",
+"en": "Come on then!",
+"y": "A set phrase: [b]hadi[/b] first.",
+"p": "💪🔥"
 },
 {
 "f": "next to = ___",
 "a": [
 "yanında"
 ],
-"x": "yan = side"
+"x": "yan = side",
+"tr": "yanında",
+"en": "next to",
+"y": "[b]yan[/b] = side; [b]yanında[/b] = at the side of = next to.",
+"p": "⬅️",
+"s": "yan·ın·da"
 },
 {
 "q": "\"Shall I go?\" =",
@@ -2334,14 +3181,24 @@
 "Gideceğim",
 "Gitme"
 ],
-"a": 0
+"a": 0,
+"tr": "Gideyim mi?",
+"en": "Shall I go?",
+"y": "[b]-eyim mi?[/b] = shall I? gid + eyim + mi.",
+"p": "🚶❓",
+"s": "Gid·eyim mi"
 },
 {
 "f": "Come on then! = Hadi ___!",
 "a": [
 "bakalım"
 ],
-"x": "your battle cry"
+"x": "your battle cry",
+"tr": "Hadi bakalım!",
+"en": "Come on then!",
+"y": "[b]bakalım[/b] = let's see — your battle cry!",
+"p": "💪",
+"s": "Bak·alım"
 },
 {
 "q": "\"sea\" =",
@@ -2351,7 +3208,11 @@
 "nehir",
 "dağ"
 ],
-"a": 0
+"a": 0,
+"tr": "deniz",
+"en": "sea",
+"y": "[b]deniz[/b] = sea. [b]göl[/b] = lake.",
+"p": "🌊"
 },
 {
 "q": "\"sunglasses\" =",
@@ -2361,14 +3222,24 @@
 "gözlük kutusu",
 "güneş kremi"
 ],
-"a": 0
+"a": 0,
+"tr": "güneş gözlüğü",
+"en": "sunglasses",
+"y": "[b]güneş[/b] (sun) + [b]gözlüğü[/b] (glasses of): sun-glasses.",
+"p": "🕶️",
+"s": "güneş gözlüğ·ü"
 },
 {
 "f": "I am at the beach = Plaj___",
 "a": [
 "dayım"
 ],
-"x": "-da + yım"
+"x": "-da + yım",
+"tr": "Plajdayım",
+"en": "I am at the beach",
+"y": "[b]-da[/b] = at + [b]-yım[/b] = I am.",
+"p": "🏖️📍",
+"s": "Plaj·da·yım"
 },
 {
 "q": "\"to rest\" =",
@@ -2378,14 +3249,24 @@
 "çalışmak",
 "beklemek"
 ],
-"a": 0
+"a": 0,
+"tr": "dinlenmek",
+"en": "to rest",
+"y": "[b]dinlenmek[/b] = to rest.",
+"p": "😌",
+"s": "Dinlen·mek"
 },
 {
 "w": [
 "Denizde",
 "yüzüyoruz"
 ],
-"x": "-de = in / at"
+"x": "-de = in / at",
+"tr": "Denizde yüzüyoruz.",
+"en": "We're swimming in the sea.",
+"y": "[b]-de[/b] = in / at: deniz-de. yüz + üyor + uz.",
+"p": "🌊🏊",
+"s": "Deniz·de yüz·üyor·uz"
 },
 {
 "q": "\"happy\" =",
@@ -2395,7 +3276,11 @@
 "kızgın",
 "yorgun"
 ],
-"a": 0
+"a": 0,
+"tr": "mutlu",
+"en": "happy",
+"y": "[b]mutlu[/b] = happy, [b]üzgün[/b] = sad.",
+"p": "😊"
 }
 ],
 "7": [
@@ -2407,21 +3292,34 @@
 "Yardım ediyorum",
 "Yardım var mı"
 ],
-"a": 0
+"a": 0,
+"tr": "Yardım eder misiniz?",
+"en": "Would you help me?",
+"y": "[b]-er misiniz?[/b] = would you…?",
+"p": "🆘🙏",
+"s": "Yardım ed·er misiniz"
 },
 {
 "f": "I want to go = Gitmek ___",
 "a": [
 "istiyorum"
 ],
-"x": "-mek istemek"
+"x": "-mek istemek",
+"tr": "Gitmek istiyorum",
+"en": "I want to go",
+"y": "Infinitive [b]gitmek[/b] + [b]istiyorum[/b] = I want to go.",
+"p": "🚶🙋"
 },
 {
 "f": "I want to learn Turkish = Türkçe öğrenmek ___",
 "a": [
 "istiyorum"
 ],
-"x": "infinitive + istemek"
+"x": "infinitive + istemek",
+"tr": "Türkçe öğrenmek istiyorum",
+"en": "I want to learn Turkish",
+"y": "[b]öğrenmek istiyorum[/b] = I want to learn.",
+"p": "📚🙋"
 },
 {
 "q": "\"I don't want to dance\" =",
@@ -2431,7 +3329,11 @@
 "Dans etmedim",
 "Dans etme"
 ],
-"a": 0
+"a": 0,
+"tr": "Dans etmek istemiyorum",
+"en": "I don't want to dance",
+"y": "[b]istemiyorum[/b] = I don't want.",
+"p": "💃🚫"
 },
 {
 "q": "[b]birden[/b] =",
@@ -2441,7 +3343,11 @@
 "finally",
 "yesterday"
 ],
-"a": 0
+"a": 0,
+"tr": "birden",
+"en": "suddenly",
+"y": "[b]birden[/b] = suddenly.",
+"p": "⚡"
 },
 {
 "q": "\"then / after that\" =",
@@ -2451,14 +3357,22 @@
 "şimdi",
 "hep"
 ],
-"a": 0
+"a": 0,
+"tr": "sonra",
+"en": "then / after that",
+"y": "[b]sonra[/b] = then.",
+"p": "➡️"
 },
 {
 "f": "first / before = ___",
 "a": [
 "önce"
 ],
-"x": "önce"
+"x": "önce",
+"tr": "önce",
+"en": "first / before",
+"y": "[b]önce[/b] = first / before.",
+"p": "⏮️"
 },
 {
 "w": [
@@ -2467,7 +3381,12 @@
 "plaja",
 "gittim"
 ],
-"x": "verb last"
+"x": "verb last",
+"tr": "Bir gün plaja gittim.",
+"en": "One day I went to the beach.",
+"y": "Story order: when, where to, verb last.",
+"p": "🏖️⏪",
+"s": "Bir gün plaj·a git·ti·m"
 },
 {
 "w": [
@@ -2475,7 +3394,12 @@
 "açar",
 "mısınız"
 ],
-"x": "polite request pattern"
+"x": "polite request pattern",
+"tr": "Kapıyı açar mısınız?",
+"en": "Would you open the door?",
+"y": "Object (kapı-[b]yı[/b]) + [b]-ar mısınız?[/b]",
+"p": "🚪🙏",
+"s": "Kapı·yı aç·ar mı·sınız"
 },
 {
 "q": "Which is the POLITEST?",
@@ -2485,14 +3409,22 @@
 "Açma",
 "Açtım"
 ],
-"a": 0
+"a": 0,
+"tr": "Açar mısınız?",
+"en": "Would you open it?",
+"y": "[b]-ar mısınız?[/b] is the politest.",
+"p": "🚪🙏"
 },
 {
 "f": "one day = bir ___",
 "a": [
 "gün"
 ],
-"x": "gün = day"
+"x": "gün = day",
+"tr": "bir gün",
+"en": "one day",
+"y": "[b]bir gün[/b] = one day.",
+"p": "📅"
 },
 {
 "q": "\"I intend to come\" (niyet) =",
@@ -2502,7 +3434,11 @@
 "Gelme",
 "Gelmiyorum"
 ],
-"a": 0
+"a": 0,
+"tr": "Gelmek istiyorum",
+"en": "I intend to come",
+"y": "\"I want to come\" — [b]gelmek istiyorum[/b].",
+"p": "🚶🙋"
 },
 {
 "q": "\"to buy / to take\" =",
@@ -2512,7 +3448,12 @@
 "satmak",
 "bulmak"
 ],
-"a": 0
+"a": 0,
+"tr": "almak",
+"en": "to buy / to take",
+"y": "[b]almak[/b] = to take / buy.",
+"p": "🛍️",
+"s": "Al·mak"
 },
 {
 "q": "\"to give\" =",
@@ -2522,7 +3463,12 @@
 "görmek",
 "bilmek"
 ],
-"a": 0
+"a": 0,
+"tr": "vermek",
+"en": "to give",
+"y": "[b]vermek[/b] = to give.",
+"p": "🎁👉",
+"s": "Ver·mek"
 },
 {
 "f": "Give me two, please = İki tane ___ lütfen",
@@ -2530,7 +3476,11 @@
 "ver",
 "verin"
 ],
-"x": "ver / verin"
+"x": "ver / verin",
+"tr": "İki tane ver lütfen",
+"en": "Give me two, please",
+"y": "[b]ver[/b] = give (friendly), [b]verin[/b] = give (polite).",
+"p": "✌️👉"
 },
 {
 "q": "\"bag\" =",
@@ -2540,7 +3490,11 @@
 "çatal",
 "çiçek"
 ],
-"a": 0
+"a": 0,
+"tr": "çanta",
+"en": "bag",
+"y": "[b]çanta[/b] = bag.",
+"p": "👜"
 },
 {
 "w": [
@@ -2549,7 +3503,11 @@
 "tane",
 "ver"
 ],
-"x": "to-me / two / of-them / give"
+"x": "to-me / two / of-them / give",
+"tr": "Bana iki tane ver.",
+"en": "Give me two.",
+"y": "[b]bana[/b] = to me, [b]iki tane[/b] = two pieces, verb last.",
+"p": "✌️👉"
 },
 {
 "q": "\"expensive\" =",
@@ -2559,7 +3517,11 @@
 "kolay",
 "zor"
 ],
-"a": 0
+"a": 0,
+"tr": "pahalı",
+"en": "expensive",
+"y": "[b]pahalı[/b] = expensive, [b]ucuz[/b] = cheap.",
+"p": "💸"
 }
 ],
 "8": [
@@ -2568,14 +3530,24 @@
 "a": [
 "abilirim"
 ],
-"x": "-abil + irim"
+"x": "-abil + irim",
+"tr": "Yapabilirim",
+"en": "I can do it",
+"y": "Can = [b]-abil[/b] + [b]-ir[/b] + [b]-im[/b].",
+"p": "🛠️✅",
+"s": "Yap·abil·ir·im"
 },
 {
 "f": "I can speak Turkish = Türkçe konuş___",
 "a": [
 "abiliyorum"
 ],
-"x": "-abil + iyorum"
+"x": "-abil + iyorum",
+"tr": "Türkçe konuşabiliyorum",
+"en": "I can speak Turkish",
+"y": "[b]-abil[/b] (can) + [b]-iyor[/b] + [b]-um[/b].",
+"p": "🗣️✅",
+"s": "Türkçe konuş·abil·iyor·um"
 },
 {
 "q": "\"I can't go\" =",
@@ -2586,7 +3558,12 @@
 "Gittim"
 ],
 "a": 0,
-"x": "special negative"
+"x": "special negative",
+"tr": "Gidemem",
+"en": "I can't go",
+"y": "Can't = [b]-eme[/b]: gid + eme + m.",
+"p": "🚫🚶",
+"s": "Gid·eme·m"
 },
 {
 "q": "\"bigger\" =",
@@ -2596,7 +3573,11 @@
 "çok büyük",
 "büyükler"
 ],
-"a": 0
+"a": 0,
+"tr": "daha büyük",
+"en": "bigger",
+"y": "[b]daha[/b] = more: daha büyük = bigger.",
+"p": "⬆️"
 },
 {
 "q": "\"the most beautiful\" =",
@@ -2606,14 +3587,22 @@
 "çok güzel",
 "güzellik"
 ],
-"a": 0
+"a": 0,
+"tr": "en güzel",
+"en": "the most beautiful",
+"y": "[b]en[/b] = most: en güzel = the most beautiful.",
+"p": "🥇"
 },
 {
 "f": "How beautiful! = Ne kadar ___!",
 "a": [
 "güzel"
 ],
-"x": "ne kadar + adjective"
+"x": "ne kadar + adjective",
+"tr": "Ne kadar güzel!",
+"en": "How beautiful!",
+"y": "[b]Ne kadar güzel![/b] = how beautiful!",
+"p": "😍"
 },
 {
 "q": "[b]Maşallah[/b] is said to:",
@@ -2623,14 +3612,23 @@
 "order food",
 "apologize"
 ],
-"a": 0
+"a": 0,
+"tr": "Maşallah!",
+"en": "Wonderful! (warding off the evil eye)",
+"y": "Praise + protection from the evil eye.",
+"p": "🧿"
 },
 {
 "w": [
 "Nereye",
 "gidelim"
 ],
-"x": "question word first, verb last"
+"x": "question word first, verb last",
+"tr": "Nereye gidelim?",
+"en": "Where shall we go?",
+"y": "Question word first, [b]gidelim[/b] (let's go) last.",
+"p": "🗺️❓",
+"s": "Nere·ye gid·elim"
 },
 {
 "w": [
@@ -2638,14 +3636,23 @@
 "daha",
 "ucuz"
 ],
-"x": "-dan = than"
+"x": "-dan = than",
+"tr": "Bundan daha ucuz.",
+"en": "Cheaper than this.",
+"y": "[b]-dan[/b] = than: bun-dan daha ucuz.",
+"p": "⬇️💸",
+"s": "Bun·dan daha ucuz"
 },
 {
 "f": "faster than me = benden daha ___",
 "a": [
 "hızlı"
 ],
-"x": "hızlı = fast"
+"x": "hızlı = fast",
+"tr": "benden daha hızlı",
+"en": "faster than me",
+"y": "[b]benden daha hızlı[/b] = faster than me (-den = than).",
+"p": "⚡"
 },
 {
 "q": "\"What can we do?\" =",
@@ -2655,14 +3662,23 @@
 "Ne yapıyoruz?",
 "Ne yap"
 ],
-"a": 0
+"a": 0,
+"tr": "Ne yapabiliriz?",
+"en": "What can we do?",
+"y": "Can = [b]-abil[/b] + [b]-iriz[/b] (we).",
+"p": "🤔",
+"s": "Ne yap·abil·ir·iz"
 },
 {
 "f": "Oh my God! = Aman ___!",
 "a": [
 "allahım"
 ],
-"x": "an exclamation"
+"x": "an exclamation",
+"tr": "Aman allahım!",
+"en": "Oh my God!",
+"y": "[b]Aman Allahım![/b] = Oh my God!",
+"p": "😱"
 },
 {
 "q": "\"mother\" =",
@@ -2672,7 +3688,11 @@
 "teyze",
 "hala"
 ],
-"a": 0
+"a": 0,
+"tr": "anne",
+"en": "mother",
+"y": "[b]anne[/b] = mother.",
+"p": "👩"
 },
 {
 "q": "\"neighbourhood\" =",
@@ -2682,14 +3702,23 @@
 "ülke",
 "sokak"
 ],
-"a": 0
+"a": 0,
+"tr": "mahalle",
+"en": "neighbourhood",
+"y": "[b]mahalle[/b] = neighbourhood.",
+"p": "🏘️"
 },
 {
 "f": "my mother = anne___",
 "a": [
 "m"
 ],
-"x": "anne + m"
+"x": "anne + m",
+"tr": "annem",
+"en": "my mother",
+"y": "My = [b]-m[/b] after a vowel: anne → annem.",
+"p": "👩💛",
+"s": "Anne·m"
 },
 {
 "q": "\"to miss (someone)\" =",
@@ -2699,7 +3728,12 @@
 "bilmek",
 "görmek"
 ],
-"a": 0
+"a": 0,
+"tr": "özlemek",
+"en": "to miss (someone)",
+"y": "[b]özlemek[/b] = to miss someone.",
+"p": "💭💔",
+"s": "Özle·mek"
 },
 {
 "w": [
@@ -2707,7 +3741,12 @@
 "çok",
 "özledim"
 ],
-"x": "object -i, adverb, verb"
+"x": "object -i, adverb, verb",
+"tr": "Annemi çok özledim.",
+"en": "I missed my mother a lot.",
+"y": "Object [b]annem-i[/b] (my mother, as object), [b]çok[/b], verb last.",
+"p": "👩💭",
+"s": "Anne·m·i çok özle·di·m"
 },
 {
 "q": "\"together\" =",
@@ -2717,7 +3756,11 @@
 "uzak",
 "önce"
 ],
-"a": 0
+"a": 0,
+"tr": "birlikte",
+"en": "together",
+"y": "[b]birlikte[/b] = together.",
+"p": "👫"
 }
 ],
 "9": [
@@ -2726,14 +3769,24 @@
 "a": [
 "meliyim"
 ],
-"x": "-meli + yim"
+"x": "-meli + yim",
+"tr": "Gitmeliyim",
+"en": "I must go",
+"y": "Must = [b]-meli[/b] (after e/i) + [b]-yim[/b].",
+"p": "🚶❗",
+"s": "Git·meli·yim"
 },
 {
 "f": "I must get up early = Erken kalk___",
 "a": [
 "malıyım"
 ],
-"x": "-malı after a"
+"x": "-malı after a",
+"tr": "Erken kalkmalıyım",
+"en": "I must get up early",
+"y": "[b]-malı[/b] after a, + [b]-yım[/b].",
+"p": "⏰❗",
+"s": "Kalk·malı·yım"
 },
 {
 "q": "[b]lazım[/b] means:",
@@ -2743,7 +3796,11 @@
 "tired",
 "cheap"
 ],
-"a": 0
+"a": 0,
+"tr": "lazım",
+"en": "necessary",
+"y": "[b]lazım[/b] = necessary.",
+"p": "❗"
 },
 {
 "q": "\"I love dancing\" =",
@@ -2753,14 +3810,23 @@
 "Dansı sevdim",
 "Dans edeceğim"
 ],
-"a": 0
+"a": 0,
+"tr": "Dans etmeyi seviyorum",
+"en": "I love dancing",
+"y": "[b]-meyi sevmek[/b] = to love doing.",
+"p": "💃❤️"
 },
 {
 "f": "I love the sea = Denizi ___",
 "a": [
 "seviyorum"
 ],
-"x": "sevmek + object -i"
+"x": "sevmek + object -i",
+"tr": "Denizi seviyorum",
+"en": "I love the sea",
+"y": "Sevmek takes an object with [b]-i[/b]: deniz-i.",
+"p": "🌊❤️",
+"s": "Sev·iyor·um"
 },
 {
 "q": "A friend is sick. You say:",
@@ -2770,7 +3836,11 @@
 "Kolay gelsin",
 "Güle güle"
 ],
-"a": 0
+"a": 0,
+"tr": "Geçmiş olsun!",
+"en": "Get well soon!",
+"y": "For someone sick.",
+"p": "🤒💐"
 },
 {
 "q": "[b]Bence[/b] =",
@@ -2780,14 +3850,23 @@
 "again",
 "maybe"
 ],
-"a": 0
+"a": 0,
+"tr": "Bence",
+"en": "in my opinion",
+"y": "[b]Bence[/b] = in my opinion.",
+"p": "💭"
 },
 {
 "w": [
 "Erken",
 "kalkmalıyım"
 ],
-"x": "verb last"
+"x": "verb last",
+"tr": "Erken kalkmalıyım.",
+"en": "I must get up early.",
+"y": "How first, verb last.",
+"p": "⏰❗",
+"s": "Erken kalk·malı·yım"
 },
 {
 "w": [
@@ -2795,14 +3874,23 @@
 "yapmayı",
 "seviyorsunuz"
 ],
-"x": "-mayı sevmek"
+"x": "-mayı sevmek",
+"tr": "Ne yapmayı seviyorsunuz?",
+"en": "What do you love doing?",
+"y": "[b]yap-mayı sevmek[/b] = to love doing.",
+"p": "🤔❤️",
+"s": "Ne yap·ma·yı sev·iyor·sunuz"
 },
 {
 "f": "to hate = nefret ___",
 "a": [
 "etmek"
 ],
-"x": "etmek helper verb"
+"x": "etmek helper verb",
+"tr": "nefret etmek",
+"en": "to hate",
+"y": "[b]nefret etmek[/b] = to hate; [b]etmek[/b] = to do (helper verb).",
+"p": "😤"
 },
 {
 "q": "\"You should rest\" =",
@@ -2812,14 +3900,23 @@
 "Dinleniyorsun",
 "Dinlen"
 ],
-"a": 0
+"a": 0,
+"tr": "Dinlenmelisin",
+"en": "You should rest",
+"y": "[b]-meli[/b] + [b]-sin[/b] = you should.",
+"p": "😌❗",
+"s": "Dinlen·meli·sin"
 },
 {
 "f": "Said to someone working = Kolay ___",
 "a": [
 "gelsin"
 ],
-"x": "\"may it come easy\""
+"x": "\"may it come easy\"",
+"tr": "Kolay gelsin",
+"en": "May it come easy! (said to someone working)",
+"y": "[b]Kolay gelsin[/b] = \"may it come easy\" — for people working.",
+"p": "🛠️💪"
 },
 {
 "q": "\"far\" =",
@@ -2829,7 +3926,11 @@
 "yüksek",
 "alçak"
 ],
-"a": 0
+"a": 0,
+"tr": "uzak",
+"en": "far",
+"y": "[b]uzak[/b] = far, [b]yakın[/b] = near.",
+"p": "🗺️↔️"
 },
 {
 "q": "\"near\" =",
@@ -2839,14 +3940,23 @@
 "derin",
 "geniş"
 ],
-"a": 0
+"a": 0,
+"tr": "yakın",
+"en": "near",
+"y": "[b]yakın[/b] = near.",
+"p": "📍"
 },
 {
 "f": "I am going to Cameroon = Kamerun ___ gidiyorum",
 "a": [
 "a"
 ],
-"x": "-a = to"
+"x": "-a = to",
+"tr": "Kamerun'a gidiyorum.",
+"en": "I'm going to Cameroon.",
+"y": "[b]-a / -e[/b] = to. Names take an apostrophe: Kamerun'a.",
+"p": "✈️🌍",
+"s": "Kamerun'·a gid·iyor·um"
 },
 {
 "q": "\"to look for / to call\" =",
@@ -2856,7 +3966,12 @@
 "almak",
 "anlamak"
 ],
-"a": 0
+"a": 0,
+"tr": "aramak",
+"en": "to look for / to call",
+"y": "[b]aramak[/b] = to look for / to call.",
+"p": "🔎📞",
+"s": "Ara·mak"
 },
 {
 "w": [
@@ -2864,7 +3979,12 @@
 "çok",
 "uzak"
 ],
-"x": "from-here / very / far"
+"x": "from-here / very / far",
+"tr": "Buradan çok uzak.",
+"en": "It's very far from here.",
+"y": "[b]bura-dan[/b] = from here, çok = very, uzak = far.",
+"p": "📍↔️🗺️",
+"s": "Bura·dan çok uzak"
 },
 {
 "q": "\"road\" =",
@@ -2874,7 +3994,11 @@
 "tepe",
 "saat"
 ],
-"a": 0
+"a": 0,
+"tr": "yol",
+"en": "road",
+"y": "[b]yol[/b] = road.",
+"p": "🛣️"
 }
 ],
 "10": [
@@ -2883,7 +4007,12 @@
 "a": [
 "sen"
 ],
-"x": "-se/-sa = if"
+"x": "-se/-sa = if",
+"tr": "istersen",
+"en": "if you want",
+"y": "If = [b]-se[/b] after e: ister + se + n (you).",
+"p": "🤷",
+"s": "İster·se·n"
 },
 {
 "q": "[b]eğer[/b] is:",
@@ -2893,7 +4022,11 @@
 "a past marker",
 "a question word"
 ],
-"a": 0
+"a": 0,
+"tr": "Eğer istersen…",
+"en": "If you want…",
+"y": "[b]eğer[/b] is optional.",
+"p": "🤷"
 },
 {
 "q": "\"I need help\" =",
@@ -2903,14 +4036,22 @@
 "Yardım et",
 "Yardım var"
 ],
-"a": 0
+"a": 0,
+"tr": "Yardıma ihtiyacım var",
+"en": "I need help",
+"y": "Need: thing + [b]-a[/b] + ihtiyacım var.",
+"p": "🆘"
 },
 {
 "f": "I need money = Paraya ihtiyacım ___",
 "a": [
 "var"
 ],
-"x": "ihtiyacım var"
+"x": "ihtiyacım var",
+"tr": "Paraya ihtiyacım var",
+"en": "I need money",
+"y": "[b]ihtiyacım var[/b] = I have need = I need.",
+"p": "💰"
 },
 {
 "q": "Before [b]ihtiyacım var[/b] the noun takes:",
@@ -2920,7 +4061,11 @@
 "-den",
 "nothing"
 ],
-"a": 0
+"a": 0,
+"tr": "Yardıma ihtiyacım var.",
+"en": "I need help.",
+"y": "Dative [b]-e / -a[/b].",
+"p": "➡️"
 },
 {
 "q": "\"I have been living here for two years\" uses:",
@@ -2930,14 +4075,24 @@
 "future tense",
 "imperative"
 ],
-"a": 0
+"a": 0,
+"tr": "İki yıldır burada oturuyorum.",
+"en": "I've been living here for two years.",
+"y": "Still true now → present [b]-iyor[/b] + [b]-dir[/b].",
+"p": "🏠▶️",
+"s": "İki yıl·dır burada otur·uyor·um"
 },
 {
 "f": "For how long? = Ne kadar ___?",
 "a": [
 "zamandır"
 ],
-"x": "-dır marks duration"
+"x": "-dır marks duration",
+"tr": "Ne kadar zamandır?",
+"en": "For how long?",
+"y": "[b]-dır[/b] = for (a period).",
+"p": "⏳",
+"s": "Zaman·dır"
 },
 {
 "w": [
@@ -2946,14 +4101,23 @@
 "yağarsa",
 "gitmeyiz"
 ],
-"x": "condition first, result last"
+"x": "condition first, result last",
+"tr": "Eğer yağmur yağarsa gitmeyiz.",
+"en": "If it rains, we won't go.",
+"y": "Condition first ([b]-arsa[/b] = if it…), result last.",
+"p": "🌧️🚫",
+"s": "Eğer yağmur yağ·ar·sa git·me·y·iz"
 },
 {
 "w": [
 "Su",
 "lazım"
 ],
-"x": "short need pattern"
+"x": "short need pattern",
+"tr": "Su lazım.",
+"en": "Water is needed.",
+"y": "Thing + [b]lazım[/b].",
+"p": "💧❗"
 },
 {
 "q": "\"If it doesn't get better, I'll give medicine\" starts with:",
@@ -2963,14 +4127,24 @@
 "Geçiyor",
 "Geçecek"
 ],
-"a": 0
+"a": 0,
+"tr": "Eğer geçmezse…",
+"en": "If it doesn't pass…",
+"y": "[b]geç-mez-se[/b] = if it doesn't pass (-mez = doesn't, -se = if).",
+"p": "💊🤷",
+"s": "Eğer geç·mez·se"
 },
 {
 "f": "I need water = Suya ___ var",
 "a": [
 "ihtiyacım"
 ],
-"x": "ihtiyaç = need"
+"x": "ihtiyaç = need",
+"tr": "Suya ihtiyacım var",
+"en": "I need water",
+"y": "[b]ihtiyaç[/b] = need; my need = ihtiyacım (ç → c).",
+"p": "💧",
+"s": "İhtiyac·ım"
 },
 {
 "q": "\"if I come\" =",
@@ -2980,7 +4154,12 @@
 "geliyorum",
 "geleceğim"
 ],
-"a": 0
+"a": 0,
+"tr": "gelirsem",
+"en": "if I come",
+"y": "If = [b]-se[/b]: gelir + se + m (I).",
+"p": "🚶🤷",
+"s": "Gel·ir·se·m"
 },
 {
 "q": "\"hot\" =",
@@ -2990,7 +4169,11 @@
 "ılık",
 "serin"
 ],
-"a": 0
+"a": 0,
+"tr": "sıcak",
+"en": "hot",
+"y": "[b]sıcak[/b] = hot, [b]soğuk[/b] = cold.",
+"p": "🔥"
 },
 {
 "q": "\"water\" =",
@@ -3000,14 +4183,23 @@
 "süt",
 "şeker"
 ],
-"a": 0
+"a": 0,
+"tr": "su",
+"en": "water",
+"y": "[b]su[/b] = water.",
+"p": "💧"
 },
 {
 "f": "I am thirsty = ___",
 "a": [
 "susadım"
 ],
-"x": "su + sa + dım"
+"x": "su + sa + dım",
+"tr": "susadım",
+"en": "I am thirsty",
+"y": "[b]su[/b] + [b]-sa[/b] (become) + [b]-dım[/b]: I became thirsty.",
+"p": "💧😩",
+"s": "Su·sa·dı·m"
 },
 {
 "q": "\"scorpion\" =",
@@ -3017,7 +4209,11 @@
 "yılan",
 "karınca"
 ],
-"a": 0
+"a": 0,
+"tr": "akrep",
+"en": "scorpion",
+"y": "[b]akrep[/b] = scorpion.",
+"p": "🦂"
 },
 {
 "w": [
@@ -3025,7 +4221,12 @@
 "çok",
 "sıcak"
 ],
-"x": "in-the-desert / very / hot"
+"x": "in-the-desert / very / hot",
+"tr": "Çölde çok sıcak.",
+"en": "It's very hot in the desert.",
+"y": "[b]çöl-de[/b] = in the desert.",
+"p": "🏜️🔥",
+"s": "Çöl·de çok sıcak"
 },
 {
 "q": "\"to wait\" =",
@@ -3035,7 +4236,12 @@
 "gitmek",
 "durmak"
 ],
-"a": 0
+"a": 0,
+"tr": "beklemek",
+"en": "to wait",
+"y": "[b]beklemek[/b] = to wait.",
+"p": "⏳",
+"s": "Bekle·mek"
 }
 ],
 "11": [
@@ -3047,14 +4253,23 @@
 "Afiyet olsun",
 "Güle güle"
 ],
-"a": 0
+"a": 0,
+"tr": "Affedersiniz!",
+"en": "Excuse me!",
+"y": "Sorry / excuse me.",
+"p": "🙇"
 },
 {
 "f": "I apologize = Özür ___",
 "a": [
 "dilerim"
 ],
-"x": "özür dilemek"
+"x": "özür dilemek",
+"tr": "Özür dilerim",
+"en": "I apologize",
+"y": "[b]özür dilemek[/b] = to apologize.",
+"p": "🙇",
+"s": "Özür dil·er·im"
 },
 {
 "q": "\"This is unacceptable\" =",
@@ -3064,7 +4279,12 @@
 "Bu bir şey değil",
 "Bu ne"
 ],
-"a": 0
+"a": 0,
+"tr": "Bu kabul edilemez",
+"en": "This is unacceptable",
+"y": "[b]kabul edilemez[/b] = can't be accepted.",
+"p": "🙅",
+"s": "Kabul ed·il·eme·z"
 },
 {
 "q": "\"She said she was coming\" =",
@@ -3074,7 +4294,11 @@
 "Gel dedi mi",
 "Gelecek"
 ],
-"a": 0
+"a": 0,
+"tr": "Geldiğini söyledi",
+"en": "She said she was coming",
+"y": "[b]-diğini söyledi[/b] = said that…",
+"p": "🗣️"
 },
 {
 "q": "Reported clauses come:",
@@ -3084,7 +4308,11 @@
 "at the very start",
 "never"
 ],
-"a": 0
+"a": 0,
+"tr": "Geldiğini söyledi.",
+"en": "She said she was coming.",
+"y": "Reported clause before the main verb.",
+"p": "🗣️"
 },
 {
 "f": "Excuse me / sorry (short) = ___",
@@ -3092,7 +4320,11 @@
 "pardon",
 "affedersiniz"
 ],
-"x": "both work"
+"x": "both work",
+"tr": "pardon",
+"en": "Excuse me / sorry (short)",
+"y": "[b]Pardon[/b] (short) or [b]Affedersiniz[/b] (polite).",
+"p": "🙇"
 },
 {
 "w": [
@@ -3100,21 +4332,34 @@
 "etmek",
 "istiyorum"
 ],
-"x": "verb last"
+"x": "verb last",
+"tr": "Şikayet etmek istiyorum.",
+"en": "I want to complain.",
+"y": "Infinitive + [b]istiyorum[/b], verb last.",
+"p": "😤📢"
 },
 {
 "w": [
 "Özür",
 "dilerim"
 ],
-"x": "set phrase"
+"x": "set phrase",
+"tr": "Özür dilerim.",
+"en": "I apologize.",
+"y": "A set phrase.",
+"p": "🙇"
 },
 {
 "f": "Please don't take offence = Kusura ___",
 "a": [
 "bakmayın"
 ],
-"x": "a very Turkish softener"
+"x": "a very Turkish softener",
+"tr": "Kusura bakmayın",
+"en": "Please don't take offence",
+"y": "[b]Kusura bakmayın[/b] = \"don't look at the fault\" — sorry!",
+"p": "🙏",
+"s": "Kusur·a bak·ma·yın"
 },
 {
 "q": "\"You said it was a quiet place!\" ends in:",
@@ -3124,7 +4369,12 @@
 "-iyor",
 "-ecek"
 ],
-"a": 0
+"a": 0,
+"tr": "Sessiz bir yermiş!",
+"en": "Apparently it's a quiet place!",
+"y": "[b]-miş[/b] = \"so I was told\" — you didn't see it yourself.",
+"p": "👂💬",
+"s": "yer·miş"
 },
 {
 "q": "\"He said he saw an alien\" =",
@@ -3134,14 +4384,23 @@
 "Uzaylı görüyor",
 "Uzaylı görecek"
 ],
-"a": 0
+"a": 0,
+"tr": "Uzaylı gördüğünü söyledi",
+"en": "He said he saw an alien",
+"y": "[b]gördüğünü söyledi[/b] = said that he saw.",
+"p": "👽🗣️",
+"s": "Uzaylı gör·düğ·ü·nü söyle·di"
 },
 {
 "f": "I want to complain = Şikayet etmek ___",
 "a": [
 "istiyorum"
 ],
-"x": "infinitive + istemek"
+"x": "infinitive + istemek",
+"tr": "Şikayet etmek istiyorum",
+"en": "I want to complain",
+"y": "[b]etmek istiyorum[/b] = I want to do.",
+"p": "😤"
 },
 {
 "q": "\"to remember\" =",
@@ -3151,7 +4410,12 @@
 "bilmek",
 "öğrenmek"
 ],
-"a": 0
+"a": 0,
+"tr": "hatırlamak",
+"en": "to remember",
+"y": "[b]hatırlamak[/b] = to remember.",
+"p": "🧠💭",
+"s": "Hatırla·mak"
 },
 {
 "q": "\"to forget\" =",
@@ -3161,14 +4425,24 @@
 "anlamak",
 "sormak"
 ],
-"a": 0
+"a": 0,
+"tr": "unutmak",
+"en": "to forget",
+"y": "[b]unutmak[/b] = to forget.",
+"p": "🫥",
+"s": "Unut·mak"
 },
 {
 "f": "I remember = Hatırlı___",
 "a": [
 "yorum"
 ],
-"x": "-iyor + um"
+"x": "-iyor + um",
+"tr": "Hatırlıyorum",
+"en": "I remember",
+"y": "hatırla → [b]hatırlı[/b] + [b]-yor[/b] + [b]-um[/b] (the a turns ı before -yor).",
+"p": "🧠▶️",
+"s": "Hatırl·ıyor·um"
 },
 {
 "q": "\"old (of things)\" =",
@@ -3178,14 +4452,23 @@
 "genç",
 "yaşlı"
 ],
-"a": 0
+"a": 0,
+"tr": "eski",
+"en": "old (of things)",
+"y": "[b]eski[/b] = old (things). [b]yaşlı[/b] = old (people).",
+"p": "🏚️"
 },
 {
 "w": [
 "Çocukluğumu",
 "hatırlıyorum"
 ],
-"x": "object first, verb last"
+"x": "object first, verb last",
+"tr": "Çocukluğumu hatırlıyorum.",
+"en": "I remember my childhood.",
+"y": "Object ([b]-umu[/b] = my … as object) first, verb last.",
+"p": "🧸🧠",
+"s": "Çocuk·luğ·um·u hatırl·ıyor·um"
 },
 {
 "q": "\"memory / keepsake\" =",
@@ -3195,7 +4478,11 @@
 "rüya",
 "düşünce"
 ],
-"a": 0
+"a": 0,
+"tr": "hatıra",
+"en": "memory / keepsake",
+"y": "[b]hatıra[/b] = memory / keepsake.",
+"p": "📸"
 }
 ],
 "12": [
@@ -3207,7 +4494,11 @@
 "dans kızı",
 "kız ki dans eder"
 ],
-"a": 0
+"a": 0,
+"tr": "dans eden kız",
+"en": "the girl who is dancing",
+"y": "[b]-en[/b] = the one who: dans eden kız.",
+"p": "💃👧"
 },
 {
 "q": "Turkish relative clauses go:",
@@ -3217,14 +4508,23 @@
 "at sentence end",
 "only with ki"
 ],
-"a": 0
+"a": 0,
+"tr": "dans eden kız",
+"en": "the girl who is dancing",
+"y": "Description before the noun.",
+"p": "👧"
 },
 {
 "f": "the number you dialled = aradığınız ___",
 "a": [
 "numara"
 ],
-"x": "numara = number"
+"x": "numara = number",
+"tr": "aradığınız numara",
+"en": "the number you dialled",
+"y": "[b]aradığınız numara[/b] = the number you called.",
+"p": "📞",
+"s": "Ara·dığ·ınız numara"
 },
 {
 "q": "\"I went and bought it\" =",
@@ -3234,7 +4534,12 @@
 "Gidiyor aldım",
 "Git al"
 ],
-"a": 0
+"a": 0,
+"tr": "Gidip aldım",
+"en": "I went and bought it",
+"y": "[b]-ip[/b] links actions: gid-ip al-dım.",
+"p": "🚶🛍️",
+"s": "Gid·ip al·dı·m"
 },
 {
 "q": "With -ip, tense is carried by:",
@@ -3244,14 +4549,23 @@
 "both",
 "neither"
 ],
-"a": 0
+"a": 0,
+"tr": "Gidip aldım.",
+"en": "I went and bought it.",
+"y": "Only the last verb has a tense.",
+"p": "➡️⏪"
 },
 {
 "f": "the man who came = gel___ adam",
 "a": [
 "en"
 ],
-"x": "-en = the one who"
+"x": "-en = the one who",
+"tr": "gelen adam",
+"en": "the man who came",
+"y": "[b]-en[/b] = who: gel-en adam = the man who came.",
+"p": "🚶👨",
+"s": "Gel·en adam"
 },
 {
 "w": [
@@ -3259,7 +4573,12 @@
 "numara",
 "yanlıştır"
 ],
-"x": "description before noun"
+"x": "description before noun",
+"tr": "Aradığınız numara yanlıştır.",
+"en": "The number you called is wrong.",
+"y": "Description ([b]aradığınız[/b]) BEFORE the noun.",
+"p": "📞❌",
+"s": "Ara·dığ·ınız numara yanlış·tır"
 },
 {
 "w": [
@@ -3267,7 +4586,12 @@
 "dans",
 "etti"
 ],
-"x": "-ip links the actions"
+"x": "-ip links the actions",
+"tr": "Kalkıp dans etti.",
+"en": "She got up and danced.",
+"y": "[b]-ıp[/b] links; the last verb has the tense.",
+"p": "🧍💃",
+"s": "Kalk·ıp dans et·ti"
 },
 {
 "q": "\"the book I read\" =",
@@ -3277,7 +4601,12 @@
 "okuyan kitap",
 "kitabı okudum"
 ],
-"a": 0
+"a": 0,
+"tr": "okuduğum kitap",
+"en": "the book I read",
+"y": "[b]okuduğum kitap[/b] = the book I read (-duğum = that I…).",
+"p": "📖",
+"s": "Oku·duğ·um kitap"
 },
 {
 "f": "is incorrect = ___",
@@ -3285,7 +4614,12 @@
 "yanlıştır",
 "yanlış"
 ],
-"x": "-dır makes it official"
+"x": "-dır makes it official",
+"tr": "yanlıştır",
+"en": "is incorrect",
+"y": "[b]-tır[/b] makes it official / certain.",
+"p": "❌",
+"s": "Yanlış·tır"
 },
 {
 "q": "-en/-an attaches to:",
@@ -3295,14 +4629,23 @@
 "adjectives",
 "question words"
 ],
-"a": 0
+"a": 0,
+"tr": "dans eden kız",
+"en": "the girl who is dancing",
+"y": "[b]-en / -an[/b] goes on the VERB: ed-en = (the one) who does.",
+"p": "💃"
 },
 {
 "f": "the person who works = çalış___ kişi",
 "a": [
 "an"
 ],
-"x": "a → -an"
+"x": "a → -an",
+"tr": "çalışan kişi",
+"en": "the person who works",
+"y": "After a/ı/o/u → [b]-an[/b]: çalış-an.",
+"p": "💼🧑",
+"s": "Çalış·an kişi"
 },
 {
 "q": "\"to win\" =",
@@ -3312,7 +4655,12 @@
 "oynamak",
 "saymak"
 ],
-"a": 0
+"a": 0,
+"tr": "kazanmak",
+"en": "to win",
+"y": "[b]kazanmak[/b] = to win.",
+"p": "🏆",
+"s": "Kazan·mak"
 },
 {
 "q": "\"to lose\" =",
@@ -3322,14 +4670,24 @@
 "bulmak",
 "almak"
 ],
-"a": 0
+"a": 0,
+"tr": "kaybetmek",
+"en": "to lose",
+"y": "[b]kaybetmek[/b] = to lose.",
+"p": "😞",
+"s": "Kaybet·mek"
 },
 {
 "f": "I won! = ___",
 "a": [
 "kazandım"
 ],
-"x": "kazan + dım"
+"x": "kazan + dım",
+"tr": "kazandım",
+"en": "I won!",
+"y": "kazan + [b]-dı[/b] + [b]-m[/b] = I won.",
+"p": "🏆⏪",
+"s": "Kazan·dı·m"
 },
 {
 "q": "\"luck\" =",
@@ -3339,7 +4697,11 @@
 "oyun",
 "para"
 ],
-"a": 0
+"a": 0,
+"tr": "şans",
+"en": "luck",
+"y": "[b]şans[/b] = luck.",
+"p": "🍀"
 },
 {
 "w": [
@@ -3347,7 +4709,12 @@
 "şansım",
 "yok"
 ],
-"x": "today / my-luck / none"
+"x": "today / my-luck / none",
+"tr": "Bugün şansım yok.",
+"en": "I'm out of luck today.",
+"y": "[b]şans-ım[/b] = my luck + [b]yok[/b].",
+"p": "🍀🚫",
+"s": "Bugün şans·ım yok"
 },
 {
 "q": "\"boss\" =",
@@ -3357,7 +4724,11 @@
 "işçi",
 "komşu"
 ],
-"a": 0
+"a": 0,
+"tr": "patron",
+"en": "boss",
+"y": "[b]patron[/b] = boss.",
+"p": "👔"
 }
 ],
 "13": [
@@ -3366,7 +4737,12 @@
 "a": [
 "yordum"
 ],
-"x": "-iyordu + m"
+"x": "-iyordu + m",
+"tr": "Bekliyordum",
+"en": "I was waiting",
+"y": "bekl + [b]-iyor[/b] + [b]-du[/b] + [b]-m[/b].",
+"p": "⏳⏪",
+"s": "Bekl·iyor·du·m"
 },
 {
 "q": "For a sudden completed event use:",
@@ -3376,7 +4752,11 @@
 "-ecek",
 "-meli"
 ],
-"a": 0
+"a": 0,
+"tr": "Birden düştüm.",
+"en": "Suddenly I fell.",
+"y": "A sudden finished event takes [b]-di[/b].",
+"p": "⚡"
 },
 {
 "q": "You did NOT witness it yourself. Use:",
@@ -3386,7 +4766,11 @@
 "-iyor",
 "-ecek"
 ],
-"a": 0
+"a": 0,
+"tr": "Gitmiş.",
+"en": "Apparently she left.",
+"y": "Not witnessed = [b]-miş[/b].",
+"p": "👂"
 },
 {
 "q": "\"Apparently she left\" =",
@@ -3396,14 +4780,24 @@
 "Gidiyor",
 "Gidecek"
 ],
-"a": 0
+"a": 0,
+"tr": "Gitmiş",
+"en": "Apparently she left",
+"y": "[b]-miş[/b] = so they say.",
+"p": "👂",
+"s": "Git·miş"
 },
 {
 "f": "She was dancing = Dans edi___",
 "a": [
 "yordu"
 ],
-"x": "-iyordu"
+"x": "-iyordu",
+"tr": "Dans ediyordu",
+"en": "She was dancing",
+"y": "[b]-iyordu[/b] = was -ing.",
+"p": "💃⏪",
+"s": "Dans ed·iyor·du"
 },
 {
 "q": "\"Could you tell me what happened?\" =",
@@ -3413,7 +4807,12 @@
 "Ne oluyor",
 "Ne olacak"
 ],
-"a": 0
+"a": 0,
+"tr": "Ne olduğunu anlatır mısınız?",
+"en": "Could you tell me what happened?",
+"y": "[b]ne olduğunu[/b] = what happened (as object) + [b]anlatır mısınız[/b] = would you tell.",
+"p": "❓🗣️",
+"s": "Ne ol·duğ·u·nu anlat·ır mı·sınız"
 },
 {
 "w": [
@@ -3422,21 +4821,36 @@
 "birden",
 "durdum"
 ],
-"x": "background then sudden event"
+"x": "background then sudden event",
+"tr": "Yürüyordum ve birden durdum.",
+"en": "I was walking and suddenly I stopped.",
+"y": "Background [b]-iyordu[/b], then the sudden [b]-di[/b].",
+"p": "🚶⚡🛑",
+"s": "Yürü·yor·du·m ve birden dur·du·m"
 },
 {
 "w": [
 "Çok",
 "güzelmiş"
 ],
-"x": "hearsay ending"
+"x": "hearsay ending",
+"tr": "Çok güzelmiş.",
+"en": "Apparently it's very nice.",
+"y": "[b]-miş[/b] on the end = so they say.",
+"p": "👂😍",
+"s": "Çok güzel·miş"
 },
 {
 "f": "I had gone (pluperfect) = Git___",
 "a": [
 "miştim"
 ],
-"x": "-mişti + m"
+"x": "-mişti + m",
+"tr": "Gitmiştim",
+"en": "I had gone (pluperfect)",
+"y": "[b]-mişti[/b] = had …-ed; + m.",
+"p": "🚶⏪⏪",
+"s": "Git·miş·ti·m"
 },
 {
 "q": "-miş marks:",
@@ -3446,7 +4860,11 @@
 "the future",
 "a command"
 ],
-"a": 0
+"a": 0,
+"tr": "Gelmiş.",
+"en": "Apparently he came.",
+"y": "[b]-miş[/b] = information you heard.",
+"p": "👂"
 },
 {
 "f": "what happened = ne ___",
@@ -3454,7 +4872,11 @@
 "olduğunu",
 "oldu"
 ],
-"x": "olmak = to happen"
+"x": "olmak = to happen",
+"tr": "ne olduğunu",
+"en": "what happened",
+"y": "[b]ne olduğunu[/b] = what happened.",
+"p": "❓"
 },
 {
 "q": "\"They say it was expensive\" =",
@@ -3464,7 +4886,12 @@
 "Pahalı",
 "Pahalı mı"
 ],
-"a": 0
+"a": 0,
+"tr": "Pahalıymış",
+"en": "They say it was expensive",
+"y": "[b]-ymış[/b] after a vowel = apparently it was.",
+"p": "💸👂",
+"s": "Pahalı·ymış"
 },
 {
 "q": "\"how much?\" =",
@@ -3474,7 +4901,11 @@
 "nasıl",
 "nerede"
 ],
-"a": 0
+"a": 0,
+"tr": "ne kadar",
+"en": "how much?",
+"y": "[b]ne kadar[/b] = how much.",
+"p": "💰❓"
 },
 {
 "q": "\"cheap\" =",
@@ -3484,14 +4915,22 @@
 "güzel",
 "büyük"
 ],
-"a": 0
+"a": 0,
+"tr": "ucuz",
+"en": "cheap",
+"y": "[b]ucuz[/b] = cheap.",
+"p": "🏷️"
 },
 {
 "f": "Too expensive! = Çok ___",
 "a": [
 "pahalı"
 ],
-"x": "pahalı"
+"x": "pahalı",
+"tr": "Çok pahalı",
+"en": "Too expensive!",
+"y": "[b]pahalı[/b] = expensive.",
+"p": "💸"
 },
 {
 "q": "\"to haggle\" =",
@@ -3501,7 +4940,11 @@
 "para vermek",
 "satmak"
 ],
-"a": 0
+"a": 0,
+"tr": "pazarlık etmek",
+"en": "to haggle",
+"y": "[b]pazarlık etmek[/b] = to haggle.",
+"p": "🤝💰"
 },
 {
 "w": [
@@ -3510,7 +4953,12 @@
 "yapar",
 "mısınız"
 ],
-"x": "the polite haggle"
+"x": "the polite haggle",
+"tr": "Biraz indirim yapar mısınız?",
+"en": "Could you give me a little discount?",
+"y": "Polite request: [b]-ar mısınız?[/b] = \"would you…?\" — [b]indirim yapmak[/b] = to give a discount.",
+"p": "🏷️🙏",
+"s": "Biraz indirim yap·ar mı·sınız"
 },
 {
 "q": "\"money\" =",
@@ -3520,7 +4968,11 @@
 "fiyat",
 "hesap"
 ],
-"a": 0
+"a": 0,
+"tr": "para",
+"en": "money",
+"y": "[b]para[/b] = money.",
+"p": "💰"
 }
 ],
 "14": [
@@ -3530,7 +4982,12 @@
 "urdum",
 "ardım"
 ],
-"x": "-ardı = used to"
+"x": "-ardı = used to",
+"tr": "Burada otururdum",
+"en": "I used to live here",
+"y": "Used to = [b]-urdum[/b].",
+"p": "🏠⏪",
+"s": "Otur·ur·du·m"
 },
 {
 "q": "[b]çocukken[/b] =",
@@ -3540,7 +4997,11 @@
 "children",
 "childish"
 ],
-"a": 0
+"a": 0,
+"tr": "çocukken",
+"en": "when I was a child",
+"y": "-ken = when.",
+"p": "🧸"
 },
 {
 "q": "\"I had my hair cut\" implies:",
@@ -3550,7 +5011,11 @@
 "my hair grew",
 "I will cut it"
 ],
-"a": 0
+"a": 0,
+"tr": "Saçımı kestirdim.",
+"en": "I had my hair cut.",
+"y": "Causative = someone else did it.",
+"p": "💇"
 },
 {
 "q": "[i]öl[/i] = to die. [i]öldür[/i] =",
@@ -3560,14 +5025,23 @@
 "to nearly die",
 "to revive"
 ],
-"a": 0
+"a": 0,
+"tr": "öldür",
+"en": "to kill (make die)",
+"y": "öl + [b]-dür[/b] = make die.",
+"p": "☠️"
 },
 {
 "f": "Don't make me laugh! = ___ beni!",
 "a": [
 "güldürme"
 ],
-"x": "gül + dür + me"
+"x": "gül + dür + me",
+"tr": "güldürme beni!",
+"en": "Don't make me laugh!",
+"y": "gül + [b]-dür[/b] (make) + [b]-me[/b] (don't).",
+"p": "😂🚫",
+"s": "Gül·dür·me"
 },
 {
 "q": "\"we used to go\" =",
@@ -3577,7 +5051,12 @@
 "gidiyoruz",
 "gideceğiz"
 ],
-"a": 0
+"a": 0,
+"tr": "giderdik",
+"en": "we used to go",
+"y": "Used to = [b]-er[/b] + [b]-di[/b] + [b]-k[/b] (we).",
+"p": "🚶⏪",
+"s": "Gid·er·di·k"
 },
 {
 "f": "while walking = yürü___",
@@ -3585,7 +5064,12 @@
 "rken",
 "ken"
 ],
-"x": "-ken = while"
+"x": "-ken = while",
+"tr": "yürürken",
+"en": "while walking",
+"y": "[b]-ken[/b] = while.",
+"p": "🚶⏳",
+"s": "Yürür·ken"
 },
 {
 "w": [
@@ -3593,14 +5077,24 @@
 "burada",
 "oynardım"
 ],
-"x": "verb last"
+"x": "verb last",
+"tr": "Çocukken burada oynardım.",
+"en": "As a child I used to play here.",
+"y": "When, where, verb last.",
+"p": "🧸⏪",
+"s": "Çocuk·ken burada oyn·ar·dı·m"
 },
 {
 "w": [
 "Güldürme",
 "beni"
 ],
-"x": "command + object"
+"x": "command + object",
+"tr": "Güldürme beni!",
+"en": "Don't make me laugh!",
+"y": "Command first here, then [b]beni[/b].",
+"p": "😂🚫",
+"s": "Gül·dür·me beni"
 },
 {
 "q": "The causative suffix is:",
@@ -3610,7 +5104,11 @@
 "-de",
 "-mi"
 ],
-"a": 0
+"a": 0,
+"tr": "Güldürdü.",
+"en": "He made (us) laugh.",
+"y": "Causative: [b]-dir[/b] / [b]-tir[/b] after p ç t k f h s ş.",
+"p": "🎭"
 },
 {
 "f": "to make someone do = yap___",
@@ -3618,7 +5116,12 @@
 "tır",
 "tırmak"
 ],
-"x": "yaptırmak"
+"x": "yaptırmak",
+"tr": "yaptır",
+"en": "to make someone do",
+"y": "yap + [b]-tır[/b]: t after p.",
+"p": "🛠️",
+"s": "Yap·tır"
 },
 {
 "q": "\"I used to drink tea every morning\" uses:",
@@ -3628,7 +5131,12 @@
 "-ecek",
 "-meli"
 ],
-"a": 0
+"a": 0,
+"tr": "Her sabah çay içerdim.",
+"en": "I used to drink tea every morning.",
+"y": "Used to = [b]-erdi[/b].",
+"p": "🍵⏪",
+"s": "Çay iç·er·di·m"
 },
 {
 "q": "\"to fight\" =",
@@ -3638,7 +5146,12 @@
 "koşmak",
 "gülmek"
 ],
-"a": 0
+"a": 0,
+"tr": "dövüşmek",
+"en": "to fight",
+"y": "[b]dövüşmek[/b] = to fight.",
+"p": "🥊",
+"s": "Dövüş·mek"
 },
 {
 "q": "\"strong\" =",
@@ -3648,14 +5161,24 @@
 "hızlı",
 "yavaş"
 ],
-"a": 0
+"a": 0,
+"tr": "güçlü",
+"en": "strong",
+"y": "[b]güçlü[/b] = strong (güç = strength + -lü).",
+"p": "💪",
+"s": "Güç·lü"
 },
 {
 "f": "You are strong = ___",
 "a": [
 "güçlüsün"
 ],
-"x": "güçlü + sün"
+"x": "güçlü + sün",
+"tr": "güçlüsün",
+"en": "You are strong",
+"y": "güçlü + [b]-sün[/b] = you are.",
+"p": "💪👉",
+"s": "Güçlü·sün"
 },
 {
 "q": "\"stage\" =",
@@ -3665,7 +5188,11 @@
 "müzik",
 "dans"
 ],
-"a": 0
+"a": 0,
+"tr": "sahne",
+"en": "stage",
+"y": "[b]sahne[/b] = stage.",
+"p": "🎤"
 },
 {
 "w": [
@@ -3673,7 +5200,12 @@
 "çok",
 "güçlüsün"
 ],
-"x": "you / very / are-strong"
+"x": "you / very / are-strong",
+"tr": "Sen çok güçlüsün.",
+"en": "You are very strong.",
+"y": "you / very / strong-are.",
+"p": "💪👉",
+"s": "Sen çok güçlü·sün"
 },
 {
 "q": "\"crowd\" =",
@@ -3683,7 +5215,11 @@
 "yalnızlık",
 "karanlık"
 ],
-"a": 0
+"a": 0,
+"tr": "kalabalık",
+"en": "crowd",
+"y": "[b]kalabalık[/b] = crowd.",
+"p": "👥👥"
 }
 ],
 "15": [
@@ -3692,7 +5228,12 @@
 "a": [
 "ıldı"
 ],
-"x": "-ıl passive + dı"
+"x": "-ıl passive + dı",
+"tr": "Yazıldı",
+"en": "It was written",
+"y": "Passive [b]-ıl[/b] + [b]-dı[/b].",
+"p": "✍️⏪",
+"s": "Yaz·ıl·dı"
 },
 {
 "q": "[b]tarafından[/b] marks:",
@@ -3702,7 +5243,11 @@
 "the time",
 "the reason"
 ],
-"a": 0
+"a": 0,
+"tr": "tarafından",
+"en": "by (the doer)",
+"y": "Marks who did it.",
+"p": "🧑‍🎨"
 },
 {
 "q": "\"When was this place built?\" =",
@@ -3712,21 +5257,35 @@
 "Burada mı",
 "Bura ne"
 ],
-"a": 0
+"a": 0,
+"tr": "Burası ne zaman inşa edilmiş?",
+"en": "When was this place built?",
+"y": "[b]inşa edilmiş[/b] = was built (passive + -miş).",
+"p": "🏛️❓"
 },
 {
 "f": "coffee seller = kahve___",
 "a": [
 "ci"
 ],
-"x": "-ci = person who does"
+"x": "-ci = person who does",
+"tr": "kahveci",
+"en": "coffee seller",
+"y": "[b]-ci[/b] = seller / doer: kahveci.",
+"p": "☕🧑",
+"s": "Kahve·ci"
 },
 {
 "f": "worker = iş___",
 "a": [
 "çi"
 ],
-"x": "hardens to -çi after ş"
+"x": "hardens to -çi after ş",
+"tr": "işçi",
+"en": "worker",
+"y": "After ş the c hardens: [b]-çi[/b].",
+"p": "💼🧑",
+"s": "İş·çi"
 },
 {
 "q": "[i]güzel[/i] + -lik =",
@@ -3736,7 +5295,12 @@
 "beautify",
 "more beautiful"
 ],
-"a": 0
+"a": 0,
+"tr": "güzellik",
+"en": "beauty",
+"y": "[b]-lik[/b] = -ness: beauty.",
+"p": "✨",
+"s": "Güzel·lik"
 },
 {
 "q": "[i]arkadaş[/i] + -lık =",
@@ -3746,7 +5310,12 @@
 "friends",
 "befriend"
 ],
-"a": 0
+"a": 0,
+"tr": "arkadaşlık",
+"en": "friendship",
+"y": "[b]-lık[/b] = -ship.",
+"p": "🧑‍🤝‍🧑",
+"s": "Arkadaş·lık"
 },
 {
 "w": [
@@ -3755,7 +5324,12 @@
 "1990'da",
 "yapıldı"
 ],
-"x": "passive verb last"
+"x": "passive verb last",
+"tr": "Bu ev 1990'da yapıldı.",
+"en": "This house was built in 1990.",
+"y": "Passive [b]yap-ıl-dı[/b] last.",
+"p": "🏠📅",
+"s": "Bu ev 1990'·da yap·ıl·dı"
 },
 {
 "w": [
@@ -3763,14 +5337,24 @@
 "tarafından",
 "yapıldı"
 ],
-"x": "doer + tarafından"
+"x": "doer + tarafından",
+"tr": "Kaan tarafından yapıldı.",
+"en": "It was made by Kaan.",
+"y": "Doer + [b]tarafından[/b] + passive verb.",
+"p": "🧑‍🔧",
+"s": "Kaan tarafından yap·ıl·dı"
 },
 {
 "f": "journalist = gazete___",
 "a": [
 "ci"
 ],
-"x": "gazeteci"
+"x": "gazeteci",
+"tr": "gazeteci",
+"en": "journalist",
+"y": "[b]gazete[/b] (newspaper) + [b]-ci[/b].",
+"p": "📰🧑",
+"s": "Gazete·ci"
 },
 {
 "q": "The passive suffix is:",
@@ -3780,14 +5364,23 @@
 "-mi",
 "-ecek"
 ],
-"a": 0
+"a": 0,
+"tr": "Yazıldı.",
+"en": "It was written.",
+"y": "Passive = [b]-il[/b] (or [b]-in[/b] after a vowel or l).",
+"p": "🔁"
 },
 {
 "f": "It was said = ___",
 "a": [
 "söylendi"
 ],
-"x": "söylemek → söylenmek"
+"x": "söylemek → söylenmek",
+"tr": "söylendi",
+"en": "It was said",
+"y": "söyle + [b]-n[/b] (passive after a vowel) + [b]-di[/b].",
+"p": "🗣️⏪",
+"s": "Söyle·n·di"
 },
 {
 "q": "\"birthday\" =",
@@ -3797,7 +5390,11 @@
 "bayram",
 "tatil"
 ],
-"a": 0
+"a": 0,
+"tr": "doğum günü",
+"en": "birthday",
+"y": "[b]doğum günü[/b] = birthday (\"birth day\").",
+"p": "🎂"
 },
 {
 "q": "\"gift\" =",
@@ -3807,14 +5404,22 @@
 "pasta",
 "mum"
 ],
-"a": 0
+"a": 0,
+"tr": "hediye",
+"en": "gift",
+"y": "[b]hediye[/b] = gift.",
+"p": "🎁"
 },
 {
 "f": "Happy birthday! = ___ günün kutlu olsun",
 "a": [
 "doğum"
 ],
-"x": "doğum günü"
+"x": "doğum günü",
+"tr": "doğum günün kutlu olsun",
+"en": "Happy birthday!",
+"y": "[b]Doğum günün kutlu olsun[/b] = happy birthday.",
+"p": "🎂🎉"
 },
 {
 "q": "\"to celebrate\" =",
@@ -3824,7 +5429,12 @@
 "beklemek",
 "saymak"
 ],
-"a": 0
+"a": 0,
+"tr": "kutlamak",
+"en": "to celebrate",
+"y": "[b]kutlamak[/b] = to celebrate.",
+"p": "🎉",
+"s": "Kutla·mak"
 },
 {
 "w": [
@@ -3833,7 +5443,12 @@
 "hediye",
 "aldım"
 ],
-"x": "for-you / a / gift / I-bought"
+"x": "for-you / a / gift / I-bought",
+"tr": "Sana bir hediye aldım.",
+"en": "I bought you a gift.",
+"y": "[b]sana[/b] = for you, verb last.",
+"p": "🎁💛",
+"s": "Sana bir hediye al·dı·m"
 },
 {
 "q": "\"candle\" =",
@@ -3843,7 +5458,11 @@
 "ateş",
 "lamba"
 ],
-"a": 0
+"a": 0,
+"tr": "mum",
+"en": "candle",
+"y": "[b]mum[/b] = candle.",
+"p": "🕯️"
 }
 ],
 "16": [
@@ -3852,7 +5471,12 @@
 "a": [
 "seydim"
 ],
-"x": "-seydi + m"
+"x": "-seydi + m",
+"tr": "Bilseydim",
+"en": "If I had known",
+"y": "[b]-seydi[/b] + [b]-m[/b] = if I had.",
+"p": "🤔",
+"s": "Bil·seydi·m"
 },
 {
 "q": "\"I wouldn't have gone\" =",
@@ -3862,7 +5486,12 @@
 "Gitmiyorum",
 "Gitmem"
 ],
-"a": 0
+"a": 0,
+"tr": "Gitmezdim",
+"en": "I wouldn't have gone",
+"y": "[b]-mezdi[/b] = wouldn't have.",
+"p": "🚫⏪",
+"s": "Git·mez·di·m"
 },
 {
 "q": "[b]Keşke[/b] =",
@@ -3872,7 +5501,11 @@
 "always",
 "why"
 ],
-"a": 0
+"a": 0,
+"tr": "Keşke",
+"en": "if only",
+"y": "Keşke = I wish.",
+"p": "🙏"
 },
 {
 "q": "\"I love you\" =",
@@ -3882,14 +5515,24 @@
 "Seni gördüm",
 "Sensiz"
 ],
-"a": 0
+"a": 0,
+"tr": "Seni seviyorum",
+"en": "I love you",
+"y": "[b]Seni[/b] = you (as object), [b]seviyorum[/b] = I love.",
+"p": "❤️",
+"s": "Sen·i sev·iyor·um"
 },
 {
 "f": "If only you had come = Keşke gel___",
 "a": [
 "seydin"
 ],
-"x": "-seydin = you"
+"x": "-seydin = you",
+"tr": "Keşke gelseydin",
+"en": "If only you had come",
+"y": "[b]-seydin[/b] = if you had.",
+"p": "🚶🙏",
+"s": "Gel·seydi·n"
 },
 {
 "q": "\"If I had known the prices...\" begins:",
@@ -3899,14 +5542,24 @@
 "Fiyatı bildim",
 "Fiyat bilir"
 ],
-"a": 0
+"a": 0,
+"tr": "Fiyatları bilseydim…",
+"en": "If I had known the prices…",
+"y": "[b]fiyat-lar-ı[/b] = the prices (object) + [b]bil-seydi-m[/b].",
+"p": "🏷️🤔",
+"s": "Fiyat·lar·ı bil·seydi·m"
 },
 {
 "w": [
 "Keşke",
 "gelseydin"
 ],
-"x": "keşke first"
+"x": "keşke first",
+"tr": "Keşke gelseydin.",
+"en": "If only you had come.",
+"y": "[b]Keşke[/b] first.",
+"p": "🙏🚶",
+"s": "Keşke gel·seydi·n"
 },
 {
 "w": [
@@ -3914,14 +5567,24 @@
 "çok",
 "seviyorum"
 ],
-"x": "verb last, always"
+"x": "verb last, always",
+"tr": "Seni çok seviyorum.",
+"en": "I love you so much.",
+"y": "Verb last, always.",
+"p": "❤️❤️",
+"s": "Sen·i çok sev·iyor·um"
 },
 {
 "f": "I missed you = Seni ___",
 "a": [
 "özledim"
 ],
-"x": "özlemek"
+"x": "özlemek",
+"tr": "Seni özledim",
+"en": "I missed you",
+"y": "[b]özlemek[/b] + [b]-di[/b] + [b]-m[/b].",
+"p": "💭❤️",
+"s": "Özle·di·m"
 },
 {
 "q": "-seydi expresses:",
@@ -3931,14 +5594,23 @@
 "a command",
 "a question"
 ],
-"a": 0
+"a": 0,
+"tr": "Keşke bilseydim.",
+"en": "If only I had known.",
+"y": "[b]-seydi[/b] = unreal / regret.",
+"p": "😔"
 },
 {
 "f": "we wouldn't have eaten = ye___",
 "a": [
 "mezdik"
 ],
-"x": "-mezdi + k"
+"x": "-mezdi + k",
+"tr": "yemezdik",
+"en": "we wouldn't have eaten",
+"y": "[b]-mez-di-k[/b] = we wouldn't have.",
+"p": "🍽️🚫",
+"s": "Ye·mez·di·k"
 },
 {
 "q": "The sweetest sentence in the book:",
@@ -3948,7 +5620,12 @@
 "Yok",
 "Buyurun"
 ],
-"a": 0
+"a": 0,
+"tr": "Seni seviyorum.",
+"en": "I love you.",
+"y": "The sweetest one ❤️",
+"p": "❤️",
+"s": "Sen·i sev·iyor·um"
 },
 {
 "q": "\"if only\" =",
@@ -3958,7 +5635,11 @@
 "hemen",
 "asla"
 ],
-"a": 0
+"a": 0,
+"tr": "keşke",
+"en": "if only",
+"y": "[b]keşke[/b] = if only.",
+"p": "🙏"
 },
 {
 "q": "\"together\" =",
@@ -3968,14 +5649,23 @@
 "uzak",
 "yalnız"
 ],
-"a": 0
+"a": 0,
+"tr": "birlikte",
+"en": "together",
+"y": "[b]birlikte[/b] = together.",
+"p": "👫"
 },
 {
 "f": "I love you = Seni ___",
 "a": [
 "seviyorum"
 ],
-"x": "sev + iyor + um"
+"x": "sev + iyor + um",
+"tr": "Seni seviyorum",
+"en": "I love you",
+"y": "sev + [b]-iyor[/b] + [b]-um[/b].",
+"p": "❤️",
+"s": "Sev·iyor·um"
 },
 {
 "q": "\"forever\" =",
@@ -3985,7 +5675,11 @@
 "şimdi",
 "belki"
 ],
-"a": 0
+"a": 0,
+"tr": "sonsuza kadar",
+"en": "forever",
+"y": "[b]sonsuza kadar[/b] = until infinity = forever.",
+"p": "♾️"
 },
 {
 "w": [
@@ -3994,7 +5688,12 @@
 "yere",
 "giderim"
 ],
-"x": "with-you / every / place / I-would-go"
+"x": "with-you / every / place / I-would-go",
+"tr": "Seninle her yere giderim.",
+"en": "I'd go anywhere with you.",
+"y": "[b]sen-in-le[/b] = with you; verb last.",
+"p": "👫🌍",
+"s": "Sen·in·le her yer·e gid·er·im"
 },
 {
 "q": "\"home / nest\" =",
@@ -4004,7 +5703,11 @@
 "şehir",
 "sokak"
 ],
-"a": 0
+"a": 0,
+"tr": "yuva",
+"en": "home / nest",
+"y": "[b]yuva[/b] = home / nest.",
+"p": "🪺"
 }
 ]
 },
@@ -4983,7 +6686,7 @@
 },
 {
 "tr": "baklava",
-"en": "baklava",
+"en": "baklava (honey-nut pastry)",
 "e": "🍯",
 "t": 1
 },
@@ -5109,7 +6812,7 @@
 },
 {
 "tr": "matcha",
-"en": "matcha",
+"en": "matcha (green tea)",
 "e": "🍵",
 "t": 1
 },
@@ -5574,7 +7277,11 @@
 "evlerler"
 ],
 "a": 0,
-"expl": "e/i/ö/ü take -ler"
+"expl": "e/i/ö/ü take -ler",
+"tr": "evler",
+"en": "houses",
+"p": "🏠🏠",
+"s": "ev·ler"
 },
 {
 "q": "Plural: [b]araba[/b] (car) → cars?",
@@ -5585,7 +7292,11 @@
 "arablar"
 ],
 "a": 0,
-"expl": "a/ı/o/u take -lar"
+"expl": "a/ı/o/u take -lar",
+"tr": "arabalar",
+"en": "cars",
+"p": "🚗🚗",
+"s": "araba·lar"
 },
 {
 "q": "Plural: [b]köpek[/b] (dog) → dogs?",
@@ -5596,7 +7307,11 @@
 "köpekes"
 ],
 "a": 0,
-"expl": "ö → -ler"
+"expl": "ö → -ler",
+"tr": "köpekler",
+"en": "dogs",
+"p": "🐕🐕",
+"s": "köpek·ler"
 },
 {
 "q": "After numbers, NO plural: \"two dogs\" = ?",
@@ -5607,7 +7322,10 @@
 "ikiler köpek"
 ],
 "a": 0,
-"expl": "numbers take singular!"
+"expl": "numbers take singular!",
+"tr": "iki köpek",
+"en": "two dogs",
+"p": "2️⃣🐕"
 },
 {
 "q": "Question particle (i-type): [b]Güzel __?[/b] (Is it beautiful?)",
@@ -5618,7 +7336,10 @@
 "mü"
 ],
 "a": 0,
-"expl": "e → mi"
+"expl": "e → mi",
+"tr": "Güzel mi?",
+"en": "Is it beautiful?",
+"p": "😍❓"
 },
 {
 "q": "Question: [b]Türk __sün?[/b] (Are you Turkish?)",
@@ -5629,7 +7350,11 @@
 "mu"
 ],
 "a": 0,
-"expl": "ü → mü"
+"expl": "ü → mü",
+"tr": "Türk müsün?",
+"en": "Are you Turkish?",
+"p": "🇹🇷❓",
+"s": "Türk mü·sün"
 },
 {
 "q": "Question: [b]Kokteyl var __?[/b] (Is there a cocktail?)",
@@ -5640,7 +7365,10 @@
 "mü"
 ],
 "a": 0,
-"expl": "a → mı"
+"expl": "a → mı",
+"tr": "Kokteyl var mı?",
+"en": "Is there a cocktail?",
+"p": "🍹❓"
 },
 {
 "q": "-iyor now-tense: [b]gel-[/b] (come) + I = ?",
@@ -5651,7 +7379,11 @@
 "geldim"
 ],
 "a": 0,
-"expl": "stem+iyor+um"
+"expl": "stem+iyor+um",
+"tr": "Geliyorum",
+"en": "I'm coming",
+"p": "🚶▶️",
+"s": "Gel·iyor·um"
 },
 {
 "q": "-iyor: [b]git-[/b] (go) + she = ?",
@@ -5662,7 +7394,11 @@
 "gitti"
 ],
 "a": 0,
-"expl": "t softens to d"
+"expl": "t softens to d",
+"tr": "Gidiyor",
+"en": "She's going",
+"p": "🚶▶️",
+"s": "Gid·iyor"
 },
 {
 "q": "Negative -iyor: \"I am NOT smoking\" = ?",
@@ -5673,7 +7409,11 @@
 "Sigara yok"
 ],
 "a": 0,
-"expl": "-m- before -iyor"
+"expl": "-m- before -iyor",
+"tr": "Sigara içmiyorum",
+"en": "I'm not smoking",
+"p": "🚭",
+"s": "Sigara iç·mi·yor·um"
 },
 {
 "q": "Locative \"at/in\": [b]plaj[/b] → at the beach?",
@@ -5684,7 +7424,11 @@
 "plaja"
 ],
 "a": 0,
-"expl": "a → -da"
+"expl": "a → -da",
+"tr": "plajda",
+"en": "at the beach",
+"p": "🏖️📍",
+"s": "plaj·da"
 },
 {
 "q": "Locative: [b]ev[/b] → at home?",
@@ -5695,7 +7439,11 @@
 "eve"
 ],
 "a": 0,
-"expl": "e → -de"
+"expl": "e → -de",
+"tr": "evde",
+"en": "at home",
+"p": "🏠📍",
+"s": "ev·de"
 },
 {
 "q": "Dative \"to\": [b]plaj[/b] → to the beach?",
@@ -5706,7 +7454,11 @@
 "plajdan"
 ],
 "a": 0,
-"expl": "a → -a"
+"expl": "a → -a",
+"tr": "plaja",
+"en": "to the beach",
+"p": "🏖️➡️",
+"s": "plaj·a"
 },
 {
 "q": "Ablative \"from\": from Antalya = ?",
@@ -5717,7 +7469,11 @@
 "Antalya'nın"
 ],
 "a": 0,
-"expl": "-dan = from"
+"expl": "-dan = from",
+"tr": "Antalya'dan",
+"en": "from Antalya",
+"p": "🏙️⬅️",
+"s": "Antalya'·dan"
 },
 {
 "q": "Possessive: [b]benim köpeğ__[/b] (my dog)",
@@ -5728,7 +7484,11 @@
 "-ler"
 ],
 "a": 0,
-"expl": "benim ...-im"
+"expl": "benim ...-im",
+"tr": "benim köpeğim",
+"en": "my dog",
+"p": "🐕💛",
+"s": "benim köpeğ·im"
 },
 {
 "q": "Possessive: [b]senin bisiklet__[/b] (your bike)",
@@ -5739,7 +7499,11 @@
 "-iniz"
 ],
 "a": 0,
-"expl": "senin ...-in"
+"expl": "senin ...-in",
+"tr": "senin bisikletin",
+"en": "your bike",
+"p": "🚲👉",
+"s": "senin bisiklet·in"
 },
 {
 "q": "\"Is there coffee?\" = ?",
@@ -5750,7 +7514,10 @@
 "Kahve mi?"
 ],
 "a": 0,
-"expl": "var mı = is there"
+"expl": "var mı = is there",
+"tr": "Kahve var mı?",
+"en": "Is there coffee?",
+"p": "☕❓"
 },
 {
 "q": "\"There is no money\" = ?",
@@ -5761,7 +7528,10 @@
 "Yok para"
 ],
 "a": 0,
-"expl": "yok = there is none"
+"expl": "yok = there is none",
+"tr": "Para yok",
+"en": "There's no money",
+"p": "💰🚫"
 },
 {
 "q": "Past: \"I drank tea\" = ?",
@@ -5772,7 +7542,11 @@
 "Çay iç"
 ],
 "a": 0,
-"expl": "-di past"
+"expl": "-di past",
+"tr": "Çay içtim",
+"en": "I drank tea",
+"p": "🍵⏪",
+"s": "Çay iç·ti·m"
 },
 {
 "q": "Future: \"I will go\" = ?",
@@ -5783,7 +7557,11 @@
 "Giderim"
 ],
 "a": 0,
-"expl": "-ecek future"
+"expl": "-ecek future",
+"tr": "Gideceğim",
+"en": "I will go",
+"p": "🚶⏩",
+"s": "Gid·eceğ·im"
 },
 {
 "q": "Obligation: \"I must run\" = ?",
@@ -5794,7 +7572,11 @@
 "Koşacağım"
 ],
 "a": 0,
-"expl": "-meli = must"
+"expl": "-meli = must",
+"tr": "Koşmalıyım",
+"en": "I must run",
+"p": "🏃❗",
+"s": "Koş·malı·yım"
 },
 {
 "q": "Comparative: \"bigger\" = ?",
@@ -5805,7 +7587,10 @@
 "büyükler"
 ],
 "a": 0,
-"expl": "daha = more"
+"expl": "daha = more",
+"tr": "daha büyük",
+"en": "bigger",
+"p": "⬆️"
 },
 {
 "q": "Superlative: \"the most beautiful\" = ?",
@@ -5816,7 +7601,10 @@
 "güzeller"
 ],
 "a": 0,
-"expl": "en = the most"
+"expl": "en = the most",
+"tr": "en güzel",
+"en": "the most beautiful",
+"p": "🥇"
 },
 {
 "q": "Word order: \"I want a cocktail\" = ?",
@@ -5827,7 +7615,11 @@
 "Bir istiyorum kokteyl"
 ],
 "a": 0,
-"expl": "verb goes LAST"
+"expl": "verb goes LAST",
+"tr": "Bir kokteyl istiyorum",
+"en": "I want a cocktail",
+"p": "🍹🙋",
+"s": "Bir kokteyl ist·iyor·um"
 },
 {
 "q": "\"with my dog\" = ?",
@@ -5838,7 +7630,11 @@
 "köpeğime"
 ],
 "a": 0,
-"expl": "-le = with"
+"expl": "-le = with",
+"tr": "köpeğimle",
+"en": "with my dog",
+"p": "🐕🤝",
+"s": "köpeğ·im·le"
 },
 {
 "q": "Ability: \"I can dance\" = ?",
@@ -5849,7 +7645,11 @@
 "Dans ettim"
 ],
 "a": 0,
-"expl": "-ebil = can"
+"expl": "-ebil = can",
+"tr": "Dans edebiliyorum",
+"en": "I can dance",
+"p": "💃✅",
+"s": "Dans ed·ebil·iyor·um"
 }
 ]
 }

@@ -215,9 +215,16 @@ func plan_for(q: Dictionary) -> Dictionary:
 		return {"rule": rule, "ex": ex, "quiz": qs}
 	var ans := answer_of(q)                               # anything else: the answer, why, and the same item again
 	var rule := ["🧙 [b]Hoca[/b]: Gel bakalım — let's look at it again!",
-		"%s\n\nThe answer: [b]%s[/b]%s" % [str(q.get("text", "")), ans, ("\n" + str(q["expl"])) if str(q.get("expl", "")) != "" else ""]]
-	var say := str(q.get("say_after", q.get("say", ans)))
-	var ex := [["🧙", "the answer", say, ans]]
+		"%s\n\nThe answer: [b]%s[/b]%s%s" % [str(q.get("text", "")), ans,
+			("  [i](%s)[/i]" % Teach.tr_en(q)[1]) if str(Teach.tr_en(q)[1]) != "" and not Teach.same(str(Teach.tr_en(q)[1]), ans) else "",
+			("\n" + Teach.why_of(q)) if Teach.why_of(q) != "" else ""]]
+	# 9.8: the example line is the Turkish and its REAL English (it used to show the Turkish twice)
+	var te := Teach.tr_en(q)
+	var say := str(q.get("say_after", q.get("say", te[0])))
+	var en := str(te[1])
+	if en == "" or Teach.same(en, say): en = Teach._strip(Teach.why_of(q))
+	if en == "" or Teach.same(en, say): en = "(listen once more, then say it with me)"
+	var ex := [[str(q.get("pic", "🧙")) if str(q.get("pic", "")) != "" else "🧙", "the answer", say, en]]
 	var qs := [_mark(q)]
 	if q.get("hard") is Dictionary: qs.append(_mark(q["hard"]))
 	qs.append(_mark(q))

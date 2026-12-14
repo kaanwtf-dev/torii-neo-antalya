@@ -915,7 +915,7 @@ func _draw_weapon() -> void:
 		var col := Color("3dff9e") if f > .5 else C_GOLD if f > .22 else Color("ff4d4d")
 		_bar(Rect2(r.position + Vector2(34, 27), Vector2(84, 6)), f, 0, col, col.lightened(.3), "")
 		_text(_cv, r.position + Vector2(10, 35), "🔧", 11, Color.WHITE)
-		_text(_cv, r.position + Vector2(124, 35), "%d/%d" % [maxi(0, roundi(cur)), int(dm)], 10, col)
+		_text(_cv, r.position + Vector2(124, 35), "%d/%d" % [maxi(0, ceili(cur)), int(dm)], 10, col)
 	if info.get("ranged", false) == true or int(info.get("ammo", 0)) > 0:
 		var am := int(info.get("ammo", 0))
 		if info.get("ranged", false) == true and am <= 0:

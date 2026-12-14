@@ -425,7 +425,7 @@
   {"id": "dugun", "tr": "düğün", "en": "wedding", "e": "💍", "u": "extra", "a": "people", "say": "dew-EWN (ğ is silent)", "where": "card", "ex": ["Bugün bir düğün var.", "There's a wedding today."]},
   {"id": "nerede", "tr": "nerede?", "en": "where?", "e": "🗺", "u": 2, "a": "people", "say": "NE-re-de", "where": "talk", "ex": ["Plaj nerede?", "Where is the beach?"]},
   {"id": "uzayli", "tr": "uzaylı", "en": "alien (from space)", "e": "👽", "u": "extra", "a": "secret", "say": "oo-zai-LUH", "where": "card", "ex": ["Denizin üstünde bir uzaylı var!", "There's an alien over the sea!"]},
-  {"id": "arena", "tr": "arena", "en": "arena", "e": "🏟", "u": 1, "a": "building", "sign": "ARENA", "where": "sign", "ex": ["Arena çok büyük.", "The arena is very big."]},
+  {"id": "arena", "tr": "arena", "en": "arena (sports hall)", "e": "🏟", "u": 1, "a": "building", "sign": "ARENA", "where": "sign", "ex": ["Arena çok büyük.", "The arena is very big."]},
   {"id": "katedral", "tr": "katedral", "en": "cathedral", "e": "⛪", "u": 1, "a": "building", "where": "card", "ex": ["Katedral nerede?", "Where is the cathedral?"]},
   {"id": "sinema", "tr": "sinema", "en": "cinema", "e": "🎬", "u": 1, "a": "building", "sign": "SİNEMA", "where": "sign", "ex": ["Akşam sinemaya gidelim.", "Let's go to the cinema this evening."]},
   {"id": "kule", "tr": "kule", "en": "tower", "e": "🗼", "u": 1, "a": "building", "where": "card", "ex": ["İki kule var.", "There are two towers."]},

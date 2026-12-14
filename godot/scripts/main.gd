@@ -198,6 +198,7 @@ func _ready() -> void:
 	_dev_shot(p)
 	for a in OS.get_cmdline_user_args(): if a.begins_with("--brawl="): _dev_brawl(p, float(a.substr(8)))
 	if "--regioncheck" in OS.get_cmdline_user_args(): load("res://scripts/region_check.gd").run(self, p, hud)      # dev (9.5): who lives where, how many attack
+	if "--weaponcheck" in OS.get_cmdline_user_args(): load("res://scripts/weapon_check.gd").run(self, p); return      # dev (9.8): how many weapons she finds
 	for a in OS.get_cmdline_user_args(): if a.begins_with("--streetwalk"): load("res://scripts/street_walk.gd").run(self, props, p, hud, a.get_slice("=", 1) if "=" in a else ""); return      # dev (9.7): walk and ride every street, things in each other
 	for a in OS.get_cmdline_user_args(): if a.begins_with("--cfplay"): load("res://scripts/quest_play.gd").run(self, p, hud, a.get_slice("=", 1) if "=" in a else ""); return      # dev (9.7.1): side quests + the thief goblin played with her keys
 	if "--nospawn" in OS.get_cmdline_user_args(): load("res://scripts/street_walk.gd").calm(self)      # dev (9.7): no monsters, street events or traffic
@@ -262,7 +263,7 @@ func _dev_quittest(mode: String) -> void:
 # dev runs (autoplay, lesson test, screenshots) never stop at the BRING YOUR SAVE screen
 func _dev() -> bool:
 	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--autoplay=") or a == "--lessontest" or a.begins_with("--shot=") or a == "--fps" or a == "--savecheck" or a == "--godkey" or a == "--fxtest" or a.begins_with("--probe=") or a.begins_with("--brawl=") or a.begins_with("--iconshot=") or a.begins_with("--aerial=") or a.begins_with("--cf") or a.begins_with("--sehir") or a.begins_with("--tarih") or a.begins_with("--encshot=") or a == "--enctest" or a == "--bonktest" or a.begins_with("--kekoshots=") or a == "--goblintest" or a == "--roadcheck" or a == "--tramcheck" or a.begins_with("--streetwalk") or a == "--regioncheck" or a.begins_with("--faceshots=") or a.begins_with("--gobshots=") or a.begins_with("--animshots="): return true
+		if a.begins_with("--autoplay=") or a == "--lessontest" or a.begins_with("--shot=") or a == "--fps" or a == "--savecheck" or a == "--godkey" or a == "--fxtest" or a.begins_with("--probe=") or a.begins_with("--brawl=") or a.begins_with("--iconshot=") or a.begins_with("--aerial=") or a.begins_with("--cf") or a.begins_with("--sehir") or a.begins_with("--tarih") or a.begins_with("--encshot=") or a == "--enctest" or a == "--bonktest" or a.begins_with("--kekoshots=") or a == "--goblintest" or a == "--roadcheck" or a == "--tramcheck" or a.begins_with("--streetwalk") or a == "--regioncheck" or a == "--weaponcheck" or a.begins_with("--hintshots=") or a.begins_with("--faceshots=") or a.begins_with("--gobshots=") or a.begins_with("--animshots="): return true
 	return false
 
 # dev checks that need a calm city: no roaming monsters walking into the shot / test

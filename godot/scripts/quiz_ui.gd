@@ -2,8 +2,11 @@
 # the lesson one line per page (E / Enter / Space, like 7.2's dialogue box), multiple choice (click or
 # 1-4), type-the-answer (accents optional), tap-the-words-in-order (Enter checks), progress dots,
 # ✅/❌ feedback with the explanation, and QUİZİ GEÇ (K) on the quizzes 7.2 lets her skip.
-# New in 8.0: 💡 İPUCU (H or click) — one hint per question for HINT_COST lira: two wrong answers vanish,
-# the first letters of a typed answer appear, or the first word of a sentence drops into place.
+# 9.8 DERS: 💡 İPUCU (H or click) is a free ladder, as many times as she likes: 1) the rule with the answer
+# hidden, 2) "Want a picture hint?" — an emoji picture (H = yes, or skip it), 3) the word cut into root·ending·
+# ending in colours with what each ending means, 4) one more letter each time (typed / tiles) or one wrong answer
+# gone (multiple choice). Each hint lowers that question's XP a little (xp_for, never below 6). After every answer
+# the Turkish line's English and the rule (why) show; E / Enter / Space moves on sooner.
 # It's an overlay: the fight stops while it's open. Every quiz of 3+ questions ends with the score toast
 # (Lessons.summary, 7.2's nextQ); answers make 7.2's sounds (fx.yes / fx.chuckle / fx.no) and a wrong one
 # flashes the screen red (vig('hurt')).
@@ -39,8 +42,14 @@ var pages: Array = []
 var qskip: Button
 var hbtn: Button
 var again: Button              # 8.5: 🔊 AGAIN on a listening question (Review)
-var _hinted := false
-const HINT_COST := 15         # lira per hint (food is 25-80₺, the coin toss stakes 40₺)
+var hrich: RichTextLabel      # 9.8: what the hints showed so far
+var hskip: Button             # 9.8: "no picture, next hint"
+var _plan: Array = []         # this question's hint steps: rule, pic, split, letters / elim
+var _hstep := 0
+var _hn := 0                  # letters shown / wrong answers taken away
+var _hsec := {}               # step -> its text in hrich
+var _used := 0                # hints used on this question (lowers its XP)
+static func xp_for(hints: int) -> int: return maxi(6, 15 - 2 * hints)
 var _run := 0                 # bumps every quiz, so a stale feedback timer can't touch the next one
 # 8.7: adapts inside a quiz — 3 right in a row and an item with a "hard" twin (typed recall) swaps in;
 # 2 misses in a row = the next question comes with a free hint. A scene (show_dialogue) reads line by line.
@@ -79,12 +88,20 @@ func _ready() -> void:
 	hbtn = Button.new(); hbtn.focus_mode = Control.FOCUS_NONE; hbtn.visible = false
 	hbtn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	hbtn.add_theme_font_size_override("font_size", 14); hbtn.add_theme_color_override("font_color", Color("ffd66b"))
-	hbtn.pressed.connect(use_hint); v.add_child(hbtn)
+	hbtn.pressed.connect(use_hint)
+	hrich = RichTextLabel.new(); hrich.bbcode_enabled = true; hrich.fit_content = true; hrich.custom_minimum_size = Vector2(700, 0)
+	hrich.add_theme_font_size_override("normal_font_size", 17); hrich.add_theme_font_size_override("bold_font_size", 18)
+	hrich.add_theme_color_override("default_color", Color("ffe9a8")); v.add_child(hrich)
+	var hrow := HBoxContainer.new(); hrow.alignment = BoxContainer.ALIGNMENT_CENTER; hrow.add_theme_constant_override("separation", 12)
+	v.add_child(hrow); hrow.add_child(hbtn)
+	hskip = Button.new(); hskip.focus_mode = Control.FOCUS_NONE; hskip.visible = false; hskip.text = "no picture — next hint ▶"
+	hskip.add_theme_font_size_override("font_size", 13); hskip.add_theme_color_override("font_color", Color("bfb0e0"))
+	hskip.pressed.connect(_skip_pic); hrow.add_child(hskip)
 	again = Button.new(); again.focus_mode = Control.FOCUS_NONE; again.visible = false; again.text = "🔊 TEKRAR · AGAIN"
 	again.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	again.add_theme_font_size_override("font_size", 15); again.add_theme_color_override("font_color", Color("7bf7ff"))
 	again.pressed.connect(func(): if cur.has("say"): Tts.say(str(cur["say"])))
-	v.add_child(again); v.move_child(again, hbtn.get_index())
+	v.add_child(again); v.move_child(again, hrow.get_index())
 	feed = RichTextLabel.new(); feed.bbcode_enabled = true; feed.fit_content = true; feed.custom_minimum_size = Vector2(700, 0)
 	feed.add_theme_font_size_override("normal_font_size", 17); feed.add_theme_font_size_override("bold_font_size", 17); v.add_child(feed)
 	cont = _lab(v, 13, Color("7bf7ff")); cont.text = "[E] continue"; cont.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -188,6 +205,7 @@ func run(qs: Array, on_done: Callable, tag_text := "TURKISH QUIZ 🇹🇷", skip
 	_run += 1; _dlg = []; _streak = 0; _misses = 0
 	queue = qs.duplicate(); done_cb = on_done; score = []; total = qs.size(); lesson_cb = Callable(); pages = []
 	tag.text = tag_text; _place_quiz(); _show(true); qskip.visible = skippable; _next()
+	Tips.tip("hints")                         # 9.8: the first quiz explains the hint ladder (the card waits for the quiz to end)
 
 # 7.2's quizSkipAll(): drop the rest of the quiz and move on
 func skip_all() -> void:
@@ -203,6 +221,8 @@ func _reset() -> void:
 	for c in prog.get_children(): c.queue_free()
 	opts.visible = false; fill.visible = false; order_box.visible = false; cont.visible = false
 	feed.text = ""; hint.text = ""; hbtn.visible = false
+	if hrich: hrich.text = ""; hrich.visible = false; hskip.visible = false
+	_hsec = {}; _plan = []; _hstep = 0; _hn = 0; _used = 0
 	if again: again.visible = false
 
 func _dots() -> void:
@@ -251,8 +271,11 @@ func _next() -> void:
 				UiScale.apply(b)
 				if UiScale.k() > 1.0:                # bigger text: two answers per row still, long ones wrap
 					b.custom_minimum_size = Vector2((_w() - 46) / 2, 44 * UiScale.k()); b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_hinted = false; hbtn.visible = true; hbtn.disabled = false
-	hbtn.text = "💡 İPUCU · HINT — %d₺  (you have %d₺)   [H]" % [HINT_COST, SaveBridge.get_i("lira")]
+	_plan = ["rule"]
+	if Teach.pic_of(cur) != "": _plan.append("pic")
+	if Teach.split_of(cur).contains("·"): _plan.append("split")
+	_plan.append("elim" if cur.get("kind", "mc") == "mc" else "letters")
+	hbtn.visible = true; hbtn.disabled = false; _hlabel()
 	if cur.has("say"): Tts.say(cur["say"])
 	again.visible = cur.get("listen", false) == true
 	if _misses >= 2 and not cur.get("listen", false): _apply_hint(true)   # after misses: easier, a free hint
@@ -295,24 +318,39 @@ func _submit_order() -> void:
 	_finish(norm(" ".join(picked)) == norm(" ".join(cur["words"])), " ".join(cur["words"]))
 
 func _finish(ok: bool, correct: String) -> void:
-	lock = true; score.append(ok); _dots(); hbtn.visible = false
+	lock = true; score.append(ok); _dots(); hbtn.visible = false; hskip.visible = false
+	if hrich.visible: _hshow()
+	fill.release_focus()
 	if ok: _streak += 1; _misses = 0
 	else: _streak = 0; _misses += 1
+	cur["hints"] = _used
 	if cur.has("say_after"): Tts.say(str(cur["say_after"]))
+	# 9.8: every answer shows what the Turkish means and WHY (the rule), right or wrong
+	var te := Teach.tr_en(cur)
+	var mean := ""
+	if str(te[1]) != "" and not Teach.same(str(te[0]), str(te[1])):
+		mean = "\n🇹🇷 [b][color=#ffd66b]%s[/color][/b] = [i]%s[/i]" % [te[0], te[1]]
+	var why := Teach.why_of(cur)
 	if ok:
-		feed.text = "[color=#3dff9e]DOĞRU! ✅ Correct! +15 XP +10 mana[/color]"
-		if cur.get("drill", false) and cur.get("expl", "") != "": feed.text += "\n[color=#8ff2ff]%s[/color]" % cur["expl"]
+		feed.text = "[color=#3dff9e]DOĞRU! ✅ Correct! +%d XP +10 mana[/color]%s" % [xp_for(_used), (" [color=#9a94a8](%d hint%s)[/color]" % [_used, "" if _used == 1 else "s"]) if _used else ""]
 		Bus.emit_ev("sfx", {"name": "yes"})
 		if randf() < .35: Bus.emit_ev("sfx", {"name": "chuckle"})
 	else:
 		Bus.emit_ev("sfx", {"name": "no"})
 		# 8.7: learning is never punished — no red flash, no damage; it says why
 		feed.text = "[color=#ffb86b]Not quite[/color] — it's [b]%s[/b]  [color=#9a94a8](no harm done)[/color]" % correct
-		if cur.get("expl", "") != "": feed.text += "\n[color=#8ff2ff]%s[/color]" % cur["expl"]
+	feed.text += mean
+	if why != "": feed.text += "\n[color=#8ff2ff]💡 %s[/color]" % why
+	cont.text = "[E] next ▶"; cont.visible = true
 	answered.emit(ok, cur)
 	var run_id := _run
-	await get_tree().create_timer((2.6 if cur.get("drill", false) else 1.4) if ok else 4.2).timeout
-	if run_id == _run and open: _next()
+	await get_tree().create_timer((4.5 if why != "" or mean != "" else 1.6) if ok else 8.0).timeout
+	if run_id == _run and open and lock: _next()
+
+# 9.8: E / Enter / Space after an answer = the next question now (the feedback waits for her otherwise)
+func _go_on() -> bool:
+	if not open or not lock or lesson_cb.is_valid(): return false
+	_run += 1; _next(); return true
 
 func _unhandled_input(e: InputEvent) -> void:
 	if not open: return
@@ -323,6 +361,8 @@ func _unhandled_input(e: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		elif e.keycode == KEY_K and qskip.visible:
 			skip_all()
+			get_viewport().set_input_as_handled()
+		elif lock and (enter or e.keycode == KEY_E or e.keycode == KEY_SPACE) and _go_on():
 			get_viewport().set_input_as_handled()
 		elif e.keycode == KEY_H and hbtn.visible:
 			use_hint()
@@ -335,50 +375,63 @@ func _unhandled_input(e: InputEvent) -> void:
 			if i < opts.get_child_count() and i < (cur.get("opts", []) as Array).size(): _pick(i)
 			get_viewport().set_input_as_handled()
 
-# 💡 İPUCU: one paid hint per question. Multiple choice: all but one wrong answer fade out (with only two
-# answers, the first letter shows instead). Typed: the first third of the answer is typed in for her, the rest
-# shown as blanks. Word order: the first word (two, in a long sentence) drops into place.
+# 💡 İPUCU (9.8): the next rung of this question's hint ladder. Free; each one lowers the XP a little.
 func use_hint() -> void:
-	if not open or lock or _hinted or not hbtn.visible or lesson_cb.is_valid(): return
-	var have := SaveBridge.get_i("lira")
-	if have < HINT_COST:
-		Bus.emit_ev("sfx", {"name": "no"})
-		feed.text = "[color=#ff4d6d]Not enough lira for a hint — it costs %d₺, you have %d₺.[/color] [i]Monsters and missions pay.[/i]" % [HINT_COST, have]
-		return
-	Stats.add_lira(-HINT_COST)
+	if not open or lock or not hbtn.visible or hbtn.disabled or lesson_cb.is_valid(): return
 	_apply_hint(false)
 
-# the hint itself; free = after two misses in a row (8.7), shown before she answers
+func _skip_pic() -> void:
+	if lock or _hstep >= _plan.size() or _plan[_hstep] != "pic": return
+	_hstep += 1; _apply_hint(false)
+
+func _hlabel() -> void:
+	hskip.visible = false
+	if _hstep >= _plan.size(): hbtn.disabled = true; hbtn.text = "💡 that's every hint — you've got this!"; return
+	match str(_plan[_hstep]):
+		"rule": hbtn.text = "💡 İPUCU · HINT — the rule  [H]"
+		"pic": hbtn.text = "🖼 EVET · YES, show me a picture  [H]"; hskip.visible = true
+		"split": hbtn.text = "✂️ HINT — cut the word into pieces  [H]"
+		"letters": hbtn.text = "🔤 HINT — show %s letter  [H]" % ("the first" if _hn == 0 else "one more")
+		"elim": hbtn.text = "❌ HINT — take away a wrong answer  [H]"
+	hbtn.tooltip_text = "Each hint: −2 XP for this question (never below 6). It never stops you."
+
+func _hshow() -> void:
+	var t := []
+	for k in ["rule", "pic", "split", "letters", "elim"]:
+		if _hsec.has(k): t.append(_hsec[k])
+	if not lock and _hstep < _plan.size() and _plan[_hstep] == "pic" and _hsec.has("rule"): t.append("[color=#c8a8ff]🖼 Want a picture hint?[/color]")
+	hrich.text = "\n".join(t); hrich.visible = t.size() > 0
+
+# one rung; free = after two misses in a row (8.7) the first rung comes by itself and costs nothing
 func _apply_hint(free: bool) -> void:
-	_hinted = true; hbtn.disabled = true
-	hbtn.text = "💡 a free hint this time" if free else "💡 İPUCU used  (−%d₺)" % HINT_COST
-	if not free: Bus.emit_ev("sfx", {"name": "coin"})
-	match cur.get("kind", "mc"):
-		"fill":
-			var acc: Array = cur["answer"] if cur["answer"] is Array else [cur["answer"]]
-			var ans := str(acc[0])
-			var n := clampi(ceili(ans.length() / 3.0), 1, maxi(1, ans.length() - 1))
-			var mask := ans.substr(0, n)
-			for i in range(n, ans.length()): mask += " " if ans[i] == " " else "_"
-			hint.text = "💡 %s" % mask
-			fill.text = ans.substr(0, n); fill.caret_column = n; fill.grab_focus.call_deferred()
-		"order":
-			var words: Array = cur["words"]
-			pool.append_array(picked); picked = []
-			for i in (2 if words.size() >= 5 else 1):
-				var at := pool.find(words[i])
-				if at == -1: break
-				picked.append(pool[at]); pool.remove_at(at)
-			hint.text = "💡 The first word is in place — now the rest!" if picked.size() == 1 else "💡 The first %d words are in place — now the rest!" % picked.size()
-			_draw_order()
-		_:
+	if _hstep >= _plan.size(): return
+	var step: String = _plan[_hstep]
+	if not free: _used += 1
+	Bus.emit_ev("sfx", {"name": "chuckle" if step == "pic" else "coin"})
+	var ans := Teach.answer_text(cur)
+	match step:
+		"rule":
+			_hsec["rule"] = "💡 %s%s" % [Teach.nudge(cur), "  [color=#9a94a8](a free hint)[/color]" if free else ""]
+			_hstep += 1
+		"pic":
+			var p := Teach.pic_of(cur); var key := Teach.pic_key(p)
+			_hsec["pic"] = "[font_size=44]%s[/font_size]%s" % [p, ("\n[font_size=14][color=#c8c0e0]%s[/color][/font_size]" % key) if key != "" else ""]
+			_hstep += 1
+		"split":
+			_hsec["split"] = "✂️ " + Teach.colour_split(Teach.split_of(cur), true)
+			_hstep += 1
+		"letters":
+			_hn += 1
+			_hsec["letters"] = "🔤 [b]%s[/b]" % Teach.letters(ans, _hn)
+			if _hn >= Teach.letter_count(ans) - 1: _hstep += 1
+		"elim":
 			var a := int(cur["a"])
-			var wrong := []
-			for i in opts.get_child_count(): if i != a: wrong.append(i)
-			if wrong.size() < 2:
-				hint.text = "💡 It starts with “%s…”" % str(cur["opts"][a]).substr(0, 1)
-			else:
-				wrong.shuffle()
-				for i in wrong.slice(0, wrong.size() - 1):
-					var b := opts.get_child(i) as Button; b.disabled = true; b.modulate = Color(1, 1, 1, .22)
-				hint.text = "💡 Two answers left — one of them is right."
+			var left := []
+			for i in opts.get_child_count():
+				if i != a and not (opts.get_child(i) as Button).disabled: left.append(i)
+			if left.size():
+				var b := opts.get_child(left.pick_random()) as Button; b.disabled = true; b.modulate = Color(1, 1, 1, .22)
+			var gone := opts.get_child_count() - left.size()
+			_hsec["elim"] = "❌ %d wrong answer%s gone." % [gone, "" if gone == 1 else "s"]
+			if left.size() <= 2: _hstep += 1
+	_hshow(); _hlabel()

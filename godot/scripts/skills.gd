@@ -459,7 +459,7 @@ func _battle_quiz(e) -> void:
 	var gq: Array = D.get("GQ", [])
 	if randf() < .6 and gq.size():                    # grammarQ()
 		var g: Dictionary = gq.pick_random()
-		q = {"kind": "mc", "text": g["q"], "opts": g["opts"], "a": int(g["a"]), "expl": g.get("expl", "")}
+		q = Lessons.gq_of(g, "✍️")
 	else:                                             # vocabQ(WORDS.filter(w => w.t >= 2))
 		var pool: Array = D.get("WORDS", []).filter(func(w): return int(w["t"]) >= 2)
 		if pool.is_empty(): pool = D.get("WORDS", [])

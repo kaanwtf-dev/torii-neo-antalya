@@ -6,7 +6,22 @@ Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on to
 
 ## Current state (2026-12-13)
 
-- **ALPHA 9.7.1 · CİLA is the newest release** (fixes only). Faces: `npc_look.gdshader` keeps the atlas's darkest skin texels (eyes, brows) as deep brown, so
+- **ALPHA 9.8 · DERS is the newest release** (round 1 of Kaan's lessons + weapons request). Lessons: every turkish.json question (UNITS qs, POOLS, GQ)
+  now carries `tr` / `en` (Turkish line + its English), `y` (why), `p` (emoji picture), `s` (split `gel·iyor·um`); `Lessons.convert_q` / `gq_of` map them
+  to `tr / en / why / pic / split`. `Teach.tr_en(q)` works the English out for any quiz item (never returns the Turkish twice), `why_of`, `nudge` (rule with
+  the answer masked), `pic_of`, `split_of` (auto for `stem___` blanks), `colour_split`, `letters`. Quiz UI: 💡 hint LADDER on H / the button (free,
+  repeatable): rule → "Want a picture hint?" (yes = H, `hskip` = no picture) → coloured split with ending meanings → letters (fill/order) or wrong answers
+  removed (mc); `QuizUI.xp_for(hints)` = 15 − 2 per hint, min 6 (passed as `q.hints` to Lessons). After every answer: English + why; E/Enter/Space = next.
+  Tip `hints` (godot.json tips) + guide entry "Quiz hints". Bug fixed: hoca.gd `plan_for` fallback used the Turkish answer as the English (ÖRNEKLER showed
+  "Biraz indirim yapar mısınız" twice). `--teachcheck` now sweeps 1175 items (lesson qs, GQ, scenes, WORDS, city examples) for missing / Turkish English
+  and missing why (bad=0). `--hintshots=DIR` (windowed) = ladder, why, goblin examples, Zeynep's weapons.
+  Weapons: `Arsenal._director` drops one 30-90 m from her anywhere in the city every 40-70 s (was: anywhere in the 2018 box, 30 m+, never despawned, so 7
+  far drops blocked all new ones); drops 5 min old and 150 m+ away fade. Wear 0.4 per landing hit (was 1; `Arsenal.WEAR`, dur may be a float in the save).
+  Kill drops `Items.weapon_drop_chance`: boss 100%, elite 12.5%, others 1.67% (was: mini-bosses only). Kuyumcu Zeynep sells 3 weapons (`Shops.wstock`,
+  prices by rarity, owned = repair at 40%). `--weaponcheck`: within 100 m in 20 min per region old 0-3 (14 total) → new 20-24 (330 total); 600 kills old 15 → new ~29.
+  Next rounds (Kaan's list): Torii's animations (celebrate, idle, jump), city visuals, mission quality, replay missions with harder difficulty tied to the
+  book units, side missions with WoW-style puzzles / drop collection, scaling of monsters vs her skills.
+- **ALPHA 9.7.1 · CİLA** (fixes only). Faces: `npc_look.gdshader` keeps the atlas's darkest skin texels (eyes, brows) as deep brown, so
   plain-colour NpcLook people show a face from the front; `NpcLook._head` adds a mouth line flat on the face (`K.z_mouth` = face surface from the head verts).
   Check: `--faceshots=DIR --facegrid [--carviews=k,night,pazar,tram]` (windowed: both bases x 8 looks, front / 3/4 / sides, then ship flag + K Caddesi shots).
   Regions: suburbs `per` 2 camps .3/.35, west bank `per` 2 camps .45/.55 (regioncheck within 40 m: suburbs 1.1-1.5, west bank 1.6-1.8, bad=0 twice).
@@ -258,6 +273,7 @@ Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on to
 - Never put Torii's real photo (`assets/screenshots/torii face.jpg`) in git — it's ignored on purpose.
 
 ## Log
+- 2026-12-13 Claude (9.8 builder): DERS — lessons, hints, weapons (see Current state). Boot close/reload clean; teachcheck bad=0, weaponcheck bad=0.
 - 2026-12-13 Claude (9.7.1 builder): CİLA fixes (see Current state). cfplay: all 8 quests DONE; Neşe 20.5 s of 75 (shortest way 198 m = 27 s at a jog);
   squirrels 3 in 2 s / 2 T; tram legs 16-50 s; goblin on foot 6/6 in 2-4 s after a 1.2 s reaction (5/6 before the ledge fix), bike 6/6 in 2-5 s.
 - 2026-12-12 Claude (9.4 builder): history plaques + five side quests (see Current state). Checked headless: all spots reachable, all five

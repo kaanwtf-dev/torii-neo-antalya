@@ -133,7 +133,7 @@ func weapon_info(id: String) -> Dictionary:
 	if dmax > 0 and _durs().has(id):
 		var c := float(_durs()[id])
 		if c >= 9000: dmax = -1
-		cur = int(round(c))
+		cur = ceili(c)
 	var dmg := _dmg_of(id)
 	var cd := float(w.get("cd", .5))
 	var ranged := bool(w.get("ranged", false))
@@ -297,6 +297,7 @@ func shot_landed(p, cfg: Dictionary) -> void:
 	var wid := str(cfg.get("wid", ""))
 	if wid != "" and wid in _weap(): wear(p, wid)
 
+const WEAR := .4
 func wear(p, id := "") -> void:
 	if id == "": id = _cur()
 	if id == "kick" or not W.has(id): return
@@ -305,10 +306,13 @@ func wear(p, id := "") -> void:
 	var dur := _durs()
 	var c := float(dur.get(id, dv))
 	if c >= 9000: return                                 # unbreakable
-	var left := int(round(c)) - 1
-	dur[id] = left; SaveBridge.data["dur"] = dur
-	if left <= 0: _break(p, id)
-	elif left == 10: _toast("⚠️ [b]%s[/b] is about to break! (10 uses left)" % W[id]["n"], 5.0, true)
+	# 9.8: a hit takes 0.4 off (it was 1): with combos and tougher monsters a weapon used to break after 4-5
+	# fights, which is the biggest reason she hardly ever held one. Now one lasts about 2.5 times as long.
+	var c2 := snappedf(c - WEAR, .01)
+	var left := ceili(c2)
+	dur[id] = c2; SaveBridge.data["dur"] = dur
+	if c2 <= 0.0: _break(p, id)
+	elif left == 10 and ceili(c) == 11: _toast("⚠️ [b]%s[/b] is about to break! (10 uses left)" % W[id]["n"], 5.0, true)
 
 func _break(p, id: String) -> void:
 	var nm := str(W[id]["n"])
@@ -530,25 +534,42 @@ func drop_weapon(id: String, pos: Vector3) -> void:
 	player.get_parent().add_child(d); d.global_position = pos
 	d.add_to_group("weapon_drops")
 
+# 9.8: the old director dropped weapons anywhere in the 2018 city box (x -192..146, z -192..168), 30 m+ away, and
+# they never went away: after 7 had landed in streets she never walks, no new ones came at all, and nothing ever
+# landed in the newer districts (K Caddesi, the west bank, the suburbs). Now one lands 30-90 m from her, wherever
+# she is in the city, every 40-70 s; one she left behind (5 min old and 150 m+ away) fades, so new ones keep coming.
+const WD_EVERY := Vector2(40, 70)
+const WD_NEAR := Vector2(30, 90)
 func _director(dt: float) -> void:
 	if not director or player.global_position.x > 400: return      # the city only (not abroad)
 	_wd_t -= dt
 	if _wd_t > 0: return
-	_wd_t = randf_range(26, 46)
-	if get_tree().get_nodes_in_group("weapon_drops").size() >= 7: return
+	_wd_t = randf_range(WD_EVERY.x, WD_EVERY.y)
+	var now := Time.get_ticks_msec() / 1000.0
+	var pp: Vector3 = player.global_position
+	for d in get_tree().get_nodes_in_group("weapon_drops"):
+		if now - float(d.born) > 300.0 and d.global_position.distance_to(pp) > 150.0: d.queue_free()
+	if get_tree().get_nodes_in_group("weapon_drops").filter(func(d): return not d.is_queued_for_deletion()).size() >= 7: return
+	var at := find_drop_spot(pp)
+	if at != Vector3.INF: drop_weapon(roll_weapon(), at)
+
+# a street spot 30-90 m from her, on the ground she walks on (not a roof, not water), or INF
+func find_drop_spot(pp: Vector3) -> Vector3:
 	var space: PhysicsDirectSpaceState3D = player.get_world_3d().direct_space_state
-	for _i in 20:
-		var x := randf_range(-192, 146)
-		var z := randf_range(-192, 168)
-		if Vector2(x - player.global_position.x, z - player.global_position.z).length() < 30: continue
-		var rq := PhysicsRayQueryParameters3D.create(Vector3(x, 80, z), Vector3(x, -20, z)); rq.collision_mask = Props.NOT_PROPS
+	for _i in 24:
+		var a := randf() * TAU; var r := randf_range(WD_NEAR.x, WD_NEAR.y)
+		var x := pp.x + cos(a) * r; var z := pp.z + sin(a) * r
+		if x > 400: continue
+		var rq := PhysicsRayQueryParameters3D.create(Vector3(x, pp.y + 60, z), Vector3(x, pp.y - 30, z)); rq.collision_mask = Props.NOT_PROPS
 		var hit := space.intersect_ray(rq)
-		if hit.is_empty() or hit["position"].y > 1.5 or hit["normal"].y < .8: continue      # a roof, a wall top, nothing
-		drop_weapon(roll_weapon(), hit["position"])
-		return
+		if hit.is_empty() or hit["normal"].y < .8 or absf(hit["position"].y - pp.y) > 2.5: continue   # a roof, a wall top, a cliff
+		if Items.me and (Items.me._wet(x, z) or not Items.me._open(x, z)): continue                     # water, or inside a prop
+		return hit["position"]
+	return Vector3.INF
 
 class WeaponDrop extends Node3D:
 	var id := "oklava"
+	var born := Time.get_ticks_msec() / 1000.0
 	var col := Color.WHITE
 	var t := 0.0
 	var body: Node3D

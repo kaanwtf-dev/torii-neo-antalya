@@ -39,6 +39,7 @@ func setup(p: CharacterBody3D, h: Hud, q: QuizUI) -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--teachtest="): _teach_test.call_deferred(a.substr(12))
 		if a == "--teachcheck": _teach_check.call_deferred()
+		if a.begins_with("--hintshots="): _hint_shots.call_deferred(a.substr(12))
 
 func _skip_clicked() -> void:
 	if (active or pend) and not skipping and not _boxed(): try_skip()
@@ -183,9 +184,8 @@ func build_session(L: Dictionary) -> Array:
 		var key: String = str(q.get("q", q.get("f", " ".join(q.get("w", [])))))
 		if key == "" or seen.has(key): return
 		seen[key] = true
-		if q.has("o"): out.append({"kind": "mc", "vis": L["v"], "text": q["q"], "opts": q["o"], "a": int(q.get("a", 0)), "expl": q.get("x", "")})
-		elif q.has("f"): out.append({"kind": "fill", "vis": "✍️", "text": q["f"].replace("___", "[b][color=#7bf7ff]___[/color][/b]"), "answer": q["a"], "expl": q.get("x", "")})
-		elif q.has("w"): out.append({"kind": "order", "vis": "🔤", "text": "Put the sentence in the correct Turkish order:", "words": q["w"], "expl": q.get("x", "")})
+		var c := convert_q(q, L["v"])
+		if not c.is_empty(): out.append(c)
 	for q in L.get("qs", []): push.call(q)
 	var pool: Array = data["POOLS"].get(str(L["u"]), []).duplicate(); pool.shuffle()
 	for q in pool: push.call(q)
@@ -221,12 +221,27 @@ func build_session(L: Dictionary) -> Array:
 	own.shuffle()
 	return own.slice(0, 10)
 
+# a turkish.json question as a quiz item. 9.8: tr / en (the Turkish line and its English), y (why: the rule),
+# p (a picture hint), s (the answer split root·suffix) ride along; word order now shows the English to build.
+static func convert_q(q: Dictionary, v: String) -> Dictionary:
+	var out := {}
+	if q.has("o"): out = {"kind": "mc", "vis": v, "text": q["q"], "opts": q["o"], "a": int(q.get("a", 0)), "expl": q.get("x", "")}
+	elif q.has("f"): out = {"kind": "fill", "vis": "✍️", "text": q["f"].replace("___", "[b][color=#7bf7ff]___[/color][/b]"), "answer": q["a"], "expl": q.get("x", "")}
+	elif q.has("w"):
+		var t := "Put the sentence in the correct Turkish order:"
+		if str(q.get("en", "")) != "": t = "Build it in Turkish: [b]\"%s\"[/b]" % q["en"]
+		out = {"kind": "order", "vis": "🔤", "text": t, "words": q["w"], "expl": q.get("x", "")}
+	else: return {}
+	for k in [["tr", "tr"], ["en", "en"], ["y", "why"], ["p", "pic"], ["s", "split"]]:
+		if str(q.get(k[0], "")) != "": out[k[1]] = q[k[0]]
+	return out
+
 # ---- every answer (finishQ) ----
 # The missed list keeps 7.2's own format (rememberMiss): HTML text, key = text + "|" + the words. Keys are
 # compared with the markup stripped, so 7.2 and Godot clear each other's entries.
 func _on_answer(ok: bool, q: Dictionary) -> void:
 	var entry := {}
-	for f in ["kind", "vis", "text", "opts", "a", "expl", "answer", "words"]:
+	for f in ["kind", "vis", "text", "opts", "a", "expl", "answer", "words", "tr", "en", "why", "pic", "split"]:
 		if q.get(f) != null: entry[f] = Rich.to_html(q[f]) if (f == "text" or f == "expl") and q[f] is String else q[f]
 	var key: String = str(entry.get("text", "")) + "|" + " ".join(q.get("words", []))
 	var plain := Rich.plain(key)
@@ -234,7 +249,7 @@ func _on_answer(ok: bool, q: Dictionary) -> void:
 	if q.get("srs") is String: Review.mark(q["srs"], ok)        # 8.5: the word's Leitner box
 	if q.get("u") is int: Teach.mark(q["u"], ok)               # 8.7: the unit's mastery %
 	if ok:
-		xp(15)
+		xp(QuizUI.xp_for(int(q.get("hints", 0))))           # 9.8: hints lower the reward a little, never below 6
 		missed = missed.filter(func(m): return not (m is Dictionary and Rich.plain(str(m.get("k", ""))) == plain))
 	elif not q.get("review", false) and not q.get("drill", false):   # 8.7: no HP lost, ever; drills are endless, not "missed"
 		if not missed.any(func(m): return m is Dictionary and Rich.plain(str(m.get("k", ""))) == plain):
@@ -282,7 +297,7 @@ func _vocab_quiz() -> void:
 	var qs := [_vocab_q(pool)]
 	if _gi("lvl", 1) >= 4 and randf() < .45:
 		var g: Dictionary = data["GQ"].pick_random()
-		qs.append({"kind": "mc", "vis": "✍️", "text": g["q"], "opts": g["opts"], "a": int(g["a"]), "expl": g.get("expl", "")})
+		qs.append(gq_of(g, "✍️"))
 	quiz.run(qs, func(_s): SaveBridge.write())
 
 # ---- the missed list as questions again (TRK-10). 7.2 stored HTML; the quiz box shows BBCode ----
@@ -307,13 +322,17 @@ static func qkey(q: Dictionary) -> String:
 func vocab_q(pool: Array) -> Dictionary: return _vocab_q(pool)
 
 func grammar_q() -> Dictionary:
-	var g: Dictionary = data["GQ"].pick_random()
-	return {"kind": "mc", "vis": "✍️", "text": g["q"], "opts": g["opts"], "a": int(g["a"]), "expl": g.get("expl", "")}
+	return gq_of(data["GQ"].pick_random(), "✍️")
 
 # GQ[i] as a quiz question (the NPC grammar tutors' lesson quizzes, 7.2's runLesson)
 func gq(i: int) -> Dictionary:
-	var g: Dictionary = data["GQ"][clampi(i, 0, data["GQ"].size() - 1)]
-	return {"kind": "mc", "vis": "📖", "text": g["q"], "opts": g["opts"], "a": int(g["a"]), "expl": g.get("expl", "")}
+	return gq_of(data["GQ"][clampi(i, 0, data["GQ"].size() - 1)], "📖")
+
+static func gq_of(g: Dictionary, v: String) -> Dictionary:
+	var out := {"kind": "mc", "vis": v, "text": g["q"], "opts": g["opts"], "a": int(g["a"]), "expl": g.get("expl", "")}
+	for k in [["tr", "tr"], ["en", "en"], ["y", "why"], ["p", "pic"], ["s", "split"]]:
+		if str(g.get(k[0], "")) != "": out[k[1]] = g[k[0]]
+	return out
 
 # tvQuizSet(): 5 questions before every tavla game — her mistakes first, then lessons she has had, then words
 func tavla_quiz_set() -> Array:
@@ -364,6 +383,19 @@ func _teach_check() -> void:
 		print("TEACHCHECK u%d %s | %s | build %s" % [u, Rich.plain(str(Teach.drill(u, 0)["hard"]["answer"][0])), " / ".join(Teach.drill(u, 0)["opts"]), " ".join(b.get("words", []))])
 	var s0 := build_session(course[3])
 	print("TEACHCHECK session kinds ", s0.map(func(q): return str(q.get("kind")) + ("*" if q.get("drill", false) else "")), " u ", s0.map(func(q): return q.get("u", "-")))
+	bad += Teach.sweep(data)                       # 9.8: every question has its English and a why
+	var hp := 0; var hs := 0; var all := 0
+	for u in range(1, 17):
+		for q in (data["POOLS"].get(str(u), []) as Array):
+			var c := convert_q(q, "📖"); all += 1
+			if Teach.pic_of(c) != "": hp += 1
+			if Teach.split_of(c).contains("·"): hs += 1
+	print("TEACHCHECK hints: %d questions, %d with a picture, %d with a split" % [all, hp, hs])
+	for k in [["1", 1], ["4", 0], ["13", 16]]:
+		var c := convert_q(data["POOLS"][k[0]][k[1]], "📖")
+		print("TEACHCHECK ladder %s | rule: %s | pic: %s | split: %s | letters: %s" % [Rich.plain(str(c["text"])), Rich.plain(Teach.nudge(c)), Teach.pic_of(c), Rich.plain(Teach.colour_split(Teach.split_of(c), true)).replace("\n", " "), Teach.letters(Teach.answer_text(c), 2)])
+	var h := plan_check()
+	if h != "": bad += 1; print("TEACHCHECK BAD hoca ", h)
 	print("TEACHCHECK bad=", bad)
 	get_tree().quit()
 
@@ -414,4 +446,64 @@ func _teach_test(dir: String) -> void:
 		InventoryUI.me.open("words")
 		await shot.call("t_book")
 		InventoryUI.me.close()
+	tree.quit()
+
+# 9.8: the goblin's ÖRNEKLER line for the bargaining order item must show its English, not the Turkish twice
+func plan_check() -> String:
+	var hoca = HocaGoblin.me
+	for q in (data["POOLS"]["13"] as Array):
+		if q.has("w") and (q["w"] as Array).has("indirim"):
+			var c := convert_q(q, "📖")
+			if hoca == null: return "" if Teach.tr_en(c)[1] != "" else "no english"
+			var ex: Array = hoca.plan_for(c)["ex"]
+			print("TEACHCHECK hoca example: %s = %s" % [ex[0][2], ex[0][3]])
+			if Teach.same(str(ex[0][2]), str(ex[0][3])): return "example English is Turkish"
+	return ""
+
+# --hintshots=DIR (9.8): the hint ladder step by step, the why after an answer, the goblin's examples, Zeynep's weapons
+func _hint_shots(dir: String) -> void:
+	var tree := get_tree()
+	DirAccess.make_dir_recursive_absolute(dir)
+	var shot := func(n: String):
+		await tree.create_timer(.7).timeout
+		await RenderingServer.frame_post_draw
+		tree.root.get_viewport().get_texture().get_image().save_png(dir + "/" + n + ".png")
+		print("HINTSHOT ", n)
+	await tree.create_timer(2.0).timeout
+	if Menus.me and Menus.me.title_up: Menus.me._continue()
+	SaveBridge.data["gPatch"] = Menus.me.GAME_VER
+	for i in 120:
+		if Cutscene.busy(): Cutscene.me.end(true)
+		if Menus.me: Menus.me.close_patch()
+		hud.skip_say()
+		if LevelUp.me: LevelUp.me.close_tip()
+		await tree.process_frame
+	new_words = -999; quiz_pend = false; pend = false
+	var tp: Dictionary = SaveBridge.data["tips"] if SaveBridge.data.get("tips") is Dictionary else {}
+	tp["hints"] = 1; SaveBridge.data["tips"] = tp
+	if HocaGoblin.me: HocaGoblin.me.pend = {}; HocaGoblin.me.state = "busy"
+	var P: Dictionary = data["POOLS"]
+	var bq: Dictionary = {}
+	for q in P["13"]: if q.has("w") and (q["w"] as Array).has("indirim"): bq = convert_q(q, "📖")
+	quiz.run([convert_q(P["4"][0], "📖"), bq, convert_q(P["5"][8], "📖")], func(_s): pass, "📖 HINT TEST")
+	await tree.create_timer(.4).timeout
+	quiz.use_hint(); await shot.call("h1_rule")
+	quiz.use_hint(); await shot.call("h2_picture")
+	quiz.use_hint(); await shot.call("h3_split")
+	quiz.use_hint(); quiz.use_hint(); await shot.call("h4_letters")
+	quiz.fill.text = "iyorum"; quiz._submit_fill(); await shot.call("h5_right_why")
+	quiz._go_on(); await tree.create_timer(.3).timeout
+	quiz.use_hint(); await shot.call("h6_order_offer")
+	quiz.picked = []; quiz._submit_order(); quiz.picked = ["Biraz"]; quiz.pool = []; quiz.picked = (quiz.cur["words"] as Array).duplicate(); quiz.picked.reverse(); quiz._submit_order()
+	await shot.call("h7_wrong_why")
+	quiz.queue = []; quiz._go_on(); await tree.create_timer(.3).timeout
+	if HocaGoblin.me:
+		var plan: Dictionary = HocaGoblin.me.plan_for(bq)
+		quiz.show_dialogue({"s": "🧙", "t": "örnekler · examples", "l": plan["ex"]}, func(): pass)
+		quiz._dlg_click(0)
+		quiz.tag.text = "🧙 ÖRNEKLER · EXAMPLES — listen, click a line for its English"
+		await shot.call("h8_goblin_examples")
+		while QuizUI.open: quiz._next_page(); await tree.process_frame
+	var sh = Shops.me
+	if sh: sh.open("jewel"); await shot.call("h9_zeynep_weapons"); sh.close()
 	tree.quit()

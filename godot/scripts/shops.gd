@@ -341,6 +341,26 @@ var kind := ""
 var stock: Array = []
 var stock_t := 0.0
 var stock_lv := -1
+var wstock: Array = []          # 9.8: 3 weapons from Zeynep's cousin, new with the gear stock (null = sold)
+const WPRICE := {"Common": 90, "Uncommon": 180, "Rare": 360, "Epic": 700, "LEGENDARY": 1400}
+
+# 3 weapons, rarity-weighted like the street drops, ones she doesn't have first (one she has = a full repair)
+static func roll_wstock() -> Array:
+	var out := []
+	if Arsenal.me == null: return out
+	var own: Array = SaveBridge.data.get("weap", []) if SaveBridge.data.get("weap") is Array else []
+	for _i in 30:
+		if out.size() >= 3: break
+		var id := Arsenal.me.roll_weapon()
+		if out.has(id) or (own.has(id) and _i < 20): continue
+		out.append(id)
+	return out
+
+static func wprice(id: String) -> int:
+	var w: Dictionary = Arsenal.me.W.get(id, {}) if Arsenal.me else {}
+	var p := int(WPRICE.get(str(w.get("rar", "Common")), 200))
+	var own: Array = SaveBridge.data.get("weap", []) if SaveBridge.data.get("weap") is Array else []
+	return int(p * .4) if own.has(id) else p
 var _hook_t := 0.0
 
 func setup(w: Node3D, p: Node3D, h: Hud) -> void:
@@ -376,6 +396,7 @@ func open(k: String) -> void:
 		stock = []
 		for i in 4: stock.append(make_gear({"lv": SaveBridge.get_i("lvl", 1), "bonus": .25}))
 		stock_lv = SaveBridge.get_i("lvl", 1); stock_t = now + 900.0
+		wstock = roll_wstock()
 	Overlay.open("shop"); sfx("ding")
 	_render()
 
@@ -392,7 +413,7 @@ func _render() -> void:
 	var top := HBoxContainer.new(); v.add_child(top)
 	var left := Time.get_ticks_msec() / 1000.0
 	var title := "☕ FIVE SIPS  [font_size=13][color=#bfb0e0]\"Ne alırsın, kızım?\" · what'll you have?[/color][/font_size]" if kind == "cafe" \
-		else "💍 KUYUMCU ZEYNEP  [font_size=13][color=#bfb0e0]the bazaar jeweller · new stock in %d min[/color][/font_size]" % maxi(0, ceili((stock_t - left) / 60.0))
+		else "💍 KUYUMCU ZEYNEP  [font_size=13][color=#bfb0e0]the bazaar jeweller · gear and weapons · new stock in %d min[/color][/font_size]" % maxi(0, ceili((stock_t - left) / 60.0))
 	var tl := rich(title, 20, Color("ffd66b"), 600); top.add_child(tl)
 	var money := rich("[right]₺ %d[/right]" % lira(), 20, Color("ffd66b"), 110); top.add_child(money)
 	var x := button("✕", Color("ff5fa2")); x.pressed.connect(close); top.add_child(x)
@@ -410,6 +431,7 @@ func _render() -> void:
 		for i in cafe.size(): grid.add_child(_cafe_card(i, cafe[i]))
 	else:
 		for i in stock.size(): grid.add_child(_gear_card(i, stock[i]))
+		for i in wstock.size(): grid.add_child(_weapon_card(i, wstock[i]))
 	v.add_child(rich("[right][color=#8a7aae]ESC / E close[/color][/right]", 12, Color.WHITE, 780))
 
 func _card(col: Color, w: float) -> VBoxContainer:
@@ -452,6 +474,29 @@ func _gear_card(i: int, it) -> Control:
 	v.add_child(rich(gear_text(it) + cmp, 15, Color.WHITE, 355))
 	var b := button("AL · buy %d₺" % (gear_value(it) * 3), Color("ffd66b"), 14); b.pressed.connect(_buy_gear.bind(i)); v.add_child(b)
 	return v.get_parent()
+
+func _weapon_card(i: int, id) -> Control:
+	if not (id is String) or Arsenal.me == null:
+		var v0 := _card(Color("4a3b66"), 375)
+		v0.add_child(rich("[center][color=#8a7aae]🗡 SATILDI · sold[/color][/center]", 15, Color.WHITE, 355)); return v0.get_parent()
+	var w: Dictionary = Arsenal.me.weapon_info(id)
+	var v := _card(WeaponWheel.rar_col(str(w["rar"])), 375)
+	var own := bool(w["owned"])
+	v.add_child(rich("[font_size=12][color=#bfb0e0]🗡 SİLAH · weapon (Zeynep's cousin Mert)[/color][/font_size]\n[font_size=24]%s[/font_size] [b]%s[/b]  [color=%s]%s[/color]\n%d damage · %s · %d DPS%s" % [w["icon"], w["name"],
+		WeaponWheel.rar_col(str(w["rar"])).to_html(false), w["rar"], int(round(float(w["dmg"]))), w["speed"], int(round(float(w["dps"]))),
+		"\n[color=#8ff2ff]you have it: this is a full repair[/color]" if own else "\n[color=#5fff9e]▲ new for you[/color]"], 15, Color.WHITE, 355))
+	var b := button("%s %d₺" % ["TAMİR · repair" if own else "AL · buy", wprice(id)], Color("ffd66b"), 14); b.pressed.connect(_buy_weapon.bind(i)); v.add_child(b)
+	return v.get_parent()
+
+func _buy_weapon(i: int) -> void:
+	var id = wstock[i]
+	if not (id is String) or Arsenal.me == null: return
+	var price := wprice(id)
+	if lira() < price:
+		hud.toast("Not enough lira! \"[i]Para yok, mal yok[/i]\" — no money, no goods.", 3.5, true); sfx("no"); return
+	add_lira(-price); wstock[i] = null; sfx("cash")
+	Arsenal.me.give_weapon(id); teach("silah")
+	_render()
 
 func _buy(i: int) -> void:
 	var c: Dictionary = data()["CAFE"][i]

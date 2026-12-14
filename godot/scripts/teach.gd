@@ -171,6 +171,7 @@ static func build_q(u: int) -> Dictionary:
 			if not words.has(w) and not dec.has(w): dec.append(w)
 	dec.shuffle()
 	return {"kind": "order", "vis": str(d.get("s", "💬")), "words": words, "extra": dec.slice(0, 2), "u": u, "say_after": str(ln[2]),
+		"tr": str(ln[2]), "en": str(ln[3]), "why": "Same order as in the scene: who / when / where first, the [b]verb last[/b], and a question word (mı / mi) after the verb.",
 		"text": "Build it in Turkish (from the scene): [b]\"%s\"[/b]" % ln[3],
 		"expl": "%s %s: [b]%s[/b]" % [ln[0], ln[1], ln[2]]}
 
@@ -191,3 +192,251 @@ static func mark(u: int, ok: bool) -> void:
 static func bar(p: int) -> String:
 	var n := int(round(p / 20.0))
 	return "▰".repeat(n) + "▱".repeat(5 - n)
+
+# ---------------------------------------------------------------- 9.8 DERS: meaning, why, and the hint ladder
+# Every lesson question carries (turkish.json): tr = the Turkish line, en = its English, y = why (the rule),
+# p = a picture made of emoji, s = the answer split "gel·iyor·um". Questions made elsewhere get them worked out
+# here (tr_en), so nothing ever shows Turkish where the English should be.
+const SUFFIX_MEANING := [
+	["iyor", "now"], ["ıyor", "now"], ["uyor", "now"], ["üyor", "now"], ["yor", "now"],
+	["dı", "past"], ["di", "past"], ["du", "past"], ["dü", "past"], ["tı", "past"], ["ti", "past"], ["tu", "past"], ["tü", "past"],
+	["miş", "so they say"], ["mış", "so they say"], ["muş", "so they say"], ["müş", "so they say"], ["ymış", "so they say"],
+	["eceğ", "will"], ["acağ", "will"], ["ecek", "will"], ["acak", "will"], ["yeceğ", "will"], ["yacağ", "will"],
+	["meli", "must"], ["malı", "must"], ["abil", "can"], ["ebil", "can"], ["eme", "can't"], ["ama", "can't"],
+	["seydi", "if only"], ["saydı", "if only"], ["se", "if"], ["sa", "if"], ["mez", "doesn't"], ["maz", "doesn't"],
+	["me", "not"], ["ma", "not"], ["mi", "not"], ["mı", "not"],
+	["elim", "let's"], ["alım", "let's"], ["eyim", "shall I"],
+	["ım", "I / my"], ["im", "I / my"], ["um", "I / my"], ["üm", "I / my"], ["yım", "I am"], ["yim", "I am"], ["m", "I / my"],
+	["sın", "you"], ["sin", "you"], ["sun", "you"], ["sün", "you"], ["sınız", "you (polite)"], ["siniz", "you (polite)"], ["sunuz", "you (polite)"],
+	["ız", "we"], ["iz", "we"], ["uz", "we"], ["üz", "we"], ["k", "we"], ["lar", "they / plural"], ["ler", "they / plural"],
+	["ın", "polite / your"], ["in", "polite / your"], ["ün", "polite / your"], ["yın", "polite"], ["n", "your"], ["niz", "you"],
+	["da", "at / in"], ["de", "at / in"], ["ta", "at / in"], ["te", "at / in"], ["dan", "from / than"], ["den", "from / than"],
+	["a", "to"], ["e", "to"], ["ya", "to"], ["ye", "to"], ["ı", "the (object)"], ["i", "the (object)"], ["yı", "the (object)"], ["yi", "the (object)"],
+	["lı", "from / with"], ["li", "from / with"], ["lü", "with"], ["ci", "person who"], ["çi", "person who"], ["çı", "person who"],
+	["lık", "-ness / -ship"], ["lik", "-ness / -ship"], ["ıl", "passive"], ["il", "passive"], ["dır", "for / surely"], ["tır", "make do / surely"],
+	["dür", "make do"], ["ken", "while"], ["ip", "and then"], ["ıp", "and then"], ["en", "who does"], ["an", "who does"],
+	["ar", "habit"], ["er", "habit"], ["ir", "habit"], ["ur", "habit"], ["le", "with"], ["mak", "to (verb)"], ["mek", "to (verb)"],
+]
+const PIC_LEGEND := {"⏪": "past", "⏩": "future", "▶️": "right now", "🚫": "not", "❓": "a question", "👂": "so they say",
+	"❗": "must", "✅": "can / have", "🙏": "polite", "➡️": "to", "📍": "at / in", "⬅️": "from / beside", "👥": "more than one",
+	"🤷": "if", "💭": "wish / think"}
+
+const MEANING_PIC := {"past": "⏪", "will": "⏩", "now": "▶️", "not": "🚫", "doesn't": "🚫", "can't": "🚫", "must": "❗",
+	"can": "✅", "if": "🤷", "if only": "💭", "so they say": "👂", "to": "➡️", "at / in": "📍", "they / plural": "👥"}
+
+static func _strip(s: String) -> String:
+	var r := RegEx.create_from_string("\\[/?[a-z]+[^\\]]*\\]")
+	return r.sub(s, "", true).strip_edges()
+
+static func answer_text(q: Dictionary) -> String:
+	match str(q.get("kind", "mc")):
+		"fill":
+			var a = q.get("answer", [""])
+			return str(a[0]) if a is Array and a.size() else str(a)
+		"order": return " ".join(q.get("words", []))
+		_:
+			var o: Array = q.get("opts", []); var a := int(q.get("a", 0))
+			return str(o[a]) if a >= 0 and a < o.size() else ""
+
+# [Turkish line, its English]; English is "" when it can't be worked out (never the Turkish again)
+static func tr_en(q: Dictionary) -> Array:
+	var ans := answer_text(q)
+	var tr := str(q.get("tr", "")); var en := str(q.get("en", ""))
+	if tr != "" and en != "": return [tr, en]
+	var txt := _strip(str(q.get("text", "")))
+	var raw := str(q.get("text", ""))
+	match str(q.get("kind", "mc")):
+		"fill":
+			var i := txt.find(" = ")
+			if i > 0: return [tr if tr != "" else txt.substr(i + 3).replace("___", ans), en if en != "" else txt.substr(0, i).replace("\"", "")]
+		"order":
+			return [tr if tr != "" else ans, en]
+		_:
+			var m := RegEx.create_from_string("^\"([^\"]+)\"(\\s*\\([^)]*\\))?\\s*=\\s*\\??$").search(txt)
+			if m: return [ans, m.get_string(1)]
+			m = RegEx.create_from_string("\\[[bi]\\]([^\\[]+)\\[/[bi]\\]\\s*(=|means:?)").search(raw)
+			if m: return [m.get_string(1), ans]
+			m = RegEx.create_from_string("^How do you say \"([^\"]+)\" in Turkish\\?").search(txt)
+			if m: return [ans, m.get_string(1)]
+			m = RegEx.create_from_string("^What does \"([^\"]+)\" mean\\?").search(txt)
+			if m: return [m.get_string(1), ans]
+	if en == "" and q.get("srs") is String and Lessons.me:
+		for w in (Lessons.me.data.get("WORDS", []) as Array):
+			if str(w["tr"]) == str(q["srs"]): return [str(w["tr"]), str(w["en"])]
+	return [tr if tr != "" else ans, en]
+
+static func same(a: String, b: String) -> bool:
+	return QuizUI.norm(_strip(a)) == QuizUI.norm(_strip(b))
+
+# the rule, shown after every answer (and, with the answer hidden, as the first hint)
+static func why_of(q: Dictionary) -> String:
+	for k in ["why", "expl"]:
+		if str(q.get(k, "")) != "": return str(q[k])
+	if q.get("srs") is String:                   # a word question: the word and its meaning
+		var te := tr_en(q)
+		if str(te[1]) != "" and not same(str(te[0]), str(te[1])): return "[b]%s[/b] = %s" % [te[0], te[1]]
+	return ""
+
+static func _mask(s: String, words: Array) -> String:
+	for w in words:
+		var x := str(w).strip_edges()
+		for p in [".", ",", "!", "?", "…"]: x = x.replace(p, "")
+		if x.length() < 2: continue
+		s = s.replacen(x, "▢".repeat(mini(x.length(), 6)))
+	return s
+
+# hint 1: the rule with the answer hidden, or a nudge when there's no rule
+static func nudge(q: Dictionary) -> String:
+	var ans := answer_text(q)
+	var hide := [ans] + Array(ans.split(" ", false)) + [str(q.get("tr", ""))]
+	var s := split_of(q)
+	if s != "":
+		hide.append(s)
+		for w in s.split(" ", false):
+			var parts := w.split("·")
+			for i in range(1, parts.size()):                  # the endings: "-um" always, "iyor" bare too
+				hide.append("-" + parts[i])
+				if parts[i].length() >= 3: hide.append(parts[i])
+	var w := why_of(q)
+	if w != "" and not q.get("drill", false):
+		var m := _mask(w, hide)
+		if m.count("▢") < m.length() / 2: return m
+	match str(q.get("kind", "mc")):
+		"order": return "In Turkish the [b]verb goes LAST[/b]. Time and place come first, question words (mı / mi) close the sentence."
+		"fill":
+			if str(q.get("text", "")).contains("___") and not str(q.get("text", "")).contains(" ___"):
+				return "The blank is an [b]ending[/b]. Look at the last vowel of the word before it — the ending copies it (vowel harmony)."
+			return "Think of the English and say it in Turkish. Accents are optional when you type."
+	if q.get("drill", false): return "Find the last vowel of the word: e i ö ü take front endings (-ler, -de, -di), a ı o u take back ones (-lar, -da, -dı)."
+	return "Read every answer out loud once. Which one sounds like the English meaning? The ending tells you who and when."
+
+static var _wem := {}
+static func _word_emoji(w: String) -> String:
+	if _wem.is_empty() and Lessons.me:
+		for x in (Lessons.me.data.get("WORDS", []) as Array): _wem[Sehir.lower(str(x["tr"]))] = str(x.get("e", ""))
+	var low := Sehir.lower(w)
+	for p in [".", ",", "!", "?"]: low = low.replace(p, "")
+	if _wem.has(low): return _wem[low]
+	for n in range(low.length() - 1, 2, -1):           # a known word at the front: ekmek·ler
+		if _wem.has(low.substr(0, n)): return _wem[low.substr(0, n)]
+	return ""
+
+# hint 2: a picture (emoji) of what it means, with a key for the grammar signs. "" = no picture for this one
+static func pic_of(q: Dictionary) -> String:
+	var p := str(q.get("pic", ""))
+	if p == "":
+		var te := tr_en(q)
+		for w in str(te[0]).split(" ", false):
+			var e := _word_emoji(w)
+			if e != "" and not p.contains(e): p += e
+		var sp := split_of(q)
+		for c in sp.replace(" ", "·").split("·").slice(1):
+			var e2: String = MEANING_PIC.get(chunk_meaning(c), "")
+			if e2 != "" and not p.contains(e2): p += e2
+	return p
+
+static func pic_key(p: String) -> String:
+	var out := []
+	for k in PIC_LEGEND: if p.contains(k): out.append("%s = %s" % [k, PIC_LEGEND[k]])
+	return "  ·  ".join(out)
+
+static func chunk_meaning(c: String) -> String:
+	var low := Sehir.lower(c.strip_edges())
+	for m in SUFFIX_MEANING: if m[0] == low: return m[1]
+	return ""
+
+# hint 3: the answer cut into root · suffix · ending. Given ("s" in the data), or worked out for "stem___" blanks
+static func split_of(q: Dictionary) -> String:
+	var s := str(q.get("split", ""))
+	if s != "": return s
+	if str(q.get("kind", "")) == "fill":
+		var txt := _strip(str(q.get("text", "")))
+		var m := RegEx.create_from_string("(\\S+)___").search(txt)
+		if m:
+			var parts := [m.get_string(1)]
+			parts.append_array(chunk_suffixes(answer_text(q)))
+			return "·".join(parts)
+	return ""
+
+# a string of endings ("iyorum") cut into known pieces, longest first ("iyor", "um"); [] if it doesn't cut cleanly
+static func chunk_suffixes(s: String) -> Array:
+	var low := Sehir.lower(s); var out := []; var i := 0
+	while i < low.length():
+		var best := ""
+		for m in SUFFIX_MEANING:
+			var k: String = m[0]
+			if k.length() > best.length() and low.substr(i, k.length()) == k: best = k
+		if best == "": return [s]
+		out.append(s.substr(i, best.length())); i += best.length()
+	return out
+
+const SPLIT_COL := ["#7bf7ff", "#ffd66b", "#ff9ed2", "#9dff9e", "#c8a8ff", "#ffb86b"]
+# coloured: root in cyan, each ending its own colour; hide = endings shown as blanks, with what they mean under them
+static func colour_split(s: String, hide := false) -> String:
+	var out := []; var key := []
+	var words := s.split(" ", false)
+	for w in words:
+		var parts := w.split("·"); var t := ""
+		for i in parts.size():
+			var c: String = SPLIT_COL[mini(i, SPLIT_COL.size() - 1)] if parts.size() > 1 else "#ffffff"
+			var shown: String = parts[i] if (i == 0 or not hide) else " ".join(PackedStringArray(Array(parts[i].split("")).map(func(_c): return "_")))
+			t += ("[color=#666]·[/color]" if i else "") + "[color=%s][b]%s[/b][/color]" % [c, shown]
+			var mm := chunk_meaning(parts[i]) if i else ""
+			if mm != "": key.append("[color=%s]%s[/color] = %s" % [c, "▬" if hide else "-" + parts[i], mm])
+		out.append(t)
+	return " ".join(out) + (("\n[font_size=14]" + "   ".join(key) + "[/font_size]") if key.size() else "")
+
+# hint 4: n letters of the answer shown, the rest blanks: "B i _ _ _ _  i _ _ _ _ _ _"
+static func letters(ans: String, n: int) -> String:
+	var out := ""; var k := 0
+	for ch in ans:
+		if ch == " ": out += "   "; continue
+		if ".,!?".contains(ch): out += ch; continue
+		out += (ch if k < n else "_") + " "; k += 1
+	return out.strip_edges()
+
+static func letter_count(ans: String) -> int:
+	var k := 0
+	for ch in ans: if ch != " " and not ".,!?".contains(ch): k += 1
+	return k
+
+# --teachcheck sweep: no question in the game data shows Turkish where its English should be, none lacks a
+# translation or a why. Returns the number of bad items (printed as TEACHCHECK BAD ...).
+static func sweep(data: Dictionary) -> int:
+	var bad := 0; var n := 0
+	var chk := func(where: String, q: Dictionary):
+		n += 1
+		var te := tr_en(q)
+		if str(te[1]) == "" or same(str(te[0]), str(te[1])):
+			bad += 1; print("TEACHCHECK BAD english ", where, " | ", te[0], " | ", te[1])
+		if why_of(q) == "": bad += 1; print("TEACHCHECK BAD no why ", where)
+	if Lessons.me:
+		for u in range(1, 17):
+			for L in Lessons.me.unit_lessons(u):
+				for q in Lessons.me.build_session(L):
+					if not q.get("drill", false): chk.call("u%d %s" % [u, _strip(str(q.get("text", ""))).left(40)], q)
+		for i in (data.get("GQ", []) as Array).size(): chk.call("GQ%d" % i, Lessons.me.gq(i))
+	for U in data.get("UNITS", []):
+		for L in U.get("ls", []):
+			for q in L.get("qs", []): chk.call("L%d %s" % [int(U["n"]), str(q.get("q", q.get("f", "W")))], Lessons.convert_q(q, "📖"))
+	for k in data.get("POOLS", {}):
+		for q in data["POOLS"][k]: chk.call("P%s %s" % [k, str(q.get("q", q.get("f", " ".join(q.get("w", [])))))], Lessons.convert_q(q, "📖"))
+	for w in data.get("WORDS", []):
+		n += 1
+		if str(w.get("en", "")) == "" or same(str(w["tr"]), str(w["en"])) and str(w["tr"]).length() > 4: bad += 1; print("TEACHCHECK BAD word ", w)
+	for u in range(1, 17):
+		for ln in (dialogue(u).get("l", []) as Array):
+			n += 1
+			if (ln as Array).size() < 4 or str(ln[3]) == "" or same(str(ln[2]), str(ln[3])): bad += 1; print("TEACHCHECK BAD scene line u", u, " ", ln)
+		var b := build_q(u)
+		if not b.is_empty() and (str(b["text"]).contains("\"\"")): bad += 1; print("TEACHCHECK BAD build ", u)
+	var sj = JSON.parse_string(FileAccess.get_file_as_string("res://assets/lessons/sehir.json"))
+	if sj is Dictionary:
+		for k in sj:
+			if not (sj[k] is Array): continue
+			for w in sj[k]:
+				if w is Dictionary and w.get("ex") is Array and (w["ex"] as Array).size() >= 2:
+					n += 1
+					if same(str(w["ex"][0]), str(w["ex"][1])): bad += 1; print("TEACHCHECK BAD city example ", w.get("id"))
+	print("TEACHCHECK sweep %d items, bad %d" % [n, bad])
+	return bad

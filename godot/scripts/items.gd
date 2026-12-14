@@ -756,6 +756,12 @@ func _on_kill(d: Dictionary) -> void:
 	if mini:                                # (enemy.gd already paid the 120-260₺ and played the fanfare)
 		spawn_pickup(roll_weapon(), _street(at.x, at.z, .5), 0.0)
 		_drop_ammo(_street(at.x + 1.5, at.z, .3))
+	elif randf() < weapon_drop_chance(boss, elite) * luck:      # 9.8: monsters drop weapons again now and then
+		spawn_pickup(roll_weapon(), _street(at.x, at.z, .5), 0.0)
+
+# 9.8: before, only mini-bosses dropped a weapon; now a boss always, an elite 1 in 8, anyone else 1 in 60
+static func weapon_drop_chance(boss: bool, elite: bool) -> float:
+	return 1.0 if boss else (.125 if elite else .0167)
 
 func _drop_ammo(at: Vector3) -> void:
 	if Arsenal.me: Arsenal.me.drop_ammo(at, 3)
