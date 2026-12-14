@@ -58,6 +58,7 @@ var _god_busy := false
 var _gates_done := 0
 var _stink: Node3D                   # the stinky Cruze, hidden while its boss twin is up (mission 6)
 var _idle_t := 0.0
+var rp := {}                         # 10.0 TEKRAR: a replay running = {i, idx, step} (the story's place, back after it); save field rp = {mission id: replays}
 
 func setup(w: Node3D, p: CharacterBody3D, h: Hud, l: Lessons) -> void:
 	me = self; world = w; torii = p; hud = h; lessons = l
@@ -178,7 +179,7 @@ func _advance() -> void:
 			for k in extra:                                   # a late start (the 5 AM tote run) brings extra trouble
 				var x := Enemy.spawn(world, str(st["mob"]) if st.get("mob") else "thot",
 					Vector3(float(st["x"]) + randf_range(-9, 9), 0, float(st["z"]) + randf_range(-6, 6)), torii)
-				mobs.append(x)
+				mobs.append(_tough(x))
 			extra = 0
 			if st.has("bn"): hud.banner(st["bn"])
 			Audio.sfx("groan")
@@ -214,7 +215,7 @@ func _wave(st: Dictionary) -> void:
 		for k in int(spec.get("n", 1)):
 			var kind: String = spec["pool"].pick_random() if spec.has("pool") else str(spec.get("mob", "imp"))
 			var at := Vector3(spec["x"][0] + randf_range(spec["x"][1], spec["x"][2]), 0, spec["z"][0] + randf_range(spec["z"][1], spec["z"][2]))
-			mobs.append(Enemy.spawn(world, kind, at, torii, randf() < float(spec.get("elite", 0))))
+			mobs.append(_tough(Enemy.spawn(world, kind, at, torii, randf() < maxf(float(spec.get("elite", 0)), .3 if not rp.is_empty() else 0.0))))
 
 # 7.2 killEnemy: ANY kill counts — the step's monster (or anything when the step takes anything), the
 # gate's type, roaming monsters and boss adds included
@@ -400,7 +401,7 @@ func _nav(dt: float) -> void:
 # ---------------------------------------------------------------- bosses
 func _boss_start(st: Dictionary) -> void:
 	if str(st["boss"]) == "cruze": _hide_stink(true)
-	boss = Enemy.spawn(world, st["boss"], Vector3(st["x"], 0, st["z"]), torii)
+	boss = _tough(Enemy.spawn(world, st["boss"], Vector3(st["x"], 0, st["z"]), torii))
 	boss.set_phases(st.get("phases", []))
 	var b := boss
 	boss.died.connect(func(_e):
@@ -446,7 +447,8 @@ func _hide_stink(hide: bool) -> void:
 func _deliver_start(st: Dictionary) -> void:
 	var to: Array = st["to"]
 	var dist := torii.global_position.distance_to(Vector3(to[0], 0, to[1]))
-	deliver = {"t": 0.0, "limit": float(st["time"][0]) + dist / float(st["time"][1]), "broken": false, "late": false,
+	var tight := .75 if not rp.is_empty() else 1.0         # 10.0: a replay's clock is a quarter shorter
+	deliver = {"t": 0.0, "limit": (float(st["time"][0]) + dist / float(st["time"][1])) * tight, "broken": false, "late": false,
 		"wipe": str(torii.get("wipe")) != ""}
 	hud.banner("📦 " + str(st.get("bn", "KURYE · DELIVERY")))
 	lessons.teach("kurye"); lessons.teach("acele et!")
@@ -480,7 +482,7 @@ func _deliver_done(st: Dictionary) -> void:
 	elif e.is_empty() and m.get("id") == "bday":
 		hud.toast("🍯 The baklava is a little squished. He will love it anyway." if deliver["broken"] else "🎂 A little late — he pretended not to notice.", 6.5)
 	deliver = {}
-	_effects(e)
+	if rp.is_empty(): _effects(e)                            # (a replay pays once, at the end)
 	if e.has("extra"): extra = int(e["extra"])
 	if _st() == st:
 		if step >= m["steps"].size() - 1: _complete()
@@ -715,6 +717,7 @@ func _idle_text(next_i := -1) -> String:
 	return "[color=#ff9ecf]Kaan is waiting... ❤[/color]"
 
 func _complete() -> void:
+	if not rp.is_empty(): _replay_done(); return
 	_end_step()
 	beam.visible = false
 	for p in pickups: if is_instance_valid(p["node"]): p["node"].queue_free()
@@ -836,3 +839,126 @@ func _advance_unit(nx: int) -> void:
 	torii.dance_t = 3.0; SaveBridge.write()
 	await get_tree().create_timer(4.2).timeout
 	if m.is_empty(): start(nx)
+
+# ---------------------------------------------------------------- 10.0 TEKRAR: replay a finished mission
+# Offered by Öğretmen Yıldız (the 🔁 teacher by HOME, quests.json "tekrar") and the quest log (J). Harder: more monsters
+# to beat (x1.5), tougher ones (x1.5 HP, x1.25 hits, 30% elite), a deliver clock a quarter shorter. The story stays
+# where it was: next / mid / unit are never touched, and the step she was on starts again afterwards (after a quit the
+# save still holds the story's own mission). Pays 40% of the first clear's XP + a little lira, then a quiz of that unit:
+# her missed questions from it first, a suffix drill, then pool questions she hasn't missed. No flights, no gods.
+const RP_SKIP := ["cam", "az", "liv", "gods", "kismet"]
+func _tough(e: Enemy) -> Enemy:
+	if rp.is_empty() or not is_instance_valid(e): return e
+	e.max_hp *= 1.5; e.hp = e.max_hp; e.dmg = int(ceil(e.dmg * 1.25))
+	return e
+
+func replayable() -> Array:
+	var out := []
+	for i in mini(SaveBridge.get_i("next", 0), M.size()):
+		if not str(M[i]["id"]) in RP_SKIP: out.append(i)
+	return out
+
+func replay_block() -> String:
+	if not rp.is_empty(): return "a replay is already running"
+	if torii.global_position.x > 400.0: return "you're far from the city"
+	var st := _st()
+	if str(st.get("t", "")) in ["travel", "boss", "deliver", "photo"] or choice_open: return "finish this step of your mission first"
+	if lessons.active: return "finish the lesson first"
+	return ""
+
+func _rp_count(id: String) -> int:
+	var d = SaveBridge.data.get("rp")
+	return int(d.get(id, 0)) if d is Dictionary else 0
+
+# the menu: 6 missions a page, then "more" and "later"
+func replay_menu(page := 0, who := "ÖĞRETMEN YILDIZ 🔁") -> void:
+	if not rp.is_empty():
+		hud.choose(who, "🔁 You are replaying [b]%s[/b]. Stop it? [i](No reward, the story carries on.)[/i]" % m.get("title", ""), ["Devam! (keep going)", "Bırak (stop the replay)"],
+			func(k):
+				if k == 1: stop_replay())
+		return
+	var why := replay_block()
+	var L := replayable()
+	if why == "" and L.is_empty(): why = "finish a mission first, then you can do it again"
+	if why != "":
+		hud.say(who, ["Tekrar? Not now, canım: %s. 😉" % why]); return
+	Tips.tip("replay")
+	var pages := ceili(L.size() / 6.0); page = page % maxi(1, pages)
+	var sl := L.slice(page * 6, page * 6 + 6)
+	var labels := []
+	for i in sl:
+		var n := _rp_count(str(M[i]["id"]))
+		labels.append("%s · Unit %d%s" % [str(M[i]["title"]).replace("MISSION ", "M"), int(M[i]["unit"]), (" · 🔁×%d" % n) if n > 0 else ""])
+	if pages > 1: labels.append("▶ more (%d/%d)" % [page + 1, pages])
+	labels.append("✕ Sonra (later)")
+	hud.choose(who, "🔁 [b]Tekrar yapmak ister misin?[/b] [i](Do you want to do one again?)[/i]\nHarder monsters, a tighter clock, and a quiz of that unit's words you missed. [color=#bfb0e0](Less XP and lira than the first time.)[/color]", labels,
+		func(k):
+			if k >= 0 and k < sl.size(): start_replay(int(sl[k]))
+			elif pages > 1 and k == sl.size(): replay_menu(page + 1, who))
+
+func start_replay(i: int) -> void:
+	if replay_block() != "" or i < 0 or i >= M.size(): return
+	rp = {"i": i, "idx": idx, "step": step}
+	_end_step()
+	for e in mobs: if is_instance_valid(e) and e.is_alive(): e.queue_free()
+	for p in pickups: if is_instance_valid(p["node"]): p["node"].queue_free()
+	mobs = []; pickups = []
+	var mm: Dictionary = (M[i] as Dictionary).duplicate(true)
+	for st in mm["steps"]:
+		if st.get("t") == "kill": st["n"] = ceili(int(st["n"]) * 1.5)
+	idx = i; m = mm; step = -1; count = 0; extra = 0
+	hud.banner("🔁 TEKRAR · REPLAY\n[font_size=18]%s[/font_size]" % mm["title"]); Audio.sfx("ding")
+	hud.toast("🔁 Harder this time: tougher monsters, more of them, a shorter clock. Your story waits right where it was.", 6.0)
+	_advance()
+
+func stop_replay() -> void:
+	if rp.is_empty(): return
+	for e in mobs: if is_instance_valid(e) and e.is_alive(): e.queue_free()
+	if is_instance_valid(boss): boss.queue_free()
+	boss = null
+	hud.toast("🔁 Replay stopped. Back to your story.", 4.0)
+	_rp_back()
+
+func _rp_back() -> void:
+	_end_step()
+	for p in pickups: if is_instance_valid(p["node"]): p["node"].queue_free()
+	mobs = []; pickups = []; count = 0; extra = 0
+	var s := rp; rp = {}
+	idx = int(s["idx"])
+	if idx >= 0 and idx < M.size() and int(s["step"]) >= 0 and str(SaveBridge.data.get("mid", "")) == str(M[idx]["id"]):
+		m = M[idx]; step = int(s["step"]) - 1; _advance()          # the story's step starts again
+	else:
+		m = {}; step = -1; beam.visible = false; hud.objective(_idle_text())
+
+func _replay_done() -> void:
+	var mm := m
+	var xpv := maxi(20, int(int(mm["xp"]) * .4)); var lira := 30 + int(mm["unit"]) * 8
+	var d = SaveBridge.data.get("rp")
+	if not (d is Dictionary): d = {}
+	d[str(mm["id"])] = int(d.get(str(mm["id"]), 0)) + 1; SaveBridge.data["rp"] = d
+	hud.banner("🔁 TEKRAR TAMAM · REPLAY DONE\n[font_size=16]+%d XP · +%d₺[/font_size]" % [xpv, lira])
+	Audio.sfx("fanfare"); torii.dance_t = 2.0
+	lessons.xp(xpv); Shops.add_lira(lira)
+	_rp_back()
+	SaveBridge.write()
+	Bus.emit_ev("replay_done", {"id": str(mm["id"])})
+	var qs := replay_quiz(int(mm["unit"]))
+	if qs.size() > 0:
+		get_tree().create_timer(2.5).timeout.connect(func(): phone("ÖĞRETMEN YILDIZ 🔁", ["Aferin! 🔁 Now the words of [b]Unit %d[/b], the ones you missed first. 📘" % int(mm["unit"])], func():
+			lessons.quiz.run(qs, func(_s): SaveBridge.write(), "🔁 TEKRAR · UNIT %d" % int(mm["unit"]))))
+
+# her missed questions from that unit first (up to 3), a suffix drill, then pool questions she hasn't missed: 6 in all
+func replay_quiz(u: int) -> Array:
+	var out := []; var keys := {}
+	for q in lessons.missed_qs():
+		if (q.get("u") is float or q.get("u") is int) and int(q["u"]) == u and out.size() < 3:
+			q["vis"] = "🔁"; out.append(q); keys[Lessons.qkey(q)] = true
+	var dr := Teach.drill(u)
+	if not dr.is_empty(): out.append(dr)
+	var pool: Array = (lessons.data["POOLS"].get(str(u), []) as Array).duplicate(); pool.shuffle()
+	for q in pool:
+		if out.size() >= 6: break
+		var c := Lessons.convert_q(q, "🆕")
+		if c.is_empty() or keys.has(Lessons.qkey(c)): continue
+		keys[Lessons.qkey(c)] = true; c["u"] = u; out.append(c)
+	return out

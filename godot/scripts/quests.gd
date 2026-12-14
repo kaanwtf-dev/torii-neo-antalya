@@ -41,6 +41,10 @@ const TIPS := {
 	"deliver": ["📦 DELIVERIES · KURYE", ["Pick the package up, then get it to the marked place [b]before the timer runs out[/b].",
 		"The bike is your friend. [i]Acele et![/i] = hurry up!"]],
 	"photo": ["📸 PHOTO HUNTS · FOTOĞRAF", ["Find what you are asked to photograph (a 📸 floats above it).", "Get it on screen, reasonably close, and press [b]T[/b]."]],
+	"drop": ["🎒 DROPS · GANİMET", ["Some quests want things that monsters carry. Beat the right monsters and pick up what they drop.",
+		"Not every monster drops one, but [b]never more than two in a row[/b] come up empty. The count is on the gold quest line."]],
+	"pick": ["🧩 PUZZLES · BULMACA", ["Read the [b]Turkish clue[/b] on the gold quest line, then walk up to the right lamp, sign or box and press [b]E[/b].",
+		"Lamps go in the order the clue says. A wrong one is fine: you just try again, and after two misses the English is shown too."]],
 	"choice": ["💬 TURKISH CHOICES", ["Some people ask you to [b]answer in Turkish[/b]. Pick the right sentence with [b]1–4[/b].",
 		"A wrong answer never ends the quest — they react, and you try again. The English is always shown."]],
 }
@@ -55,7 +59,7 @@ func setup(w: Node3D, p: Node3D, h: Hud) -> void:
 	for G in D["QGIVERS"]:
 		var y := float(G["y"]) if G.has("y") else Shops.ground_y(G["x"], G["z"])      # 9.4: the Sacramento places are built after this
 		if G.has("npc"): _body(G)
-		var m := Shops.sign3d("!", Color("ffd66b"), 150, 6.0); m.position = Vector3(G["x"], y + 3.3, G["z"]); world.add_child(m)
+		var m := Shops.sign3d("🔁" if G.get("replay", false) else "!", Color("8ff2ff") if G.get("replay", false) else Color("ffd66b"), 110 if G.get("replay", false) else 150, 6.0); m.position = Vector3(G["x"], y + 3.3, G["z"]); world.add_child(m)
 		var lo := Shops.sign3d("⏳", Color("9a88c0"), 90, 6.0); lo.position = Vector3(G["x"], y + 3.2, G["z"]); lo.visible = false; world.add_child(lo)
 		var nm := Shops.sign3d(G["name"], Color("8ff2ff"), 34, 6.0); nm.position = Vector3(G["x"], y + 2.55, G["z"]); world.add_child(nm)
 		givers.append({"G": G, "mark": m, "low": lo, "y": y})
@@ -194,7 +198,10 @@ func _reward(R: Dictionary) -> void:
 		var g: Dictionary = R["gear"]
 		var rr: int = mini(int(g.get("rmax", 4)), Shops.rar_cap() + 1) if str(g["r"]) == "cap+1" else int(g["r"])
 		Shops.gain_gear(Shops.make_gear({"b": g["b"], "r": rr, "lv": SaveBridge.get_i("lvl", 1) + int(g.get("lv", 0)), "n": g["n"]}))
-	for w in R.get("teach", []): Shops.teach(w)
+	for w in R.get("teach", []):
+		if w is Array:
+			if Lessons.me: Lessons.me.teach(str(w[0]), {"tr": w[0], "en": w[1], "e": w[2] if w.size() > 2 else "📘"})      # 10.0: a word the book list doesn't have
+		else: Shops.teach(w)
 
 # questAbandon(): ⏸ put on hold
 func abandon() -> void:
@@ -213,6 +220,7 @@ func _when_free(cb: Callable) -> void:
 
 func _on_kill(e) -> void:
 	var st := cur_step()
+	if st.get("t") == "drop": _drop_roll(st, e); return
 	if st.get("t") != "kill": return
 	if st.get("mob") != null and str(st["mob"]) != Shops.kind_of(e): return
 	qa["left"] -= 1; _hud_line()
@@ -220,11 +228,12 @@ func _on_kill(e) -> void:
 
 func _on_item(kind: String) -> void:
 	var st := cur_step()
-	if st.get("t") != "collect" or st.get("item") != kind: return
+	if not (st.get("t") in ["collect", "drop"]) or st.get("item") != kind: return
 	qa["cnt"] += 1; qa["left"] -= 1; Shops.sfx("ding")
 	if st.has("pages"):
 		var pg: Array = st["pages"][(int(qa["cnt"]) - 1) % st["pages"].size()]
 		hud.toast("📄 [b]Page %d/%d[/b]\n[color=#8ff2ff]%s[/color] — [i]%s[/i]" % [qa["cnt"], int(st["n"]), pg[0], pg[1]], 8.5)
+	elif st.has("word"): hud.toast("%s [b]%d/%d[/b] · [color=#8ff2ff]%s[/color] = %s" % [st.get("emo", "✨"), qa["cnt"], int(st["n"]), st["word"][0], st["word"][1]], 3.0)
 	_hud_line()
 	if qa["left"] <= 0: next_step()
 
@@ -235,8 +244,13 @@ func _near() -> Dictionary:
 	return {}
 
 func prompt(_p: Node3D) -> String:
+	var k := _spot_near()
+	if k >= 0:
+		var st := cur_step(); var lk := str(st.get("look", "sign"))
+		return "E: %s%s" % [{"lamp": "💡 light the lamp", "sign": "🪧 choose this sign", "box": "📦 look in the box", "hidden": "🔎 look here"}.get(lk, "🧩 choose"), (" · " + str(st["spots"][k][2])) if lk != "hidden" else ""]
 	var G := _near()
 	if G.is_empty(): return ""
+	if G.get("replay", false): return "E: %s — 🔁 do a mission again (Tekrar)" % G["name"]
 	var a := avail(G)
 	var Q := {}
 	for x in D["QUESTS"]: if x["giver"] == G["id"]: Q = x
@@ -248,10 +262,15 @@ func prompt(_p: Node3D) -> String:
 	return "E: talk to " + G["name"]
 
 func try_interact(_p: Node3D) -> bool:
+	var k := _spot_near()
+	if k >= 0: _pick_spot(k); return true
 	var G := _near()
 	if G.is_empty(): return false
 	var n := Npc.find_near(Vector3(G["x"], 0, G["z"]), 2.0)
 	if n: n.face(torii.global_position)
+	if G.get("replay", false):                         # 10.0: Öğretmen Yıldız offers the replays (Missions.replay_menu)
+		if Missions.me: hud.say(G["name"], [_bb((G["chat"] as Array).pick_random())], func(): Missions.me.replay_menu(0, G["name"]))
+		return true
 	var a := avail(G)
 	var Q := {}
 	for x in D["QUESTS"]: if x["giver"] == G["id"]: Q = x
@@ -285,14 +304,15 @@ func log_bbcode() -> String:
 		h += "▶ ACTIVE · [b][color=#3dff9e]%s[/color][/b] — %s\n\n" % [Q["parts"][qa["part"]]["n"], _bb(cur_step().get("lab", ""))]
 	for Q in D["QUESTS"]:
 		var G := _giver(Q["giver"]); var done := _done(Q["id"])
-		h += "[b][color=#ffd66b]%s[/color][/b]  [color=#bfb0e0]%s[/color]\n" % [Q["t"], G["name"]]
+		h += "%s[b][color=#ffd66b]%s[/color][/b]  [color=#bfb0e0]%s[/color]\n" % [("[color=#8ff2ff]📖 Unit %d[/color] · " % int(Q["u"])) if Q.has("u") else "", Q["t"], G["name"]]
 		for i in Q["parts"].size():
 			var P: Dictionary = Q["parts"][i]
 			var s := "✅" if i < done else ("▶" if (not qa.is_empty() and qa["id"] == Q["id"] and qa["part"] == i) else \
 				(("❗" if SaveBridge.get_i("lvl", 1) >= int(P["rl"]) else "⏳ Lv %d" % int(P["rl"])) if i == done else "🔒"))
 			h += "   %s %s\n" % [s, P["n"]]
 		h += "\n"
-	return h + "[color=#8a7aae]Look for a gold [b]![/b] over their heads.[/color]"
+	h += "[color=#8a7aae]Look for a gold [b]![/b] over their heads. Öğretmen Yıldız (🔁, by HOME) lets you do a finished mission again.[/color]"
+	return h
 
 func toggle_log() -> void:
 	if _log: _close_log(); return
@@ -307,6 +327,9 @@ func toggle_log() -> void:
 	if not qa.is_empty():
 		var b := Shops.button("⏸ put on hold", Color("ff5fa2"), 14)
 		b.pressed.connect(func(): abandon(); _close_log()); hb.add_child(b)
+	if Missions.me and not Missions.me.replayable().is_empty():
+		var rb := Shops.button("🔁 Tekrar · replay a mission", Color("8ff2ff"), 14)
+		rb.pressed.connect(func(): _close_log(); Missions.me.replay_menu()); hb.add_child(rb)
 	var c := Shops.button("✕ close  [J / ESC]", Color("7bf7ff"), 14); c.pressed.connect(_close_log); hb.add_child(c)
 	Overlay.open("qlog")
 
@@ -339,7 +362,9 @@ func _begin(st: Dictionary) -> void:
 			Shops.sfx("groan")
 		"collect":
 			qa["left"] = int(st["n"])
-			for s in st.get("pickups", []): Shops.me.drop_item(st["item"], Vector3(s[0], float(s[2]) if s.size() > 2 else 0.0, s[1]), _on_item, s.size() > 2)
+			for s in st.get("pickups", []):
+				if s.size() < 3 and str(qa["id"]).begins_with("u"): s = [s[0], s[1], Shops.ground_y(s[0], s[1], 3.0)]      # 10.0 unit quests: on the ground under a roof or tree, not on top
+				Shops.me.drop_item(st["item"], Vector3(s[0], float(s[2]) if s.size() > 2 else 0.0, s[1]), _on_item, s.size() > 2)
 		"boss":
 			boss = Enemy.spawn(world, st["boss"], Vector3(st["x"], 0, st["z"]), torii)
 			if boss.has_method("set_phases"): boss.set_phases(st.get("phases", []))
@@ -353,6 +378,8 @@ func _begin(st: Dictionary) -> void:
 		"drill": r = {"asked": false, "cool": 0.0, "n": 0}
 		"dance": _dance_start(st)
 		"choice": r = {"asked": false, "cool": 0.0}; Shops.tip("choice", TIPS["choice"][0], TIPS["choice"][1])
+		"drop": _drop_start(st)
+		"pick": _pick_start(st)
 	if st.has("npc"): r["who"] = _guest(Vector3(st["npc"][0], 0, st["npc"][1]), st["npc"][2], st["npc"][3], int(st["npc"][4]))      # 9.7: somebody who is only there for this step
 
 func _guest(at: Vector3, yaw: float, kind: String, img: int) -> Npc:
@@ -368,7 +395,8 @@ func _end(st: Dictionary) -> void:
 	for o in r.get("marks", []): if is_instance_valid(o): o.queue_free()
 	for k in ["runner", "riv", "who"]:
 		if is_instance_valid(r.get(k)): r[k].queue_free()
-	if st.get("t") == "collect": Shops.me.clear_items(_on_item)
+	if st.get("t") in ["collect", "drop"]: Shops.me.clear_items(_on_item)
+	for n in r.get("spots", []): if is_instance_valid(n): n.queue_free()
 	r = {}
 
 func _tick(st: Dictionary, dt: float) -> void:
@@ -383,6 +411,7 @@ func _tick(st: Dictionary, dt: float) -> void:
 		"choice": _choice(st, dt)
 		"drill": _drill(st, dt)
 		"dance": _dance(st, dt)
+		"drop": _drop_tick(st, dt)
 		"tram":
 			if Carsi.me and Carsi.me.last_off == st["stop"]: next_step()
 			elif Carsi.me and Carsi.me.last_off != "": Carsi.me.last_off = ""; hud.toast("🚋 [b]Yanlış durak![/b] (Wrong stop!) Get on again.", 3.5)
@@ -417,6 +446,20 @@ func target() -> Variant:
 			return best
 		"boss":
 			if is_instance_valid(boss): return boss.global_position
+		"drop":
+			var best = null; var bd := INF
+			for it in Shops.me.items:
+				if it["kind"] == st["item"] and is_instance_valid(it["node"]):
+					var d: float = it["node"].global_position.distance_squared_to(torii.global_position)
+					if d < bd: bd = d; best = it["node"].global_position
+			if best != null: return best
+			for e in r.get("mobs", []):
+				if is_instance_valid(e) and e.is_alive():
+					var d: float = e.global_position.distance_squared_to(torii.global_position)
+					if d < bd: bd = d; best = e.global_position
+			if best != null: return best
+		"pick":
+			if st.get("look") == "hidden" and int(r.get("miss", 0)) < 2 and Shops.flat2(torii, st["x"], st["z"]) < 400: return null      # close enough: the clue does the rest
 		"photo":
 			for o in r.get("tg", []):
 				if is_instance_valid(o) and not r["shot"].has(o): return o.global_position
@@ -456,6 +499,8 @@ func _step_hud(st: Dictionary) -> String:
 		"tram": return "🚋 " + Carsi.me.hint() if Carsi.me else ""
 		"dance": return "💃 %d / %ds" % [int(r.get("t", 0.0)), int(st["secs"])] if r.get("t", 0.0) > 0.0 else ""
 		"choice": return "💬 answer %s in Turkish" % st.get("whoShort", st.get("who", ""))
+		"drop": return "%s %d/%d" % [st.get("emo", "🎒"), int(qa["cnt"]), int(st["n"])]
+		"pick": return "🧩 %d/%d · [color=#8ff2ff]%s[/color]%s" % [int(r.get("i", 0)), (st["order"] as Array).size(), _bb(_pick_clue(st)), (" [i](%s)[/i]" % _bb(_pick_en(st))) if int(r.get("miss", 0)) >= 2 else ""]
 	return ""
 
 # ---- race (STEP.race + raceRing / paintRings / makeRival) ----
@@ -787,6 +832,119 @@ func _kaan_off() -> void:
 	if Fx.me: Fx.me.puff(kaan_out.global_position + Vector3(0, 1.6, 0), [Color("ff5fa2"), Color("ff9ecf")], 12, 1.0, 1.2, .8)
 	kaan_out.queue_free(); kaan_out = null
 
+# ---- drop (10.0): beat monsters, they SOMETIMES drop the thing. Chance p, and a pity counter: after `pity` empty
+# kills in a row the next one always drops (so it never drags). Monsters come in waves round (x, z) until it's done.
+func _drop_start(st: Dictionary) -> void:
+	qa["left"] = int(st["n"]); qa["pity"] = 0
+	r = {"mobs": [], "wait": 0.0}
+	_drop_wave(st)
+	Shops.tip("drop", TIPS["drop"][0], TIPS["drop"][1]); Shops.sfx("groan")
+
+func _drop_wave(st: Dictionary) -> void:
+	var sp: Dictionary = st["spawn"]
+	for k in int(sp["n"]):
+		var at := CityMap.free_spot(sp["x"] + randf_range(-sp["r"], sp["r"]), sp["z"] + randf_range(-sp["r"], sp["r"]))      # never inside a building (or up on it)
+		var e := Enemy.spawn(world, (sp["mob"] as Array).pick_random() if sp["mob"] is Array else str(sp["mob"]), Vector3(at.x, Shops.ground_y(at.x, at.y, 2.0), at.y), torii)
+		r["mobs"].append(e)
+
+func _drop_roll(st: Dictionary, e) -> void:
+	if st.get("mob") != null and str(st["mob"]) != Shops.kind_of(e) and not r.get("mobs", []).has(e): return
+	var on_ground := 0
+	for it in Shops.me.items: if it["kind"] == st["item"]: on_ground += 1
+	if int(qa["cnt"]) + on_ground >= int(st["n"]): return
+	if randf() < float(st.get("p", .4)) or int(qa["pity"]) >= int(st.get("pity", 2)):
+		qa["pity"] = 0
+		var at: Vector3 = (e as Node3D).global_position if is_instance_valid(e) else torii.global_position
+		var n := Shops.me.drop_item(str(st["item"]), Vector3(at.x, Shops.ground_y(at.x, at.z, at.y + 2.0), at.z), _on_item, true)
+		for c in n.get_children(): if c is Label3D: (c as Label3D).text = str(st.get("emo", "✨"))
+		hud.toast("%s It dropped a [b]%s[/b]! Pick it up." % [st.get("emo", "✨"), st["word"][0] if st.has("word") else st["item"]], 2.5)
+	else:
+		qa["pity"] = int(qa["pity"]) + 1
+		hud.toast("💨 Nothing this time... [i](Bir dahakine!)[/i] (Next time!)", 2.0)
+	_hud_line()
+
+func _drop_tick(st: Dictionary, dt: float) -> void:
+	r["mobs"] = (r["mobs"] as Array).filter(func(x): return is_instance_valid(x) and x.is_alive())
+	if r["mobs"].is_empty():
+		r["wait"] += dt
+		if r["wait"] > 3.0: r["wait"] = 0.0; _drop_wave(st)
+
+# ---- pick (10.0): a small puzzle. spots = [[x, z, label], ...]; order = which spots, in which order, from the Turkish clue
+# (clue: one line for all, or clues: one per pick). look: lamp (lights up), sign, box, hidden (no marker once close: read the
+# directions). A wrong pick never ends it; lamps go dark again, and after two misses the English shows.
+func _pick_clue(st: Dictionary) -> String:
+	if st.has("clues"): return str(st["clues"][mini(int(r.get("i", 0)), st["clues"].size() - 1)])
+	return str(st.get("clue", ""))
+
+func _pick_en(st: Dictionary) -> String:
+	if st.has("ens"): return str(st["ens"][mini(int(r.get("i", 0)), st["ens"].size() - 1)])
+	return str(st.get("en", ""))
+
+func _pick_start(st: Dictionary) -> void:
+	r = {"i": 0, "miss": 0, "spots": []}
+	var lk := str(st.get("look", "sign"))
+	var cols := [Color("ff4d6d"), Color("ffd66b"), Color("4da6ff"), Color("3dff9e"), Color("c08bff"), Color("ff9e4d")]
+	for j in st["spots"].size():
+		var sp: Array = st["spots"][j]
+		var g := Node3D.new(); world.add_child(g)
+		g.position = Vector3(sp[0], Shops.ground_y(sp[0], sp[1], 3.0), sp[1])      # (from 3 m: under a tree, not on it)
+		var c: Color = Color(str(sp[3])) if sp.size() > 3 else cols[j % cols.size()]
+		match lk:
+			"lamp":
+				MobModels.cyl(g, .08, .1, 2.4, Vector3(0, 1.2, 0), Color("3a3550"))
+				var b := MeshInstance3D.new(); var sm := SphereMesh.new(); sm.radius = .32; sm.height = .64; b.mesh = sm; b.position.y = 2.6
+				var m := StandardMaterial3D.new(); m.albedo_color = c.darkened(.55); m.emission_enabled = true; m.emission = c; m.emission_energy_multiplier = .15
+				b.material_override = m; b.name = "bulb"; g.add_child(b)
+			"box", "hidden":
+				var mi := Npc._box(g, Vector3(.7, .55, .7) if lk == "box" else Vector3(.32, .22, .32), Vector3(0, .28 if lk == "box" else .11, 0), c if lk == "box" else Color("c8a060"))
+				if lk == "hidden": (mi.material_override as StandardMaterial3D).emission_enabled = true; (mi.material_override as StandardMaterial3D).emission = Color("ffd66b"); (mi.material_override as StandardMaterial3D).emission_energy_multiplier = .25
+			_:
+				MobModels.cyl(g, .06, .06, 1.6, Vector3(0, .8, 0), Color("5a5070"))
+				Npc._box(g, Vector3(1.3, .8, .08), Vector3(0, 1.9, 0), Color("f2e8d8"))
+		if lk != "hidden":
+			var l := Shops.sign3d(str(sp[2]), Color.WHITE if lk != "lamp" else c.lightened(.3), 64 if lk == "sign" else 44)
+			l.position.y = 1.95 if lk == "sign" else (3.25 if lk == "lamp" else 1.2); g.add_child(l)
+			if lk == "sign": l.no_depth_test = true; l.render_priority = 2; l.visibility_range_end = 45.0      # on its board, never cut by it
+		r["spots"].append(g)
+	Shops.tip("pick", TIPS["pick"][0], TIPS["pick"][1])
+	if st.has("say"): _when_free(func(): if cur_step() == st: hud.say(st.get("who", "🧩"), _bbs(st["say"])))
+
+func _spot_near() -> int:
+	var st := cur_step()
+	if st.get("t") != "pick" or r.get("spots") == null or Overlay.any(): return -1
+	var best := -1; var bd := 2.6 if st.get("look") != "hidden" else 2.2
+	for j in r["spots"].size():
+		var g = r["spots"][j]
+		if not is_instance_valid(g) or g.get_meta("done", false): continue
+		var d := Vector2(g.global_position.x - torii.global_position.x, g.global_position.z - torii.global_position.z).length()
+		if d < bd and absf(g.global_position.y - torii.global_position.y) < 2.5: bd = d; best = j
+	return best
+
+func _pick_spot(k: int) -> void:
+	var st := cur_step(); var order: Array = st["order"]
+	var g: Node3D = r["spots"][k]
+	if k == int(order[int(r["i"])]):
+		Shops.sfx("yes"); g.set_meta("done", true); r["i"] = int(r["i"]) + 1
+		if g.has_node("bulb"): ((g.get_node("bulb") as MeshInstance3D).material_override as StandardMaterial3D).emission_energy_multiplier = 2.6
+		if Fx.me: Fx.me.puff(g.global_position + Vector3(0, 2.0, 0), [Color("ffd66b"), Color("3dff9e")], 10, 1.0, 1.0, .6)
+		if st.has("say_ok"): Tts.say(str(st["say_ok"][mini(int(r["i"]) - 1, st["say_ok"].size() - 1)]))
+		if int(r["i"]) >= order.size():
+			if st.get("look") == "hidden" or st.get("look") == "box": hud.toast("🔎 [b]Buldun![/b] (You found it!) " + _bb(st.get("found", "")), 4.0)
+			Shops.xp(25); next_step(); return
+		hud.toast("✅ [b]Doğru![/b] (Right!) Next: [color=#8ff2ff]%s[/color]" % _bb(_pick_clue(st)), 3.0)
+	else:
+		Shops.sfx("no"); r["miss"] = int(r["miss"]) + 1
+		if st.get("look") == "lamp" and int(r["i"]) > 0:                    # lamps: the whole order again
+			for j in r["spots"].size():
+				var q: Node3D = r["spots"][j]; q.set_meta("done", false)
+				if q.has_node("bulb"): ((q.get_node("bulb") as MeshInstance3D).material_override as StandardMaterial3D).emission_energy_multiplier = .15
+			r["i"] = 0
+		var txt := "Hayır, o değil. [i](No, not that one.)[/i] Read it again: [color=#8ff2ff]%s[/color]" % _bb(_pick_clue(st))
+		if int(r["miss"]) >= 2: txt += "\n[color=#bfb0e0]= %s[/color]" % _bb(_pick_en(st))
+		if st.get("look") == "hidden": txt = "🔎 Nothing here. " + txt
+		hud.toast(txt, 5.0)
+	_hud_line()
+
 # Nermin Hanım, waiting outside Five Sips for a letter forty years late
 func _spawn_nermin() -> void:
 	if is_instance_valid(nermin): return
@@ -801,7 +959,8 @@ func _process(dt: float) -> void:
 		_t = .8
 		for g in givers:
 			var a := avail(g["G"])
-			g["mark"].visible = a == "ok"; g["low"].visible = a == "low"
+			g["mark"].visible = a == "ok" or (g["G"].get("replay", false) and Missions.me != null and not Missions.me.replayable().is_empty())
+			g["low"].visible = a == "low"
 			if a == "ok" and Shops.flat2(torii, g["G"]["x"], g["G"]["z"]) < 900: Shops.tip("quests", TIPS["quests"][0], TIPS["quests"][1])
 	var tt := Time.get_ticks_msec() / 1000.0
 	for g in givers: if g["mark"].visible: g["mark"].position.y = g["y"] + 3.3 + sin(tt * 3) * .18

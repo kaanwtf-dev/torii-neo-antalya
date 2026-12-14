@@ -137,9 +137,348 @@
     "My teacher gave me a star. <i>Teşekkür ederim, öğretmenim!</i> (Thank you, my teacher!)"
    ]
   },
-  {"id": "emre", "name": "BİLETÇİ EMRE 🎫", "x": -147.6, "z": -203.0, "y": 0.03, "npc": {"kind": "male", "img": 2, "ry": 0.0, "look": 263}, "chat": ["<i>İyi yolculuklar!</i> Have a good trip! 🚋", "<i>Tramvay her zaman gelir.</i> The tram always comes. You just have to wait."]},
-  {"id": "ayse", "name": "PAZARCI AYŞE 🍅", "x": 25.4, "z": -211.0, "y": 0.03, "npc": {"kind": "female", "img": 1, "ry": 0.0, "look": 329}, "chat": ["<i>Domatesler bugün çok taze!</i> The tomatoes are very fresh today! 🍅", "<i>Yine bekleriz!</i> Come again!"]},
-  {"id": "mia", "name": "TURİST MİA 🗺", "x": -51.6, "z": -206.2, "y": 0.03, "npc": {"kind": "female", "img": 0, "ry": 0.0, "look": 417}, "chat": ["<i>Artık kaybolmuyorum!</i> I don't get lost any more! 🗺", "<i>Düz, sağa, sola.</i> Straight, right, left. Easy!"]}
+  {
+   "id": "emre",
+   "name": "BİLETÇİ EMRE 🎫",
+   "x": -147.6,
+   "z": -203.0,
+   "y": 0.03,
+   "npc": {
+    "kind": "male",
+    "img": 2,
+    "ry": 0.0,
+    "look": 263
+   },
+   "chat": [
+    "<i>İyi yolculuklar!</i> Have a good trip! 🚋",
+    "<i>Tramvay her zaman gelir.</i> The tram always comes. You just have to wait."
+   ]
+  },
+  {
+   "id": "ayse",
+   "name": "PAZARCI AYŞE 🍅",
+   "x": 25.4,
+   "z": -211.0,
+   "y": 0.03,
+   "npc": {
+    "kind": "female",
+    "img": 1,
+    "ry": 0.0,
+    "look": 329
+   },
+   "chat": [
+    "<i>Domatesler bugün çok taze!</i> The tomatoes are very fresh today! 🍅",
+    "<i>Yine bekleriz!</i> Come again!"
+   ]
+  },
+  {
+   "id": "mia",
+   "name": "TURİST MİA 🗺",
+   "x": -51.6,
+   "z": -206.2,
+   "y": 0.03,
+   "npc": {
+    "kind": "female",
+    "img": 0,
+    "ry": 0.0,
+    "look": 417
+   },
+   "chat": [
+    "<i>Artık kaybolmuyorum!</i> I don't get lost any more! 🗺",
+    "<i>Düz, sağa, sola.</i> Straight, right, left. Easy!"
+   ]
+  },
+  {
+   "id": "hasan",
+   "name": "FIRINCI HASAN 🍞",
+   "x": -146,
+   "z": 46,
+   "y": 0.05,
+   "npc": {
+    "kind": "male",
+    "img": 2,
+    "ry": 0.0,
+    "look": 611
+   },
+   "chat": [
+    "<i>Taze ekmek var!</i> There is fresh bread! 🍞",
+    "<i>Ekmek var mı?</i> = Is there any bread?"
+   ]
+  },
+  {
+   "id": "elif",
+   "name": "PASAPORT MEMURU ELİF 🛂",
+   "x": -88,
+   "z": 158,
+   "y": 0.05,
+   "npc": {
+    "kind": "female",
+    "img": 4,
+    "ry": 0.0,
+    "look": 233
+   },
+   "chat": [
+    "<i>Pasaportunuz, lütfen.</i> Your passport, please. 🛂",
+    "<i>Nerelisiniz?</i> = Where are you from?"
+   ]
+  },
+  {
+   "id": "osman",
+   "name": "ÇAYCI OSMAN 🫖",
+   "x": 26,
+   "z": 108,
+   "y": 0.05,
+   "npc": {
+    "kind": "male",
+    "img": 1,
+    "ry": 0.0,
+    "look": 145
+   },
+   "chat": [
+    "<i>Çay ister misin?</i> Would you like tea? 🫖",
+    "<i>Daha koymayın, lütfen!</i> = No more, please!"
+   ]
+  },
+  {
+   "id": "kemal",
+   "name": "LAMBACI KEMAL 💡",
+   "x": -69.8,
+   "z": 30.5,
+   "y": 0.05,
+   "npc": {
+    "kind": "male",
+    "img": 3,
+    "ry": 0.0,
+    "look": 377
+   },
+   "chat": [
+    "<i>Işık güzel, değil mi?</i> The light is nice, isn't it? 💡",
+    "<i>Şaka yapıyorsunuz!</i> = You're joking!"
+   ]
+  },
+  {
+   "id": "baris",
+   "name": "BİSİKLETÇİ BARIŞ 🚲",
+   "x": -72,
+   "z": -200,
+   "y": 0.05,
+   "npc": {
+    "kind": "male",
+    "img": 0,
+    "ry": 0.0,
+    "look": 512
+   },
+   "chat": [
+    "<i>Bisikletin nasıl?</i> How is your bike? 🚲",
+    "<i>Çok beklediniz mi?</i> = Have you been waiting long?"
+   ]
+  },
+  {
+   "id": "selin",
+   "name": "UYKUCU SELİN 😴",
+   "x": 14,
+   "z": 262,
+   "y": 0.05,
+   "npc": {
+    "kind": "female",
+    "img": 2,
+    "ry": 0.0,
+    "look": 802
+   },
+   "chat": [
+    "<i>Yarın erken kalkacağım...</i> I'll get up early tomorrow... maybe. 😴",
+    "<i>Çalar saat</i> = alarm clock"
+   ]
+  },
+  {
+   "id": "rifat",
+   "name": "RIFAT AMCA 👴",
+   "x": 45.2,
+   "z": -110.9,
+   "y": 0.05,
+   "npc": {
+    "kind": "male",
+    "img": 5,
+    "ry": 0.0,
+    "look": 77
+   },
+   "chat": [
+    "<i>Gençler çok yardımsever.</i> Young people are so helpful. 👴",
+    "<i>Yardım eder misiniz?</i> = Would you help me?"
+   ]
+  },
+  {
+   "id": "efe",
+   "name": "EFE 🧭",
+   "x": -108,
+   "z": -130,
+   "y": 0.05,
+   "npc": {
+    "kind": "male",
+    "img": 4,
+    "ry": 0.0,
+    "look": 919
+   },
+   "chat": [
+    "<i>Nereye gidelim?</i> Where shall we go? 🧭",
+    "<i>-e/-a</i> = to: <i>müzeye</i> = to the museum"
+   ]
+  },
+  {
+   "id": "derya",
+   "name": "KULÜP BAŞKANI DERYA 🎨",
+   "x": 70,
+   "z": -30,
+   "y": 0.05,
+   "npc": {
+    "kind": "female",
+    "img": 0,
+    "ry": 0.0,
+    "look": 4011
+   },
+   "chat": [
+    "<i>Neler yapmayı seviyorsun?</i> What do you like doing? 🎨",
+    "<i>-mayı/-meyi seviyorum</i> = I like ...ing"
+   ]
+  },
+  {
+   "id": "nur",
+   "name": "ECZACI NUR 💊",
+   "x": -92,
+   "z": -6,
+   "y": 0.05,
+   "npc": {
+    "kind": "female",
+    "img": 1,
+    "ry": 0.0,
+    "look": 1777
+   },
+   "chat": [
+    "<i>Geçmiş olsun!</i> Get well soon! 💊",
+    "<i>Eğer geçmezse...</i> = If it doesn't get better..."
+   ]
+  },
+  {
+   "id": "can",
+   "name": "GAZETECİ CAN 📰",
+   "x": -6,
+   "z": 258,
+   "y": 0.05,
+   "npc": {
+    "kind": "male",
+    "img": 1,
+    "ry": 0.0,
+    "look": 3131
+   },
+   "chat": [
+    "<i>Haberler!</i> News! 📰",
+    "<i>-miş</i> = they say / apparently"
+   ]
+  },
+  {
+   "id": "burak",
+   "name": "TELEFONCU BURAK 📞",
+   "x": 40,
+   "z": 150,
+   "y": 0.05,
+   "npc": {
+    "kind": "male",
+    "img": 2,
+    "ry": 0.0,
+    "look": 6262
+   },
+   "chat": [
+    "<i>Alo? Alo?</i> 📞",
+    "<i>Aradığınız numara yanlıştır.</i> = The number you called is incorrect."
+   ]
+  },
+  {
+   "id": "ayla",
+   "name": "POLİS AYLA 👮",
+   "x": -176.0,
+   "z": -98.5,
+   "y": 0.05,
+   "npc": {
+    "kind": "female",
+    "img": 3,
+    "ry": 0.0,
+    "look": 1313
+   },
+   "chat": [
+    "<i>Her şey yolunda mı?</i> Is everything all right? 👮",
+    "<i>Ne olduğunu anlatır mısınız?</i> = Could you tell me what happened?"
+   ]
+  },
+  {
+   "id": "pit",
+   "name": "PALYAÇO PİT 🤡",
+   "x": 100.5,
+   "z": 48.0,
+   "y": 0.05,
+   "npc": {
+    "kind": "male",
+    "img": 4,
+    "ry": 0.0,
+    "look": 1414
+   },
+   "chat": [
+    "<i>Güldürme beni!</i> Don't make me laugh! 🤡",
+    "<i>güldürmek</i> = to make (someone) laugh"
+   ]
+  },
+  {
+   "id": "orhan",
+   "name": "TARİHÇİ ORHAN HOCA 🏛",
+   "x": -254,
+   "z": -14,
+   "y": 0.05,
+   "npc": {
+    "kind": "male",
+    "img": 5,
+    "ry": 0.0,
+    "look": 1515
+   },
+   "chat": [
+    "<i>Tarih her yerde!</i> History is everywhere! 🏛",
+    "<i>inşa edilmiş</i> = it was built"
+   ]
+  },
+  {
+   "id": "murat",
+   "name": "ŞEF MURAT 👨‍🍳",
+   "x": -170,
+   "z": 104,
+   "y": 0.05,
+   "npc": {
+    "kind": "male",
+    "img": 3,
+    "ry": 0.0,
+    "look": 1616
+   },
+   "chat": [
+    "<i>Afiyet olsun!</i> 👨‍🍳",
+    "<i>Bilseydim...</i> = If I had known..."
+   ]
+  },
+  {
+   "id": "tekrar",
+   "name": "ÖĞRETMEN YILDIZ 🔁",
+   "x": -17.0,
+   "z": -13.0,
+   "y": 0.05,
+   "replay": true,
+   "npc": {
+    "kind": "female",
+    "img": 5,
+    "ry": 3.6,
+    "look": 1010
+   },
+   "chat": [
+    "<i>Tekrar, tekrar, tekrar!</i> Again, again, again! That's how a language sticks. 🔁",
+    "<i>Tekrar yapmak ister misin?</i> Do you want to do one again? It's harder the second time. 😏",
+    "<i>Tekrar</i> = again / repetition. <i>Unutma!</i> Don't forget!"
+   ]
+  }
  ],
  "QUESTS": [
   {
@@ -1800,9 +2139,2392 @@
     }
    ]
   },
-  {"id": "tramvay", "giver": "emre", "t": "İLK TRAMVAY · THE FIRST TRAM", "parts": [{"n": "Bir bilet, lütfen · One ticket, please", "rl": 1, "xp": 200, "who": "BİLETÇİ EMRE 🎫", "intro": ["<i>Merhaba!</i> The <b>tramvay</b> is new! It goes from the <b>Arena</b> to the <b>Katedral</b> and on to the <b>Pazar yeri</b>, the market. 🚋", "I need a test passenger. First you buy a <b>bilet</b> (ticket). <i>Bir bilet beş lira.</i> (One ticket is five lira.)"], "steps": [{"t": "choice", "x": -147.6, "z": -203.0, "who": "BİLETÇİ EMRE 🎫", "whoShort": "Emre", "lab": "Buy a ticket from Emre 🎫", "q": "\"<b>Buyurun, ne istiyorsunuz?</b>\" <i>(Yes please, what would you like?)</i>", "opts": [{"t": "Bir bilet, lütfen.", "en": "One ticket, please.", "r": "Tabii! <i>(Of course!)</i> Here you are. 🎫", "ok": true}, {"t": "Bir tramvay, lütfen.", "en": "One tram, please.", "r": "The whole tram? That is more than five lira! 😂"}, {"t": "Ben bir biletim.", "en": "I am a ticket.", "r": "Then I have to punch a hole in you. 😏"}, {"t": "İki simit, lütfen.", "en": "Two simits, please.", "r": "Wrong shop! Neşe is by the river. 🥯"}]}, {"t": "tram", "stop": "katedral", "x": -60, "z": -202.4, "lab": "Take the tram and get off at the <b>Katedral</b> stop 🚋 <i>(E at the door; E again to get off)</i>"}, {"t": "tram", "stop": "pazar", "x": 20, "z": -202.4, "lab": "<i>Sıradaki durak: Pazar yeri.</i> Get on again, get off at <b>Pazar yeri</b> 🚋"}, {"t": "tram", "stop": "arena", "x": -140, "z": -202.4, "lab": "Ride back to the <b>Arena</b>, the <i>son durak</i> (last stop) 🚋"}, {"t": "choice", "x": -147.6, "z": -203.0, "who": "BİLETÇİ EMRE 🎫", "whoShort": "Emre", "lab": "Tell Emre how it was 🎫", "q": "\"Good! Now you are a passenger and you want to know the next stop. <b>What do you ask?</b>\"", "opts": [{"t": "Sıradaki durak neresi?", "en": "What is the next stop?", "r": "Mükemmel! <i>(Perfect!)</i> Everybody will help you.", "ok": true}, {"t": "Sıradaki kedi nerede?", "en": "Where is the next cat?", "r": "There is always a next cat. 🐱"}, {"t": "Durak kaç kilo?", "en": "How many kilos is the stop?", "r": "Heavy. Very heavy. 😂"}, {"t": "Ben sıradaki durağım.", "en": "I am the next stop.", "r": "Then please stand still. 😄"}]}], "outro": ["<i>Teşekkürler! Tramvay çalışıyor!</i> (Thank you! The tram works!) 🎉", "<i>binmek</i> = to get on · <i>inmek</i> = to get off · <i>sıradaki durak</i> = the next stop."], "reward": {"lira": 220, "teach": ["bilet", "binmek", "inmek", "sıradaki"]}}]},
-  {"id": "pazar", "giver": "ayse", "t": "PAZAR ALIŞVERİŞİ · MARKET SHOPPING", "parts": [{"n": "İki kilo domates · Two kilos of tomatoes", "rl": 1, "xp": 200, "who": "PAZARCI AYŞE 🍅", "intro": ["<i>Hoş geldin! Taze, taze!</i> (Welcome! Fresh, fresh!) 🍅 This is the <b>pazar</b>. Here you buy by the <b>kilo</b>.", "Today I teach you to shop like a real Turkish grandmother. <i>Hazır mısın?</i> (Are you ready?)"], "steps": [{"t": "choice", "x": 25.4, "z": -211.0, "who": "PAZARCI AYŞE 🍅", "whoShort": "Ayşe", "lab": "Order from Ayşe 🍅", "q": "\"<b>Buyurun! Ne kadar istiyorsunuz?</b>\" <i>(How much would you like?)</i> You want <b>2 kilos of tomatoes</b>.", "opts": [{"t": "İki kilo domates, lütfen.", "en": "Two kilos of tomatoes, please.", "r": "Hemen! <i>(Right away!)</i> 🍅🍅", "ok": true}, {"t": "On iki domates kilo.", "en": "Twelve tomato kilo.", "r": "Twelve?! Is it for a party?"}, {"t": "İki kedi, lütfen.", "en": "Two cats, please.", "r": "They are free, but they bite. 🐱"}, {"t": "Domates nerede?", "en": "Where is the tomato?", "r": "You are looking at four hundred of them. 😂"}]}, {"t": "collect", "item": "domates", "n": 4, "pickups": [[12.7, -216.2], [22.4, -216.2], [17.6, -225.8], [27.3, -225.8]], "lab": "Four bags are ready. Pick them up at the stalls: look at the signs! 🧺"}, {"t": "choice", "x": 25.4, "z": -211.0, "who": "PAZARCI AYŞE 🍅", "whoShort": "Ayşe", "lab": "Ask about the apples 🍎", "q": "\"<b>Elmanın kilosu otuz lira.</b>\" <i>(Apples are thirty lira a kilo.)</i> You take two kilos. How much is that?", "opts": [{"t": "Altmış lira.", "en": "Sixty lira.", "r": "Doğru! <i>(Right!)</i> otuz + otuz = altmış. 🍎", "ok": true}, {"t": "Yirmi lira.", "en": "Twenty lira.", "r": "Nice try! 😏"}, {"t": "Üç yüz lira.", "en": "Three hundred lira.", "r": "I like you! But no, that is too much."}, {"t": "Altı lira.", "en": "Six lira.", "r": "altı is six. You need alt-mış! ☝️"}]}, {"t": "choice", "x": 25.4, "z": -211.0, "who": "PAZARCI AYŞE 🍅", "whoShort": "Ayşe", "lab": "Pay like a grandmother 👵", "q": "\"The peppers are <b>kırk lira</b> (forty).\" You think that is a lot. <b>What do you say?</b>", "opts": [{"t": "Çok pahalı! Otuz olur mu?", "en": "Very expensive! Is thirty okay?", "r": "Ha! <i>Tamam, otuz olsun.</i> (OK, let it be thirty.) You are ready. 🌶", "ok": true}, {"t": "Çok ucuz! Elli olsun.", "en": "Very cheap! Make it fifty.", "r": "You do this the wrong way round, canım. 😂"}, {"t": "Biberler çok uzun.", "en": "The peppers are very tall.", "r": "Thank you, they eat well."}, {"t": "Ben de kırk yaşındayım.", "en": "I am forty too.", "r": "You don't look it! 😄"}]}], "outro": ["<i>Aferin kızım!</i> (Well done, my girl!) No seller can trick you now.", "<i>kilo</i> = kilo · <i>domates</i> = tomato · <i>elma</i> = apple · <i>biber</i> = pepper. <i>Afiyet olsun!</i>"], "reward": {"lira": 200, "teach": ["kilo", "domates", "elma", "biber"]}}]},
-  {"id": "yol", "giver": "mia", "t": "KAYIP TURİST · THE LOST TOURIST", "parts": [{"n": "Düz, sağa, sola · Straight, right, left", "rl": 1, "xp": 200, "who": "TURİST MİA 🗺", "intro": ["<i>Affedersiniz!</i> (Excuse me!) I am Mia. My map is upside down, and I only know ten words of Turkish. 🗺", "My friend Leo is hungry. He wants to go to the <b>pazar</b>. <i>Yardım eder misiniz?</i> (Will you help us?)"], "steps": [{"t": "choice", "x": -51.6, "z": -206.2, "who": "TURİST MİA 🗺", "whoShort": "Mia", "lab": "Tell Mia the way 🗺", "q": "You both look down K Caddesi. The market is far down the street, on the <b>left</b>. \"<b>Pazar nerede?</b>\"", "opts": [{"t": "Düz gidin, sonra solda.", "en": "Go straight, then it is on the left.", "r": "Düz... solda... Got it! ✍️", "ok": true}, {"t": "Sağa dönün, sonra nehir.", "en": "Turn right, then the river.", "r": "Leo cannot swim! 😱"}, {"t": "Pazar benim evimde.", "en": "The market is in my house.", "r": "Can we come for dinner? 😄"}, {"t": "Düz ekmek, solda peynir.", "en": "Straight bread, cheese on the left.", "r": "Now I am hungry too! 🧀"}]}, {"t": "escort", "from": [-50.5, -203.2], "path": [[-47, -198.2], [-37, -198.0], [-26, -198.0], [-15, -198.0], [-4, -198.0], [7, -198.0], [13, -202.6], [17.5, -206.5], [20, -210.5]], "mk": "leo", "name": "Leo", "hp": 120, "sp": 3.6, "waves": 1, "every": 12, "per": 1, "mob": "imp", "bn": "LEO'YU GÖTÜR · TAKE LEO THERE", "lab": "Walk Leo straight on (<i>düz</i>), the market is on the left (<i>solda</i>) 🎒", "wait": "Nereye? 😟", "safe": "Leo smells the food!"}, {"t": "choice", "x": 20, "z": -209.5, "who": "LEO 🎒", "whoShort": "Leo", "lab": "Answer Leo 🎒", "q": "\"Mmm! And later, how do I get back to Mia? <b>Katedral nerede?</b>\"", "opts": [{"t": "Tramvaya bin, Katedral durağında in.", "en": "Get on the tram, get off at the Cathedral stop.", "r": "So easy! <i>Teşekkürler!</i> 🚋", "ok": true}, {"t": "Köşeden sağa dön, sonra deniz.", "en": "Turn right at the corner, then the sea.", "r": "Is the cathedral under water? 🐟"}, {"t": "Katedral çok lezzetli.", "en": "The cathedral is very tasty.", "r": "I will try one! 😂"}, {"t": "Katedral kaç kilo?", "en": "How many kilos is the cathedral?", "r": "More than me after this market. 😄"}], "npc": [20, -211.2, 0.0, "male", 0]}], "outro": ["<i>Çok teşekkürler!</i> Leo sent me a photo of a very big melon. 🍈", "<i>düz</i> = straight · <i>sağa</i> = to the right · <i>sola</i> = to the left · <i>köşe</i> = corner."], "reward": {"lira": 200, "teach": ["düz", "sağa", "sola", "köşe"]}}]}
+  {
+   "id": "tramvay",
+   "giver": "emre",
+   "t": "İLK TRAMVAY · THE FIRST TRAM",
+   "parts": [
+    {
+     "n": "Bir bilet, lütfen · One ticket, please",
+     "rl": 1,
+     "xp": 200,
+     "who": "BİLETÇİ EMRE 🎫",
+     "intro": [
+      "<i>Merhaba!</i> The <b>tramvay</b> is new! It goes from the <b>Arena</b> to the <b>Katedral</b> and on to the <b>Pazar yeri</b>, the market. 🚋",
+      "I need a test passenger. First you buy a <b>bilet</b> (ticket). <i>Bir bilet beş lira.</i> (One ticket is five lira.)"
+     ],
+     "steps": [
+      {
+       "t": "choice",
+       "x": -147.6,
+       "z": -203.0,
+       "who": "BİLETÇİ EMRE 🎫",
+       "whoShort": "Emre",
+       "lab": "Buy a ticket from Emre 🎫",
+       "q": "\"<b>Buyurun, ne istiyorsunuz?</b>\" <i>(Yes please, what would you like?)</i>",
+       "opts": [
+        {
+         "t": "Bir bilet, lütfen.",
+         "en": "One ticket, please.",
+         "r": "Tabii! <i>(Of course!)</i> Here you are. 🎫",
+         "ok": true
+        },
+        {
+         "t": "Bir tramvay, lütfen.",
+         "en": "One tram, please.",
+         "r": "The whole tram? That is more than five lira! 😂"
+        },
+        {
+         "t": "Ben bir biletim.",
+         "en": "I am a ticket.",
+         "r": "Then I have to punch a hole in you. 😏"
+        },
+        {
+         "t": "İki simit, lütfen.",
+         "en": "Two simits, please.",
+         "r": "Wrong shop! Neşe is by the river. 🥯"
+        }
+       ]
+      },
+      {
+       "t": "tram",
+       "stop": "katedral",
+       "x": -60,
+       "z": -202.4,
+       "lab": "Take the tram and get off at the <b>Katedral</b> stop 🚋 <i>(E at the door; E again to get off)</i>"
+      },
+      {
+       "t": "tram",
+       "stop": "pazar",
+       "x": 20,
+       "z": -202.4,
+       "lab": "<i>Sıradaki durak: Pazar yeri.</i> Get on again, get off at <b>Pazar yeri</b> 🚋"
+      },
+      {
+       "t": "tram",
+       "stop": "arena",
+       "x": -140,
+       "z": -202.4,
+       "lab": "Ride back to the <b>Arena</b>, the <i>son durak</i> (last stop) 🚋"
+      },
+      {
+       "t": "choice",
+       "x": -147.6,
+       "z": -203.0,
+       "who": "BİLETÇİ EMRE 🎫",
+       "whoShort": "Emre",
+       "lab": "Tell Emre how it was 🎫",
+       "q": "\"Good! Now you are a passenger and you want to know the next stop. <b>What do you ask?</b>\"",
+       "opts": [
+        {
+         "t": "Sıradaki durak neresi?",
+         "en": "What is the next stop?",
+         "r": "Mükemmel! <i>(Perfect!)</i> Everybody will help you.",
+         "ok": true
+        },
+        {
+         "t": "Sıradaki kedi nerede?",
+         "en": "Where is the next cat?",
+         "r": "There is always a next cat. 🐱"
+        },
+        {
+         "t": "Durak kaç kilo?",
+         "en": "How many kilos is the stop?",
+         "r": "Heavy. Very heavy. 😂"
+        },
+        {
+         "t": "Ben sıradaki durağım.",
+         "en": "I am the next stop.",
+         "r": "Then please stand still. 😄"
+        }
+       ]
+      }
+     ],
+     "outro": [
+      "<i>Teşekkürler! Tramvay çalışıyor!</i> (Thank you! The tram works!) 🎉",
+      "<i>binmek</i> = to get on · <i>inmek</i> = to get off · <i>sıradaki durak</i> = the next stop."
+     ],
+     "reward": {
+      "lira": 220,
+      "teach": [
+       "bilet",
+       "binmek",
+       "inmek",
+       "sıradaki"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "pazar",
+   "giver": "ayse",
+   "t": "PAZAR ALIŞVERİŞİ · MARKET SHOPPING",
+   "parts": [
+    {
+     "n": "İki kilo domates · Two kilos of tomatoes",
+     "rl": 1,
+     "xp": 200,
+     "who": "PAZARCI AYŞE 🍅",
+     "intro": [
+      "<i>Hoş geldin! Taze, taze!</i> (Welcome! Fresh, fresh!) 🍅 This is the <b>pazar</b>. Here you buy by the <b>kilo</b>.",
+      "Today I teach you to shop like a real Turkish grandmother. <i>Hazır mısın?</i> (Are you ready?)"
+     ],
+     "steps": [
+      {
+       "t": "choice",
+       "x": 25.4,
+       "z": -211.0,
+       "who": "PAZARCI AYŞE 🍅",
+       "whoShort": "Ayşe",
+       "lab": "Order from Ayşe 🍅",
+       "q": "\"<b>Buyurun! Ne kadar istiyorsunuz?</b>\" <i>(How much would you like?)</i> You want <b>2 kilos of tomatoes</b>.",
+       "opts": [
+        {
+         "t": "İki kilo domates, lütfen.",
+         "en": "Two kilos of tomatoes, please.",
+         "r": "Hemen! <i>(Right away!)</i> 🍅🍅",
+         "ok": true
+        },
+        {
+         "t": "On iki domates kilo.",
+         "en": "Twelve tomato kilo.",
+         "r": "Twelve?! Is it for a party?"
+        },
+        {
+         "t": "İki kedi, lütfen.",
+         "en": "Two cats, please.",
+         "r": "They are free, but they bite. 🐱"
+        },
+        {
+         "t": "Domates nerede?",
+         "en": "Where is the tomato?",
+         "r": "You are looking at four hundred of them. 😂"
+        }
+       ]
+      },
+      {
+       "t": "collect",
+       "item": "domates",
+       "n": 4,
+       "pickups": [
+        [
+         12.7,
+         -216.2
+        ],
+        [
+         22.4,
+         -216.2
+        ],
+        [
+         17.6,
+         -225.8
+        ],
+        [
+         27.3,
+         -225.8
+        ]
+       ],
+       "lab": "Four bags are ready. Pick them up at the stalls: look at the signs! 🧺"
+      },
+      {
+       "t": "choice",
+       "x": 25.4,
+       "z": -211.0,
+       "who": "PAZARCI AYŞE 🍅",
+       "whoShort": "Ayşe",
+       "lab": "Ask about the apples 🍎",
+       "q": "\"<b>Elmanın kilosu otuz lira.</b>\" <i>(Apples are thirty lira a kilo.)</i> You take two kilos. How much is that?",
+       "opts": [
+        {
+         "t": "Altmış lira.",
+         "en": "Sixty lira.",
+         "r": "Doğru! <i>(Right!)</i> otuz + otuz = altmış. 🍎",
+         "ok": true
+        },
+        {
+         "t": "Yirmi lira.",
+         "en": "Twenty lira.",
+         "r": "Nice try! 😏"
+        },
+        {
+         "t": "Üç yüz lira.",
+         "en": "Three hundred lira.",
+         "r": "I like you! But no, that is too much."
+        },
+        {
+         "t": "Altı lira.",
+         "en": "Six lira.",
+         "r": "altı is six. You need alt-mış! ☝️"
+        }
+       ]
+      },
+      {
+       "t": "choice",
+       "x": 25.4,
+       "z": -211.0,
+       "who": "PAZARCI AYŞE 🍅",
+       "whoShort": "Ayşe",
+       "lab": "Pay like a grandmother 👵",
+       "q": "\"The peppers are <b>kırk lira</b> (forty).\" You think that is a lot. <b>What do you say?</b>",
+       "opts": [
+        {
+         "t": "Çok pahalı! Otuz olur mu?",
+         "en": "Very expensive! Is thirty okay?",
+         "r": "Ha! <i>Tamam, otuz olsun.</i> (OK, let it be thirty.) You are ready. 🌶",
+         "ok": true
+        },
+        {
+         "t": "Çok ucuz! Elli olsun.",
+         "en": "Very cheap! Make it fifty.",
+         "r": "You do this the wrong way round, canım. 😂"
+        },
+        {
+         "t": "Biberler çok uzun.",
+         "en": "The peppers are very tall.",
+         "r": "Thank you, they eat well."
+        },
+        {
+         "t": "Ben de kırk yaşındayım.",
+         "en": "I am forty too.",
+         "r": "You don't look it! 😄"
+        }
+       ]
+      }
+     ],
+     "outro": [
+      "<i>Aferin kızım!</i> (Well done, my girl!) No seller can trick you now.",
+      "<i>kilo</i> = kilo · <i>domates</i> = tomato · <i>elma</i> = apple · <i>biber</i> = pepper. <i>Afiyet olsun!</i>"
+     ],
+     "reward": {
+      "lira": 200,
+      "teach": [
+       "kilo",
+       "domates",
+       "elma",
+       "biber"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "yol",
+   "giver": "mia",
+   "t": "KAYIP TURİST · THE LOST TOURIST",
+   "parts": [
+    {
+     "n": "Düz, sağa, sola · Straight, right, left",
+     "rl": 1,
+     "xp": 200,
+     "who": "TURİST MİA 🗺",
+     "intro": [
+      "<i>Affedersiniz!</i> (Excuse me!) I am Mia. My map is upside down, and I only know ten words of Turkish. 🗺",
+      "My friend Leo is hungry. He wants to go to the <b>pazar</b>. <i>Yardım eder misiniz?</i> (Will you help us?)"
+     ],
+     "steps": [
+      {
+       "t": "choice",
+       "x": -51.6,
+       "z": -206.2,
+       "who": "TURİST MİA 🗺",
+       "whoShort": "Mia",
+       "lab": "Tell Mia the way 🗺",
+       "q": "You both look down K Caddesi. The market is far down the street, on the <b>left</b>. \"<b>Pazar nerede?</b>\"",
+       "opts": [
+        {
+         "t": "Düz gidin, sonra solda.",
+         "en": "Go straight, then it is on the left.",
+         "r": "Düz... solda... Got it! ✍️",
+         "ok": true
+        },
+        {
+         "t": "Sağa dönün, sonra nehir.",
+         "en": "Turn right, then the river.",
+         "r": "Leo cannot swim! 😱"
+        },
+        {
+         "t": "Pazar benim evimde.",
+         "en": "The market is in my house.",
+         "r": "Can we come for dinner? 😄"
+        },
+        {
+         "t": "Düz ekmek, solda peynir.",
+         "en": "Straight bread, cheese on the left.",
+         "r": "Now I am hungry too! 🧀"
+        }
+       ]
+      },
+      {
+       "t": "escort",
+       "from": [
+        -50.5,
+        -203.2
+       ],
+       "path": [
+        [
+         -47,
+         -198.2
+        ],
+        [
+         -37,
+         -198.0
+        ],
+        [
+         -26,
+         -198.0
+        ],
+        [
+         -15,
+         -198.0
+        ],
+        [
+         -4,
+         -198.0
+        ],
+        [
+         7,
+         -198.0
+        ],
+        [
+         13,
+         -202.6
+        ],
+        [
+         17.5,
+         -206.5
+        ],
+        [
+         20,
+         -210.5
+        ]
+       ],
+       "mk": "leo",
+       "name": "Leo",
+       "hp": 120,
+       "sp": 3.6,
+       "waves": 1,
+       "every": 12,
+       "per": 1,
+       "mob": "imp",
+       "bn": "LEO'YU GÖTÜR · TAKE LEO THERE",
+       "lab": "Walk Leo straight on (<i>düz</i>), the market is on the left (<i>solda</i>) 🎒",
+       "wait": "Nereye? 😟",
+       "safe": "Leo smells the food!"
+      },
+      {
+       "t": "choice",
+       "x": 20,
+       "z": -209.5,
+       "who": "LEO 🎒",
+       "whoShort": "Leo",
+       "lab": "Answer Leo 🎒",
+       "q": "\"Mmm! And later, how do I get back to Mia? <b>Katedral nerede?</b>\"",
+       "opts": [
+        {
+         "t": "Tramvaya bin, Katedral durağında in.",
+         "en": "Get on the tram, get off at the Cathedral stop.",
+         "r": "So easy! <i>Teşekkürler!</i> 🚋",
+         "ok": true
+        },
+        {
+         "t": "Köşeden sağa dön, sonra deniz.",
+         "en": "Turn right at the corner, then the sea.",
+         "r": "Is the cathedral under water? 🐟"
+        },
+        {
+         "t": "Katedral çok lezzetli.",
+         "en": "The cathedral is very tasty.",
+         "r": "I will try one! 😂"
+        },
+        {
+         "t": "Katedral kaç kilo?",
+         "en": "How many kilos is the cathedral?",
+         "r": "More than me after this market. 😄"
+        }
+       ],
+       "npc": [
+        20,
+        -211.2,
+        0.0,
+        "male",
+        0
+       ]
+      }
+     ],
+     "outro": [
+      "<i>Çok teşekkürler!</i> Leo sent me a photo of a very big melon. 🍈",
+      "<i>düz</i> = straight · <i>sağa</i> = to the right · <i>sola</i> = to the left · <i>köşe</i> = corner."
+     ],
+     "reward": {
+      "lira": 200,
+      "teach": [
+       "düz",
+       "sağa",
+       "sola",
+       "köşe"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "u01_hasan",
+   "giver": "hasan",
+   "u": 1,
+   "t": "FIRINDA EKMEK YOK · NO BREAD AT THE BAKERY",
+   "parts": [
+    {
+     "n": "Un var mı? · Is there any flour?",
+     "rl": 1,
+     "xp": 165,
+     "who": "FIRINCI HASAN 🍞",
+     "intro": [
+      "<i>Merhaba!</i> I am Hasan, the baker. 🍞 Big problem today: <b>un yok</b>. There is no flour!",
+      "In Turkish, <b>var</b> = there is, <b>yok</b> = there isn't. <i>Ekmek var mı?</i> = Is there any bread?"
+     ],
+     "steps": [
+      {
+       "t": "choice",
+       "x": -146,
+       "z": 46,
+       "who": "FIRINCI HASAN 🍞",
+       "whoShort": "Hasan",
+       "lab": "Help Hasan with a customer 🍞",
+       "q": "A customer asks: \"<b>Ekmek var mı?</b>\" <i>(Is there any bread?)</i> The shelves are empty. What does Hasan say?",
+       "opts": [
+        {
+         "t": "Maalesef, ekmek yok.",
+         "en": "Sorry, there is no bread.",
+         "r": "Evet! Doğru. <i>Ekmek yok</i> = there's no bread. 😔",
+         "ok": true
+        },
+        {
+         "t": "Evet, çok ekmek var!",
+         "en": "Yes, there is lots of bread!",
+         "r": "Where? Show me! 😅"
+        },
+        {
+         "t": "Ekmek mi? Ben ekmeğim.",
+         "en": "Bread? I am bread.",
+         "r": "You are not bread, canım. 😂"
+        },
+        {
+         "t": "Su var mı?",
+         "en": "Is there any water?",
+         "r": "That's a question, not an answer!"
+        }
+       ]
+      },
+      {
+       "t": "choice",
+       "x": -122.0,
+       "z": 28.0,
+       "who": "BAKKAL SEDA 🛒",
+       "whoShort": "Seda",
+       "lab": "Ask the grocer for flour 🛒",
+       "q": "Seda the grocer smiles. \"<b>Buyurun?</b>\" <i>(Yes, please?)</i> Ask her if she has flour (<b>un</b>).",
+       "opts": [
+        {
+         "t": "Un var mı?",
+         "en": "Is there any flour?",
+         "r": "<i>Var, var!</i> Here, a big bag. 🛍",
+         "ok": true
+        },
+        {
+         "t": "Un yok mu?",
+         "en": "Isn't there flour?",
+         "r": "Hmm, that sounds sad. Ask it plainly!"
+        },
+        {
+         "t": "Unum var.",
+         "en": "I have flour.",
+         "r": "Then why are you here? 😄"
+        },
+        {
+         "t": "Ekmek var.",
+         "en": "There is bread.",
+         "r": "Good for you! But you need flour."
+        }
+       ],
+       "npc": [
+        -122.0,
+        28.0,
+        3.1,
+        "female",
+        3
+       ]
+      },
+      {
+       "t": "collect",
+       "item": "un",
+       "n": 1,
+       "pickups": [
+        [
+         -120.0,
+         26.0
+        ]
+       ],
+       "lab": "Pick up the bag of flour (un) 🛍"
+      },
+      {
+       "t": "talk",
+       "lab": "Take the flour to Hasan 🍞"
+      }
+     ],
+     "outro": [
+      "<i>Un var! Ekmek var!</i> Thank you! 🍞 Tomorrow you get the first loaf.",
+      "<i>var</i> = there is · <i>yok</i> = there isn't · <i>un</i> = flour · <i>... var mı?</i> = is there any ...?"
+     ],
+     "reward": {
+      "lira": 140,
+      "teach": [
+       "ekmek",
+       [
+        "un",
+        "flour",
+        "🌾"
+       ],
+       [
+        "var",
+        "there is",
+        "✅"
+       ],
+       [
+        "yok",
+        "there isn't",
+        "❌"
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "u02_elif",
+   "giver": "elif",
+   "u": 2,
+   "t": "YOLCULAR · THE PASSENGERS",
+   "parts": [
+    {
+     "n": "Hangi kapı? · Which gate?",
+     "rl": 1,
+     "xp": 180,
+     "who": "PASAPORT MEMURU ELİF 🛂",
+     "intro": [
+      "<i>İyi günler!</i> I'm Elif, passport control. 🛂 Four passengers are lost and only speak Turkish to me!",
+      "Each passenger tells me where they are from. You take them to the right gate: <b>Amerikalı</b> = American, <b>İngiliz</b> = English, <b>Alman</b> = German, <b>Türk</b> = Turkish."
+     ],
+     "steps": [
+      {
+       "t": "pick",
+       "look": "sign",
+       "spots": [
+        [
+         -94.0,
+         154.0,
+         "🗽 NEW YORK"
+        ],
+        [
+         -90.0,
+         151.0,
+         "💂 LONDON"
+        ],
+        [
+         -86.0,
+         151.0,
+         "🥨 BERLIN"
+        ],
+        [
+         -82.0,
+         154.0,
+         "🕌 İSTANBUL"
+        ]
+       ],
+       "order": [
+        0,
+        3,
+        1,
+        2
+       ],
+       "lab": "Match each passenger to a gate 🪧",
+       "x": -88.0,
+       "z": 152.0,
+       "clues": [
+        "\"Ben Amerikalıyım.\"",
+        "\"Ben Türküm.\"",
+        "\"Ben İngilizim.\"",
+        "\"Ben Almanım.\""
+       ],
+       "ens": [
+        "I am American.",
+        "I am Turkish.",
+        "I am English.",
+        "I am German."
+       ],
+       "say": [
+        "Here is the first one. Read what they say on your quest line, then press <b>E</b> at the right gate sign."
+       ],
+       "who": "PASAPORT MEMURU ELİF 🛂"
+      },
+      {
+       "t": "choice",
+       "x": -88,
+       "z": 158,
+       "who": "PASAPORT MEMURU ELİF 🛂",
+       "whoShort": "Elif",
+       "lab": "Answer Elif 🛂",
+       "q": "Elif winks: \"Last one. <b>Siz İngiliz misiniz?</b>\" <i>(Are you English?)</i> You are American.",
+       "opts": [
+        {
+         "t": "Hayır, İngiliz değilim. Amerikalıyım.",
+         "en": "No, I'm not English. I'm American.",
+         "r": "<i>Hoş geldiniz!</i> Welcome! 🛂",
+         "ok": true
+        },
+        {
+         "t": "Evet, İngiliz değilim.",
+         "en": "Yes, I'm not English.",
+         "r": "Yes or no? 😵"
+        },
+        {
+         "t": "Hayır, Amerika değilim.",
+         "en": "No, I am not America.",
+         "r": "Nobody is a whole country, canım."
+        },
+        {
+         "t": "İngiliz misiniz?",
+         "en": "Are you English?",
+         "r": "I asked you first! 😄"
+        }
+       ]
+      }
+     ],
+     "outro": [
+      "<i>Harikasınız!</i> (You are great!) Four happy passengers. ✈️",
+      "<i>-(y)ım</i> = I am: <i>Amerikalıyım, Türküm</i> · <i>değilim</i> = I am not · <i>misiniz?</i> = are you?"
+     ],
+     "reward": {
+      "lira": 160,
+      "teach": [
+       [
+        "yolcu",
+        "passenger",
+        "🧳"
+       ],
+       [
+        "Amerikalı",
+        "American",
+        "🗽"
+       ],
+       [
+        "İngiliz",
+        "English",
+        "💂"
+       ],
+       [
+        "değilim",
+        "I am not",
+        "🙅"
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "u03_osman",
+   "giver": "osman",
+   "u": 3,
+   "t": "KAYIP BARDAKLAR · THE LOST GLASSES",
+   "parts": [
+    {
+     "n": "Çay bardakları · Tea glasses",
+     "rl": 1,
+     "xp": 195,
+     "who": "ÇAYCI OSMAN 🫖",
+     "intro": [
+      "<i>Eyvah!</i> (Oh no!) 🫖 Little imps ran off with my <b>bardaklar</b>, my tea glasses!",
+      "Every imp you beat <i>might</i> drop one. Bring me <b>5 bardak</b> and the first glass of tea is yours."
+     ],
+     "steps": [
+      {
+       "t": "drop",
+       "item": "bardak",
+       "emo": "🍵",
+       "word": [
+        "bardak",
+        "glass"
+       ],
+       "n": 5,
+       "p": 0.4,
+       "pity": 2,
+       "spawn": {
+        "mob": "imp",
+        "n": 3,
+        "x": 36.0,
+        "z": 116.0,
+        "r": 6
+       },
+       "x": 36.0,
+       "z": 116.0,
+       "lab": "Get the tea glasses back from the imps 🍵"
+      },
+      {
+       "t": "choice",
+       "x": 26,
+       "z": 108,
+       "who": "ÇAYCI OSMAN 🫖",
+       "whoShort": "Osman",
+       "lab": "Drink tea with Osman 🫖",
+       "q": "Osman fills your glass a fourth time. \"<b>Bir bardak daha?</b>\" <i>(One more glass?)</i> You are full!",
+       "opts": [
+        {
+         "t": "Daha koymayın, lütfen!",
+         "en": "No more, please!",
+         "r": "Peki, peki! <i>(OK, OK!)</i> 😄 Polite AND full.",
+         "ok": true
+        },
+        {
+         "t": "Daha koyun, lütfen!",
+         "en": "More, please!",
+         "r": "A fifth one! You are a real çay person. But you said you were full..."
+        },
+        {
+         "t": "Bardak yok.",
+         "en": "There is no glass.",
+         "r": "There are five! You brought them! 😂"
+        },
+        {
+         "t": "Şeker koymayın.",
+         "en": "Don't put sugar.",
+         "r": "I asked about MORE tea, not sugar."
+        }
+       ]
+      }
+     ],
+     "outro": [
+      "<i>Afiyet olsun!</i> 🫖 Now the whole street drinks tea again.",
+      "<i>bardak</i> = glass · <i>daha</i> = more · <i>koymayın</i> = don't put · <i>-lar/-ler</i> = more than one: <i>bardaklar</i>"
+     ],
+     "reward": {
+      "lira": 170,
+      "teach": [
+       "çay",
+       [
+        "bardak",
+        "glass",
+        "🍵"
+       ],
+       [
+        "daha",
+        "more",
+        "➕"
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "u04_kemal",
+   "giver": "kemal",
+   "u": 4,
+   "t": "PARKIN IŞIKLARI · THE PARK LIGHTS",
+   "parts": [
+    {
+     "n": "Renkli lambalar · Coloured lamps",
+     "rl": 2,
+     "xp": 210,
+     "who": "LAMBACI KEMAL 💡",
+     "intro": [
+      "<i>Selam!</i> I'm Kemal. I look after the park lamps. 💡 Tonight they must light up in the right order of colours.",
+      "<b>kırmızı</b> = red · <b>sarı</b> = yellow · <b>mavi</b> = blue · <b>yeşil</b> = green."
+     ],
+     "steps": [
+      {
+       "t": "pick",
+       "look": "lamp",
+       "spots": [
+        [
+         -76.0,
+         36.0,
+         "💡",
+         "ff4d6d"
+        ],
+        [
+         -72.0,
+         39.0,
+         "💡",
+         "ffd66b"
+        ],
+        [
+         -68.0,
+         39.0,
+         "💡",
+         "4da6ff"
+        ],
+        [
+         -64.0,
+         36.0,
+         "💡",
+         "3dff9e"
+        ]
+       ],
+       "order": [
+        1,
+        0,
+        3,
+        2
+       ],
+       "lab": "Light the lamps in the right order 💡",
+       "x": -70.0,
+       "z": 37.0,
+       "clue": "Önce SARI, sonra KIRMIZI, sonra YEŞİL, en son MAVİ.",
+       "en": "First yellow, then red, then green, last blue.",
+       "say": [
+        "Light them like this: <b>Önce sarı, sonra kırmızı, sonra yeşil, en son mavi.</b> Press <b>E</b> at each lamp."
+       ],
+       "who": "LAMBACI KEMAL 💡"
+      },
+      {
+       "t": "choice",
+       "x": -69.8,
+       "z": 30.5,
+       "who": "LAMBACI KEMAL 💡",
+       "whoShort": "Kemal",
+       "lab": "Talk to Kemal 💡",
+       "q": "Kemal says with a straight face: \"Bravo! Now do it again, a hundred times.\" You think he is joking. <b>What do you say?</b>",
+       "opts": [
+        {
+         "t": "Şaka yapıyorsunuz!",
+         "en": "You're joking!",
+         "r": "Hahaha! <i>Evet, şaka.</i> (Yes, a joke.) 😄",
+         "ok": true
+        },
+        {
+         "t": "Şaka yapıyorum!",
+         "en": "I'm joking!",
+         "r": "No, I'M joking! 😄"
+        },
+        {
+         "t": "Lamba yapıyorsunuz!",
+         "en": "You're making lamps!",
+         "r": "I only light them..."
+        },
+        {
+         "t": "Saat kaç?",
+         "en": "What time is it?",
+         "r": "Time to stop joking? 😂"
+        }
+       ]
+      }
+     ],
+     "outro": [
+      "<i>Çok güzel!</i> Look at the park now! 💡",
+      "<i>önce</i> = first · <i>sonra</i> = then · <i>en son</i> = last · <i>-iyor</i> = is ...ing: <i>yapıyorsunuz</i>"
+     ],
+     "reward": {
+      "lira": 180,
+      "teach": [
+       "mavi",
+       [
+        "kırmızı",
+        "red",
+        "🔴"
+       ],
+       [
+        "sarı",
+        "yellow",
+        "🟡"
+       ],
+       [
+        "yeşil",
+        "green",
+        "🟢"
+       ],
+       [
+        "şaka",
+        "joke",
+        "😜"
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "u05_baris",
+   "giver": "baris",
+   "u": 5,
+   "t": "ÇALINAN ZİNCİRLER · THE STOLEN CHAINS",
+   "parts": [
+    {
+     "n": "Zincirler · The chains",
+     "rl": 2,
+     "xp": 225,
+     "who": "BİSİKLETÇİ BARIŞ 🚲",
+     "intro": [
+      "<i>Ah, geldiniz! Çok beklediniz mi?</i> (Oh, you came! Have you been waiting long?) 🚲",
+      "Last night some <b>kekos</b> took my bike chains. <i>Zincirleri çaldılar!</i> (They stole the chains!) Not every keko carries one. Bring back <b>6 zincir</b>."
+     ],
+     "steps": [
+      {
+       "t": "drop",
+       "item": "zincir",
+       "emo": "⛓",
+       "word": [
+        "zincir",
+        "chain"
+       ],
+       "n": 6,
+       "p": 0.35,
+       "pity": 2,
+       "spawn": {
+        "mob": "keko",
+        "n": 3,
+        "x": -82.0,
+        "z": -206.0,
+        "r": 6
+       },
+       "x": -82.0,
+       "z": -206.0,
+       "lab": "Get the 6 bike chains back from the kekos ⛓"
+      },
+      {
+       "t": "choice",
+       "x": -72,
+       "z": -200,
+       "who": "BİSİKLETÇİ BARIŞ 🚲",
+       "whoShort": "Barış",
+       "lab": "Bring Barış his chains 🚲",
+       "q": "Barış was out. He comes back running: \"<b>Çok beklediniz mi?</b>\" You only waited a minute.",
+       "opts": [
+        {
+         "t": "Hayır, çok beklemedim.",
+         "en": "No, I didn't wait long.",
+         "r": "<i>Oh, iyi!</i> (Oh, good!) 🚲",
+         "ok": true
+        },
+        {
+         "t": "Evet, çok beklemedim.",
+         "en": "Yes, I didn't wait long.",
+         "r": "Evet or hayır, pick one! 😄"
+        },
+        {
+         "t": "Hayır, çok bekledik.",
+         "en": "No, we waited a lot.",
+         "r": "That's a long 'no'..."
+        },
+        {
+         "t": "Zincirleri çaldım.",
+         "en": "I stole the chains.",
+         "r": "WHAT?! 😱 ...oh, you mean you got them back. Say it again!"
+        }
+       ]
+      }
+     ],
+     "outro": [
+      "<i>Sağ ol!</i> Every bike in K Caddesi rolls again. 🚲",
+      "<i>-di</i> = past: <i>çaldılar</i> = they stole · <i>bekledin</i> = you waited · <i>beklemedim</i> = I didn't wait"
+     ],
+     "reward": {
+      "lira": 190,
+      "teach": [
+       "bisiklet",
+       [
+        "zincir",
+        "chain",
+        "⛓"
+       ],
+       [
+        "beklemek",
+        "to wait",
+        "⏳"
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "u06_selin",
+   "giver": "selin",
+   "u": 6,
+   "t": "KAYIP ÇALAR SAAT · THE LOST ALARM CLOCK",
+   "parts": [
+    {
+     "n": "Anahtar ve saat · The key and the clock",
+     "rl": 3,
+     "xp": 240,
+     "who": "UYKUCU SELİN 😴",
+     "intro": [
+      "<i>Günaydın...</i> 😴 I'm Selin. Tomorrow I <b>will</b> get up early. <i>Yarın erken kalkacağım!</i>",
+      "But I lost my key and my alarm clock in the garden. I remember where... in Turkish. Look at the pictures on the boxes."
+     ],
+     "steps": [
+      {
+       "t": "pick",
+       "look": "box",
+       "spots": [
+        [
+         7.0,
+         267.0,
+         "🌳"
+        ],
+        [
+         12.0,
+         271.0,
+         "🚗"
+        ],
+        [
+         18.0,
+         271.0,
+         "🏠"
+        ],
+        [
+         22.0,
+         266.0,
+         "🚲"
+        ]
+       ],
+       "order": [
+        1,
+        2
+       ],
+       "lab": "Find the key, then the clock 🔎",
+       "x": 14.0,
+       "z": 269.0,
+       "clues": [
+        "Anahtarım ARABANIN yanındaki kutuda.",
+        "Saatim EVİN yanındaki kutuda."
+       ],
+       "ens": [
+        "My key is in the box next to the CAR.",
+        "My clock is in the box next to the HOUSE."
+       ],
+       "say": [
+        "The key first: <b>Anahtarım arabanın yanındaki kutuda.</b> Then the clock. Press <b>E</b> at a box to look in it."
+       ],
+       "who": "UYKUCU SELİN 😴",
+       "found": "🗝 ⏰"
+      },
+      {
+       "t": "choice",
+       "x": 14,
+       "z": 262,
+       "who": "UYKUCU SELİN 😴",
+       "whoShort": "Selin",
+       "lab": "Give Selin her clock ⏰",
+       "q": "\"<b>Yarın kaçta kalkacaksın?</b>\" <i>(What time will you get up tomorrow?)</i> Selin wants to copy you.",
+       "opts": [
+        {
+         "t": "Yarın erken kalkacağım, saat yedide.",
+         "en": "I'll get up early tomorrow, at seven.",
+         "r": "<i>Ben de!</i> (Me too!) ...maybe. 😴⏰",
+         "ok": true
+        },
+        {
+         "t": "Dün erken kalktım.",
+         "en": "I got up early yesterday.",
+         "r": "That was yesterday! I asked about tomorrow."
+        },
+        {
+         "t": "Yarın erken kalkıyorsun.",
+         "en": "You're getting up early tomorrow.",
+         "r": "Me? I asked about YOU. 😄"
+        },
+        {
+         "t": "Saat yok.",
+         "en": "There's no clock.",
+         "r": "There is! You found it!"
+        }
+       ]
+      }
+     ],
+     "outro": [
+      "<i>Teşekkürler!</i> Tomorrow at seven... <i>inşallah</i>. 😴",
+      "<i>-ecek/-acak</i> = will: <i>kalkacağım</i> = I will get up · <i>yanında</i> = next to · <i>kutu</i> = box"
+     ],
+     "reward": {
+      "lira": 200,
+      "teach": [
+       "yarın",
+       "erken",
+       "anahtar",
+       "araba",
+       "ev",
+       [
+        "kutu",
+        "box",
+        "📦"
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "u07_rifat",
+   "giver": "rifat",
+   "u": 7,
+   "t": "AĞIR ÇANTALAR · HEAVY BAGS",
+   "parts": [
+    {
+     "n": "Kızıma götür · Take it to my daughter",
+     "rl": 3,
+     "xp": 255,
+     "who": "RIFAT AMCA 👴",
+     "intro": [
+      "<i>Kızım, bakar mısın?</i> (Excuse me, dear?) 👴 My back hurts and my bags are heavy.",
+      "My daughter Gül lives down the road. <i>Yardım eder misiniz?</i> (Would you help me?)"
+     ],
+     "steps": [
+      {
+       "t": "choice",
+       "x": 45.2,
+       "z": -110.9,
+       "who": "RIFAT AMCA 👴",
+       "whoShort": "Rıfat Amca",
+       "lab": "Answer Rıfat Amca 👴",
+       "q": "\"<b>Yardım eder misiniz?</b>\" <i>(Would you help me?)</i>",
+       "opts": [
+        {
+         "t": "Tabii, yardım ederim!",
+         "en": "Of course, I'll help!",
+         "r": "<i>Allah razı olsun!</i> (Bless you!) 👴",
+         "ok": true
+        },
+        {
+         "t": "Hayır, yardım etmem.",
+         "en": "No, I won't help.",
+         "r": "Oh... 😢 Please think again."
+        },
+        {
+         "t": "Yardım eder misiniz?",
+         "en": "Would you help me?",
+         "r": "I asked YOU, kızım! 😄"
+        },
+        {
+         "t": "Çantam yok.",
+         "en": "I don't have a bag.",
+         "r": "I have two. That's the problem."
+        }
+       ]
+      },
+      {
+       "t": "collect",
+       "item": "canta",
+       "n": 2,
+       "pickups": [
+        [
+         45.4,
+         -107.1
+        ],
+        [
+         45.3,
+         -108.3
+        ]
+       ],
+       "lab": "Pick up his two bags 👜"
+      },
+      {
+       "t": "choice",
+       "x": 78.0,
+       "z": -98.0,
+       "who": "GÜL ABLA 👩",
+       "whoShort": "Gül",
+       "lab": "Take the bags to his daughter 👩",
+       "q": "His daughter opens the door. \"<b>Bunlar kimin?</b>\" <i>(Whose are these?)</i>",
+       "opts": [
+        {
+         "t": "Babanızın. Rıfat Amca'nın.",
+         "en": "Your father's. Rıfat Amca's.",
+         "r": "<i>Babamın! Çok teşekkürler!</i> 💐",
+         "ok": true
+        },
+        {
+         "t": "Benim.",
+         "en": "Mine.",
+         "r": "Yours? Then why bring them? 🤔"
+        },
+        {
+         "t": "Kızınızın.",
+         "en": "Your daughter's.",
+         "r": "I don't have a daughter yet! 😄"
+        },
+        {
+         "t": "Kimin?",
+         "en": "Whose?",
+         "r": "That's my question!"
+        }
+       ],
+       "npc": [
+        78.0,
+        -98.0,
+        2.4,
+        "female",
+        5
+       ]
+      },
+      {
+       "t": "talk",
+       "lab": "Tell Rıfat Amca the bags arrived 👴"
+      }
+     ],
+     "outro": [
+      "<i>Sağ ol kızım!</i> Here, buy yourself something nice. 👴",
+      "<i>yardım etmek</i> = to help · <i>-ır mısınız?</i> = would you...? · <i>-ın/-in</i> = 's: <i>babanızın</i> = your father's"
+     ],
+     "reward": {
+      "lira": 210,
+      "teach": [
+       "çanta",
+       [
+        "yardım",
+        "help",
+        "🤝"
+       ],
+       [
+        "kimin",
+        "whose",
+        "❓"
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "u08_efe",
+   "giver": "efe",
+   "u": 8,
+   "t": "ŞEHİR TURU · THE CITY TOUR",
+   "parts": [
+    {
+     "n": "Nereye? · Where to?",
+     "rl": 4,
+     "xp": 270,
+     "who": "EFE 🧭",
+     "intro": [
+      "<i>Selam! Ben Efe.</i> 🧭 I am showing my cousin the city, but I can't decide!",
+      "<b>Nereye gidelim?</b> (Where shall we go?) Follow my list in Turkish and touch each sign in order."
+     ],
+     "steps": [
+      {
+       "t": "choice",
+       "x": -108,
+       "z": -130,
+       "who": "EFE 🧭",
+       "whoShort": "Efe",
+       "lab": "Plan the tour with Efe 🧭",
+       "q": "\"<b>Nereye gidelim?</b>\" <i>(Where shall we go?)</i> You want to go to the museum.",
+       "opts": [
+        {
+         "t": "Müzeye gidelim!",
+         "en": "Let's go to the museum!",
+         "r": "<i>Süper fikir!</i> (Super idea!) 🏛",
+         "ok": true
+        },
+        {
+         "t": "Müze gidelim!",
+         "en": "Let's go museum!",
+         "r": "To the museum: müze<b>ye</b>! ☝️"
+        },
+        {
+         "t": "Müzede gidelim!",
+         "en": "Let's go in the museum!",
+         "r": "<i>-de</i> = in/at. For 'to', it's <i>-ye</i>!"
+        },
+        {
+         "t": "Nereye gidiyorsun?",
+         "en": "Where are you going?",
+         "r": "I asked first! 😄"
+        }
+       ]
+      },
+      {
+       "t": "pick",
+       "look": "sign",
+       "spots": [
+        [
+         -114.0,
+         -124.0,
+         "🏛 MÜZE"
+        ],
+        [
+         -109.0,
+         -121.0,
+         "💊 ECZANE"
+        ],
+        [
+         -104.0,
+         -121.0,
+         "📮 POSTANE"
+        ],
+        [
+         -100.0,
+         -125.0,
+         "🍽 LOKANTA"
+        ]
+       ],
+       "order": [
+        1,
+        2,
+        0,
+        3
+       ],
+       "lab": "Take the tour in the right order 🪧",
+       "x": -108.0,
+       "z": -123.0,
+       "clues": [
+        "Önce eczaneye gidelim.",
+        "Sonra postaneye gidelim.",
+        "Sonra müzeye gidelim.",
+        "En son lokantaya gidelim!"
+       ],
+       "ens": [
+        "First let's go to the pharmacy.",
+        "Then let's go to the post office.",
+        "Then let's go to the museum.",
+        "Last, let's go to the restaurant!"
+       ],
+       "who": "EFE 🧭"
+      }
+     ],
+     "outro": [
+      "<i>Harika bir tur!</i> My cousin loves you now. 🧭",
+      "<i>-e/-a</i> = to: <i>eczaneye, postaneye, lokantaya</i> · <i>gidelim</i> = let's go"
+     ],
+     "reward": {
+      "lira": 220,
+      "teach": [
+       [
+        "müze",
+        "museum",
+        "🏛"
+       ],
+       [
+        "eczane",
+        "pharmacy",
+        "💊"
+       ],
+       [
+        "postane",
+        "post office",
+        "📮"
+       ],
+       [
+        "lokanta",
+        "restaurant",
+        "🍽"
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "u09_derya",
+   "giver": "derya",
+   "u": 9,
+   "t": "HOBİ KULÜBÜ · THE HOBBY CLUB",
+   "parts": [
+    {
+     "n": "Kim neyi seviyor? · Who likes what?",
+     "rl": 4,
+     "xp": 285,
+     "who": "KULÜP BAŞKANI DERYA 🎨",
+     "intro": [
+      "<i>Hoş geldin!</i> I'm Derya and I run the hobby club. 🎨 Four new members wrote what they like doing.",
+      "Put each name on the right board: touch the board in order."
+     ],
+     "steps": [
+      {
+       "t": "pick",
+       "look": "sign",
+       "spots": [
+        [
+         64.0,
+         -24.0,
+         "⚽"
+        ],
+        [
+         68.0,
+         -21.0,
+         "🎸"
+        ],
+        [
+         72.0,
+         -21.0,
+         "📚"
+        ],
+        [
+         76.0,
+         -24.0,
+         "🍳"
+        ]
+       ],
+       "order": [
+        1,
+        3,
+        0,
+        2
+       ],
+       "lab": "Put each member on the right board 🪧",
+       "x": 70.0,
+       "z": -23.0,
+       "clues": [
+        "Ece GİTAR ÇALMAYI seviyor.",
+        "Su YEMEK YAPMAYI seviyor.",
+        "Ali FUTBOL OYNAMAYI seviyor.",
+        "Can KİTAP OKUMAYI seviyor."
+       ],
+       "ens": [
+        "Ece likes playing the guitar.",
+        "Su likes cooking.",
+        "Ali likes playing football.",
+        "Can likes reading books."
+       ],
+       "who": "KULÜP BAŞKANI DERYA 🎨"
+      },
+      {
+       "t": "choice",
+       "x": 70,
+       "z": -30,
+       "who": "KULÜP BAŞKANI DERYA 🎨",
+       "whoShort": "Derya",
+       "lab": "Join the club 🎨",
+       "q": "\"<b>Sen neler yapmayı seviyorsun?</b>\" <i>(What do you like doing?)</i> You love dancing.",
+       "opts": [
+        {
+         "t": "Dans etmeyi seviyorum!",
+         "en": "I like dancing!",
+         "r": "<i>Harika!</i> Our first dancer! 💃",
+         "ok": true
+        },
+        {
+         "t": "Dans seviyorum etmeyi.",
+         "en": "Dancing like I.",
+         "r": "The verb goes at the end! 😄"
+        },
+        {
+         "t": "Dans etmeyi seviyor.",
+         "en": "He/she likes dancing.",
+         "r": "Who? I asked about YOU."
+        },
+        {
+         "t": "Dans etmek sevmiyorum.",
+         "en": "I don't like to dance.",
+         "r": "Then why are you smiling? 😏"
+        }
+       ]
+      }
+     ],
+     "outro": [
+      "<i>Kulübe hoş geldin!</i> 🎨",
+      "<i>-mayı/-meyi seviyorum</i> = I like ...ing: <i>okumayı, oynamayı, çalmayı</i>"
+     ],
+     "reward": {
+      "lira": 230,
+      "teach": [
+       "gitar",
+       "yemek",
+       [
+        "kitap",
+        "book",
+        "📚"
+       ],
+       [
+        "sevmek",
+        "to like / love",
+        "❤️"
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "u10_nur",
+   "giver": "nur",
+   "u": 10,
+   "t": "ŞİFALI OTLAR · HEALING HERBS",
+   "parts": [
+    {
+     "n": "Ot topla · Gather herbs",
+     "rl": 5,
+     "xp": 300,
+     "who": "ECZACI NUR 💊",
+     "intro": [
+      "<i>Merhaba!</i> I'm Nur, the pharmacist. 💊 Half the office has a headache: <i>başım ağrıyor</i>.",
+      "The zombies in the park dug up my <b>şifalı otlar</b> (healing herbs). Some of them drop one. Bring me <b>5</b>."
+     ],
+     "steps": [
+      {
+       "t": "drop",
+       "item": "ot",
+       "emo": "🌿",
+       "word": [
+        "ot",
+        "herb"
+       ],
+       "n": 5,
+       "p": 0.4,
+       "pity": 2,
+       "spawn": {
+        "mob": "zombie",
+        "n": 3,
+        "x": -78.0,
+        "z": 22.0,
+        "r": 6
+       },
+       "x": -78.0,
+       "z": 22.0,
+       "lab": "Get the healing herbs back from the zombies 🌿"
+      },
+      {
+       "t": "choice",
+       "x": -92,
+       "z": -6,
+       "who": "ECZACI NUR 💊",
+       "whoShort": "Nur",
+       "lab": "Help Nur at the counter 💊",
+       "q": "A man says: \"<b>Başım ağrıyor.</b>\" Nur gives him herb tea and says: \"<b>Eğer geçmezse...</b>\" How does she finish?",
+       "opts": [
+        {
+         "t": "...ilaç veririm.",
+         "en": "...I'll give you medicine.",
+         "r": "<i>Aynen!</i> (Exactly!) First tea, then medicine. 💊",
+         "ok": true
+        },
+        {
+         "t": "...geçer.",
+         "en": "...it passes.",
+         "r": "If it doesn't pass, it passes? 🤔"
+        },
+        {
+         "t": "...başım ağrıyor.",
+         "en": "...my head hurts.",
+         "r": "No, HIS head hurts!"
+        },
+        {
+         "t": "...çay yok.",
+         "en": "...there's no tea.",
+         "r": "But I just gave him tea!"
+        }
+       ]
+      }
+     ],
+     "outro": [
+      "<i>Geçmiş olsun herkese!</i> Get well, everyone! 🌿",
+      "<i>eğer ... -se/-sa</i> = if: <i>geçmezse</i> = if it doesn't pass · <i>ağrıyor</i> = it hurts · <i>ilaç</i> = medicine"
+     ],
+     "reward": {
+      "lira": 240,
+      "teach": [
+       [
+        "ilaç",
+        "medicine",
+        "💊"
+       ],
+       [
+        "ot",
+        "herb",
+        "🌿"
+       ],
+       [
+        "ağrımak",
+        "to hurt",
+        "🤕"
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "u11_can",
+   "giver": "can",
+   "u": 11,
+   "t": "MAHALLE HABERLERİ · NEIGHBOURHOOD NEWS",
+   "parts": [
+    {
+     "n": "Ne diyorlar? · What do they say?",
+     "rl": 5,
+     "xp": 315,
+     "who": "GAZETECİ CAN 📰",
+     "intro": [
+      "<i>Selam!</i> I'm Can, I write for the Yeşiltepe paper. 📰 They say this place is very quiet. <i>Çok sakin bir yermiş!</i>",
+      "Ask two neighbours. Then tell me what they said, with <b>-miş</b>: that's how Turkish says 'apparently / I heard'."
+     ],
+     "steps": [
+      {
+       "t": "choice",
+       "x": 14.0,
+       "z": 266.0,
+       "who": "KOMŞU AYTEN 👵",
+       "whoShort": "Ayten",
+       "lab": "Ask neighbour Ayten 👵",
+       "q": "Ayten sighs: \"<b>Gece çok gürültülü!</b>\" What does she mean?",
+       "opts": [
+        {
+         "t": "It's very noisy at night!",
+         "en": "",
+         "r": "<i>Evet!</i> The kekos sing at night. 😩",
+         "ok": true
+        },
+        {
+         "t": "It's very quiet at night!",
+         "en": "",
+         "r": "Quiet? Ha! Listen tonight."
+        },
+        {
+         "t": "The night is very long!",
+         "en": "",
+         "r": "Long AND noisy, yes."
+        },
+        {
+         "t": "I'm very sleepy!",
+         "en": "",
+         "r": "That too. But no."
+        }
+       ],
+       "npc": [
+        14.0,
+        266.0,
+        4.0,
+        "female",
+        2
+       ]
+      },
+      {
+       "t": "choice",
+       "x": -19.5,
+       "z": 272.0,
+       "who": "KOMŞU TAMER 👨",
+       "whoShort": "Tamer",
+       "lab": "Ask neighbour Tamer 👨",
+       "q": "Tamer says: \"<b>Sokakta canavarlar var!</b>\" What does he mean?",
+       "opts": [
+        {
+         "t": "There are monsters in the street!",
+         "en": "",
+         "r": "<i>Aynen!</i> And no one tells the paper! 👹",
+         "ok": true
+        },
+        {
+         "t": "There are cats in the street!",
+         "en": "",
+         "r": "Cats would be nice..."
+        },
+        {
+         "t": "The street is clean!",
+         "en": "",
+         "r": "Clean of monsters? No!"
+        },
+        {
+         "t": "I have a car!",
+         "en": "",
+         "r": "That's not news. 😄"
+        }
+       ],
+       "npc": [
+        -19.5,
+        272.0,
+        2.0,
+        "male",
+        3
+       ]
+      },
+      {
+       "t": "choice",
+       "x": -6,
+       "z": 258,
+       "who": "GAZETECİ CAN 📰",
+       "whoShort": "Can",
+       "lab": "Report to Can 📰",
+       "q": "\"<b>Ne diyorlar?</b>\" <i>(What do they say?)</i> Tell him what you heard, with <b>-miş</b>.",
+       "opts": [
+        {
+         "t": "Gece çok gürültülüymüş, sokakta canavarlar varmış!",
+         "en": "Apparently it's very noisy at night and there are monsters in the street!",
+         "r": "<i>Vay!</i> That's my headline! 📰",
+         "ok": true
+        },
+        {
+         "t": "Çok sakin bir yermiş!",
+         "en": "Apparently it's a very quiet place!",
+         "r": "That's what I THOUGHT. They said something else!"
+        },
+        {
+         "t": "Gece çok gürültülü oldum.",
+         "en": "I was very noisy at night.",
+         "r": "YOU were? 😂"
+        },
+        {
+         "t": "Canavar benim.",
+         "en": "I'm the monster.",
+         "r": "Please don't eat me. 📰"
+        }
+       ]
+      }
+     ],
+     "outro": [
+      "<i>Sağ ol!</i> Tomorrow's paper: <b>Yeşiltepe hiç sakin değilmiş!</b> (Apparently Yeşiltepe isn't quiet at all!) 📰",
+      "<i>-miş</i> = I heard / apparently: <i>gürültülüymüş, varmış</i> · <i>sakin</i> = quiet · <i>gürültülü</i> = noisy"
+     ],
+     "reward": {
+      "lira": 250,
+      "teach": [
+       [
+        "sakin",
+        "quiet, calm",
+        "🌙"
+       ],
+       [
+        "gürültülü",
+        "noisy",
+        "📢"
+       ],
+       [
+        "komşu",
+        "neighbour",
+        "🏡"
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "u12_burak",
+   "giver": "burak",
+   "u": 12,
+   "t": "YANLIŞ NUMARA · WRONG NUMBER",
+   "parts": [
+    {
+     "n": "Numarayı çevir · Dial the number",
+     "rl": 6,
+     "xp": 330,
+     "who": "TELEFONCU BURAK 📞",
+     "intro": [
+      "<i>Merhaba!</i> I'm Burak, I fix phones. 📞 My giant test phone outside needs a call to the right number.",
+      "Press the buttons in the order I read them. Numbers in Turkish: <b>sıfır</b> 0 · <b>iki</b> 2 · <b>üç</b> 3 · <b>beş</b> 5 · <b>yedi</b> 7 · <b>dokuz</b> 9."
+     ],
+     "steps": [
+      {
+       "t": "pick",
+       "look": "lamp",
+       "spots": [
+        [
+         33.0,
+         144.0,
+         "0",
+         "8ff2ff"
+        ],
+        [
+         36.0,
+         141.0,
+         "2",
+         "8ff2ff"
+        ],
+        [
+         39.0,
+         140.0,
+         "3",
+         "8ff2ff"
+        ],
+        [
+         42.0,
+         140.0,
+         "5",
+         "8ff2ff"
+        ],
+        [
+         45.0,
+         141.0,
+         "7",
+         "8ff2ff"
+        ],
+        [
+         48.0,
+         144.0,
+         "9",
+         "8ff2ff"
+        ]
+       ],
+       "order": [
+        3,
+        0,
+        4,
+        2
+       ],
+       "lab": "Dial the number 📞",
+       "x": 40.0,
+       "z": 142.0,
+       "clue": "Numara: BEŞ, SIFIR, YEDİ, ÜÇ.",
+       "en": "The number: five, zero, seven, three.",
+       "say": [
+        "Dial: <b>beş, sıfır, yedi, üç</b>. Press <b>E</b> at each button. A wrong one = start again!"
+       ],
+       "who": "TELEFONCU BURAK 📞"
+      },
+      {
+       "t": "choice",
+       "x": 40,
+       "z": 150,
+       "who": "TELEFONCU BURAK 📞",
+       "whoShort": "Burak",
+       "lab": "Listen to the phone 📞",
+       "q": "The phone speaks: \"<b>Aradığınız numara yanlıştır.</b>\" What does it say?",
+       "opts": [
+        {
+         "t": "The number you called is incorrect.",
+         "en": "",
+         "r": "Hahaha! I gave you the wrong number on purpose. Test passed! 📞",
+         "ok": true
+        },
+        {
+         "t": "The number is busy.",
+         "en": "",
+         "r": "Busy = meşgul. Not this one."
+        },
+        {
+         "t": "Please call again later.",
+         "en": "",
+         "r": "That's another message."
+        },
+        {
+         "t": "Hello, who is this?",
+         "en": "",
+         "r": "Phones aren't that polite."
+        }
+       ]
+      }
+     ],
+     "outro": [
+      "<i>Tebrikler!</i> The phone works. 📞",
+      "<i>aramak</i> = to call · <i>aradığınız</i> = (the one) you called · <i>yanlış</i> = wrong · <i>doğru</i> = right"
+     ],
+     "reward": {
+      "lira": 260,
+      "teach": [
+       [
+        "numara",
+        "number",
+        "🔢"
+       ],
+       [
+        "yanlış",
+        "wrong",
+        "❌"
+       ],
+       [
+        "aramak",
+        "to call",
+        "📞"
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "u13_ayla",
+   "giver": "ayla",
+   "u": 13,
+   "t": "KAZA · THE ACCIDENT",
+   "parts": [
+    {
+     "n": "Tanıklar · The witnesses",
+     "rl": 6,
+     "xp": 345,
+     "who": "POLİS AYLA 👮",
+     "intro": [
+      "<i>İyi günler.</i> Officer Ayla. 👮 A scooter hit a fruit stand on Front Street. Two people saw it.",
+      "Ask them: <b>Ne olduğunu anlatır mısınız?</b> (Could you tell me what happened?) Then report back."
+     ],
+     "steps": [
+      {
+       "t": "choice",
+       "x": -188.0,
+       "z": -82.0,
+       "who": "TANIK MELEK 👩",
+       "whoShort": "Melek",
+       "lab": "Ask witness Melek 👩",
+       "q": "You ask Melek. Which is the polite question?",
+       "opts": [
+        {
+         "t": "Ne olduğunu anlatır mısınız?",
+         "en": "Could you tell me what happened?",
+         "r": "\"<i>Tabii!</i> A goblin on a scooter! <b>Çok hızlı gidiyordu.</b>\" (He was going very fast.)",
+         "ok": true
+        },
+        {
+         "t": "Ne oldu, anlat!",
+         "en": "What happened, tell!",
+         "r": "Rude! 😠 Ask nicely."
+        },
+        {
+         "t": "Ne olduğunu anlatıyorum.",
+         "en": "I'm telling what happened.",
+         "r": "But you didn't see it!"
+        },
+        {
+         "t": "Kaza nerede?",
+         "en": "Where's the accident?",
+         "r": "Right there. 👉"
+        }
+       ],
+       "npc": [
+        -188.0,
+        -82.0,
+        0.6,
+        "female",
+        4
+       ]
+      },
+      {
+       "t": "choice",
+       "x": -166.0,
+       "z": -78.0,
+       "who": "TANIK HAKKI 👨",
+       "whoShort": "Hakkı",
+       "lab": "Ask witness Hakkı 👨",
+       "q": "Hakkı says: \"<b>Goblin elmaları aldı ve kaçtı!</b>\" What happened?",
+       "opts": [
+        {
+         "t": "The goblin took the apples and ran away!",
+         "en": "",
+         "r": "<i>Evet!</i> With MY apples. 🍎",
+         "ok": true
+        },
+        {
+         "t": "The goblin ate the apples and slept!",
+         "en": "",
+         "r": "No, he ran!"
+        },
+        {
+         "t": "The apples ran away!",
+         "en": "",
+         "r": "Apples don't run. 😄"
+        },
+        {
+         "t": "I took the apples!",
+         "en": "",
+         "r": "YOU did?! 👮"
+        }
+       ],
+       "npc": [
+        -166.0,
+        -78.0,
+        4.4,
+        "male",
+        0
+       ]
+      },
+      {
+       "t": "choice",
+       "x": -176.0,
+       "z": -98.5,
+       "who": "POLİS AYLA 👮",
+       "whoShort": "Ayla",
+       "lab": "Report to Officer Ayla 👮",
+       "q": "\"<b>Ne olmuş?</b>\" <i>(So what happened?)</i>",
+       "opts": [
+        {
+         "t": "Goblin çok hızlı gidiyordu, elmaları aldı ve kaçtı.",
+         "en": "The goblin was going very fast, took the apples and ran.",
+         "r": "<i>Mükemmel rapor!</i> (Perfect report!) 👮",
+         "ok": true
+        },
+        {
+         "t": "Elmalar goblini aldı.",
+         "en": "The apples took the goblin.",
+         "r": "That's... a strange report."
+        },
+        {
+         "t": "Ben çok hızlı gidiyordum.",
+         "en": "I was going very fast.",
+         "r": "Then I write YOU a ticket! 😄"
+        },
+        {
+         "t": "Hiçbir şey olmadı.",
+         "en": "Nothing happened.",
+         "r": "Then what is that mess? 🍎"
+        }
+       ]
+      }
+     ],
+     "outro": [
+      "<i>Teşekkürler!</i> We'll find that goblin. 👮",
+      "<i>anlatmak</i> = to tell · <i>ne olduğunu</i> = what happened · <i>-iyordu</i> = was ...ing: <i>gidiyordu</i>"
+     ],
+     "reward": {
+      "lira": 270,
+      "teach": [
+       [
+        "kaza",
+        "accident",
+        "💥"
+       ],
+       [
+        "tanık",
+        "witness",
+        "👀"
+       ],
+       [
+        "anlatmak",
+        "to tell",
+        "🗣"
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "u14_pit",
+   "giver": "pit",
+   "u": 14,
+   "t": "KIRMIZI BURUNLAR · RED NOSES",
+   "parts": [
+    {
+     "n": "Burunlar nerede? · Where are the noses?",
+     "rl": 7,
+     "xp": 360,
+     "who": "PALYAÇO PİT 🤡",
+     "intro": [
+      "<i>Merhaba!</i> 🤡 I'm Pit. My show starts soon, but the beach thots took my <b>kırmızı burunlar</b> (red noses)!",
+      "Some drop one when you beat them. I need <b>5</b> noses."
+     ],
+     "steps": [
+      {
+       "t": "drop",
+       "item": "burun",
+       "emo": "🔴",
+       "word": [
+        "burun",
+        "nose"
+       ],
+       "n": 5,
+       "p": 0.4,
+       "pity": 2,
+       "spawn": {
+        "mob": "thot",
+        "n": 3,
+        "x": 112.0,
+        "z": 54.0,
+        "r": 6
+       },
+       "x": 112.0,
+       "z": 54.0,
+       "lab": "Get the red noses back 🔴"
+      },
+      {
+       "t": "choice",
+       "x": 100.5,
+       "z": 48.0,
+       "who": "PALYAÇO PİT 🤡",
+       "whoShort": "Pit",
+       "lab": "Watch Pit's show 🤡",
+       "q": "Pit puts on all five noses at once. You laugh so hard it hurts. <b>What do you say?</b>",
+       "opts": [
+        {
+         "t": "Güldürme beni!",
+         "en": "Don't make me laugh!",
+         "r": "Hahaha! That's my job! 🤡",
+         "ok": true
+        },
+        {
+         "t": "Gülme beni!",
+         "en": "Don't laugh me!",
+         "r": "<i>gülmek</i> = to laugh, <i>güldürmek</i> = to MAKE laugh!"
+        },
+        {
+         "t": "Ağlatma beni!",
+         "en": "Don't make me cry!",
+         "r": "Crying? It's a comedy show! 😢"
+        },
+        {
+         "t": "Güldürüyorum seni!",
+         "en": "I'm making you laugh!",
+         "r": "No, I'm making YOU laugh!"
+        }
+       ]
+      }
+     ],
+     "outro": [
+      "<i>Gösteri başlasın!</i> Let the show begin! 🤡",
+      "<i>-dir/-t</i> = make someone do it: <i>gül</i> → <i>güldür</i> · <i>-me/-ma</i> = don't: <i>güldürme!</i>"
+     ],
+     "reward": {
+      "lira": 280,
+      "teach": [
+       [
+        "burun",
+        "nose",
+        "👃"
+       ],
+       [
+        "gülmek",
+        "to laugh",
+        "😂"
+       ],
+       [
+        "güldürmek",
+        "to make laugh",
+        "🤡"
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "u15_orhan",
+   "giver": "orhan",
+   "u": 15,
+   "t": "ŞEHRİN YAŞI · HOW OLD IS THE CITY?",
+   "parts": [
+    {
+     "n": "Yıllar · The years",
+     "rl": 7,
+     "xp": 375,
+     "who": "TARİHÇİ ORHAN HOCA 🏛",
+     "intro": [
+      "<i>Merhaba evladım!</i> I'm Orhan Hoca. 🏛 I made three history signs, but I mixed up the order.",
+      "Touch them from the <b>oldest</b> to the <b>newest</b>. I'll read each one in Turkish numbers."
+     ],
+     "steps": [
+      {
+       "t": "pick",
+       "look": "sign",
+       "spots": [
+        [
+         -260.0,
+         -8.0,
+         "1924"
+        ],
+        [
+         -254.0,
+         -5.0,
+         "1849"
+        ],
+        [
+         -248.0,
+         -8.0,
+         "1869"
+        ]
+       ],
+       "order": [
+        1,
+        2,
+        0
+       ],
+       "lab": "Put the history signs in order 🏛",
+       "x": -254.0,
+       "z": -7.0,
+       "clues": [
+        "Bu şehir BİN SEKİZ YÜZ KIRK DOKUZDA kurulmuş.",
+        "Demiryolu BİN SEKİZ YÜZ ALTMIŞ DOKUZDA bitirilmiş.",
+        "Köprü BİN DOKUZ YÜZ YİRMİ DÖRTTE inşa edilmiş."
+       ],
+       "ens": [
+        "This city was founded in 1849.",
+        "The railway was finished in 1869.",
+        "The bridge was built in 1924."
+       ],
+       "who": "TARİHÇİ ORHAN HOCA 🏛"
+      },
+      {
+       "t": "choice",
+       "x": -254,
+       "z": -14,
+       "who": "TARİHÇİ ORHAN HOCA 🏛",
+       "whoShort": "Orhan Hoca",
+       "lab": "Answer Orhan Hoca 🏛",
+       "q": "\"<b>Burası ne zaman inşa edilmiş?</b>\" <i>(When was this built?)</i> He points at the 1924 sign.",
+       "opts": [
+        {
+         "t": "Bin dokuz yüz yirmi dörtte inşa edilmiş.",
+         "en": "It was built in 1924.",
+         "r": "<i>Aferin!</i> A real historian! 🏛",
+         "ok": true
+        },
+        {
+         "t": "Bin dokuz yüz yirmi dörtte inşa ettim.",
+         "en": "I built it in 1924.",
+         "r": "You don't look that old! 😄"
+        },
+        {
+         "t": "Bin sekiz yüz kırk dokuzda inşa edilmiş.",
+         "en": "It was built in 1849.",
+         "r": "That's the city, not the bridge."
+        },
+        {
+         "t": "Yarın inşa edilecek.",
+         "en": "It will be built tomorrow.",
+         "r": "It's already here! 😂"
+        }
+       ]
+      }
+     ],
+     "outro": [
+      "<i>Tarih sever misin?</i> Do you like history? You should! 🏛",
+      "<i>-il/-ın</i> = passive: <i>inşa edilmiş</i> = was built · <i>kurulmuş</i> = was founded · <i>bin</i> 1000 · <i>yüz</i> 100"
+     ],
+     "reward": {
+      "lira": 300,
+      "teach": [
+       [
+        "tarih",
+        "history / date",
+        "🏛"
+       ],
+       [
+        "inşa etmek",
+        "to build",
+        "🏗"
+       ],
+       [
+        "köprü",
+        "bridge",
+        "🌉"
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "u16_murat",
+   "giver": "murat",
+   "u": 16,
+   "t": "PAHALI BALIK · THE EXPENSIVE FISH",
+   "parts": [
+    {
+     "n": "Pazarlık · Bargaining",
+     "rl": 8,
+     "xp": 390,
+     "who": "ŞEF MURAT 👨‍🍳",
+     "intro": [
+      "<i>Merhaba!</i> I'm Murat, chef at the marina. 👨‍🍳 Last week I ate at the new place there. Two hundred lira for one fish!",
+      "<i>Fiyatları bilseydim, orada yemezdim!</i> (If I had known the prices, I wouldn't have eaten there!) Today, buy my fish from the fisherman, and bargain!"
+     ],
+     "steps": [
+      {
+       "t": "choice",
+       "x": -192.0,
+       "z": 114.0,
+       "who": "BALIKÇI DURSUN 🎣",
+       "whoShort": "Dursun",
+       "lab": "Bargain with the fisherman 🎣",
+       "q": "\"<b>Balık yüz lira.</b>\" <i>(The fish is a hundred lira.)</i> Too much! What do you say?",
+       "opts": [
+        {
+         "t": "Çok pahalı! Biraz indirim yapar mısınız?",
+         "en": "Too expensive! Could you give a little discount?",
+         "r": "Hmm... <i>Peki, yetmiş olsun.</i> (OK, seventy.) 🐟",
+         "ok": true
+        },
+        {
+         "t": "Çok ucuz! İki yüz vereyim.",
+         "en": "Very cheap! Let me give two hundred.",
+         "r": "Ha! I'll take it! ...no, wait, Murat will kill you."
+        },
+        {
+         "t": "Balık yüz mü?",
+         "en": "Is the fish a hundred?",
+         "r": "Yes. That's what I said. 😐"
+        },
+        {
+         "t": "Ben balığım.",
+         "en": "I am a fish.",
+         "r": "Then you are free. 🐟"
+        }
+       ],
+       "npc": [
+        -192.0,
+        114.0,
+        1.2,
+        "male",
+        1
+       ]
+      },
+      {
+       "t": "collect",
+       "item": "balik",
+       "n": 1,
+       "pickups": [
+        [
+         -190.0,
+         116.0
+        ]
+       ],
+       "lab": "Pick up the fish 🐟"
+      },
+      {
+       "t": "choice",
+       "x": -170,
+       "z": 104,
+       "who": "ŞEF MURAT 👨‍🍳",
+       "whoShort": "Murat",
+       "lab": "Bring Murat the fish 👨‍🍳",
+       "q": "Murat: \"<b>Kaça aldın?</b>\" <i>(How much did you pay?)</i> \"Seventy.\" He says: \"Last week I paid two hundred... <b>Fiyatları bilseydim...</b>\" How does it end?",
+       "opts": [
+        {
+         "t": "...orada yemezdim.",
+         "en": "...I wouldn't have eaten there.",
+         "r": "<i>Aynen!</i> Never again! 👨‍🍳",
+         "ok": true
+        },
+        {
+         "t": "...orada yerim.",
+         "en": "...I eat there.",
+         "r": "No, never again!"
+        },
+        {
+         "t": "...balık bilirdim.",
+         "en": "...I would know fish.",
+         "r": "I know fish very well, thank you."
+        },
+        {
+         "t": "...fiyatlar pahalı.",
+         "en": "...prices are expensive.",
+         "r": "True, but finish MY sentence!"
+        }
+       ]
+      }
+     ],
+     "outro": [
+      "<i>Ellerine sağlık!</i> (Bless your hands!) Tonight's dinner is on me. 👨‍🍳",
+      "<i>-seydi</i> = if had: <i>bilseydim</i> = if I had known · <i>-mezdim</i> = I wouldn't have: <i>yemezdim</i> · <i>indirim</i> = discount"
+     ],
+     "reward": {
+      "lira": 320,
+      "teach": [
+       [
+        "balık",
+        "fish",
+        "🐟"
+       ],
+       [
+        "pahalı",
+        "expensive",
+        "💸"
+       ],
+       [
+        "indirim",
+        "discount",
+        "🏷"
+       ]
+      ]
+     }
+    }
+   ]
+  }
  ],
  "QMODELS": {
   "fatma": "female",

@@ -6,6 +6,22 @@ Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on to
 
 ## Current state (2026-12-14)
 
+- **ALPHA 10.0 · TEKRAR is the newest release** (Kaan's round 3: replays, unit side quests, mission quality).
+  (1) **Replays** (missions.gd bottom: `rp`, `replay_menu`, `start_replay`, `_rp_back`, `_replay_done`, `replay_quiz`, `_tough`, `RP_SKIP`):
+  Öğretmen Yıldız (quests.json QGIVERS `tekrar`, `"replay": true`, by HOME at about (-17, -13); Quests.try_interact/prompt special-case her) and
+  a 🔁 button in the J log. Replays never touch next / mid / unit; the story's step restarts after (`rp` = {i, idx, step}); kill counts x1.5,
+  monsters x1.5 HP x1.25 dmg, 30% elite, deliver clock x.75, deliver bonus effects skipped. Pays 40% XP + 30+8*unit lira, then a 6-question quiz
+  (missed entries of that unit first: `_on_answer` now saves `u` in missed entries; a Teach drill; POOLS[u]). Save field `rp` = {mission id: count}
+  (missing = {}). No flights / gods (cam az liv gods kismet).
+  (2) **16 unit quests** (`tools/quests/unit_quests.py` writes quests.json ids `u01_hasan`..`u16_murat`, field `u`; `tools/quests/snap.json` moves
+  points onto open ground, made from `--cfplay=spots`). New step kinds in quests.gd: `drop` (spawn waves round x/z, chance `p`, `pity` = empty kills
+  in a row before a sure drop, `emo` / `word`), `pick` (look lamp / sign / box / hidden, `spots` [x,z,label,col], `order`, `clue`/`clues`, `en`/`ens`;
+  E at a spot = `_pick_spot`; lamps reset on a miss; English after 2 misses). Reward `teach` takes [tr, en, emoji] for words not in WORDS.
+  Tips `drop` / `pick` (Quests.TIPS) + `replay` (godot.json tips); guide sections `uquests`, `replay` (menus.gd).
+  (3) `tools/quests/mission_twists.py`: a Turkish choice step (`"q10": true`) in avo, pena, park, plaj, djset (rerun it after convert_missions.py).
+  (4) quest_play.gd: `--cfplay=units` (all 16 + `replay`), `--cfplay=spots`, `--cfplay=shots --shotdir=DIR` (windowed); fixes: a vocab quiz left
+  open after a quest ate every E (quiet() now ends it), off_ship() before walking ashore from the party ship, attack presses get a release frame.
+  Left for later: a second quest per unit; puzzle steps inside the main missions themselves.
 - **ALPHA 9.9 · DANS is the newest release** (Kaan: "celebrating seems off, idle / jump etc. should be better"). Player tracks `_dance_len` /
   `_dance_age` (from the moment `dance_t` goes > 0); `cheering()` = a dance that started 1.2-6 s long (kills 1.6, quests/tarih 2.0, tavla 2.4, level-up
   5.2): `ToriiPose.cheer(age, rest, moving, dt, t)` plays instead of `dance()` (crouch, hop with V arms, soft land, two fist pumps; level-up goes on to
@@ -292,6 +308,10 @@ Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on to
 - Never put Torii's real photo (`assets/screenshots/torii face.jpg`) in git — it's ignored on purpose.
 
 ## Log
+- 2026-12-14 Claude (10.0 builder): TEKRAR — replays, 16 unit quests, Turkish steps in 5 missions (see Current state). Boot close/reload clean, teachcheck bad=0.
+  cfplay: all 16 unit quests DONE (puzzles 2-9 s, drops 24-57 s for 5-6 items at ~1.5 kills each), replay avo DONE in 55 s with the story
+  untouched (next/mid/unit same, unit quiz 6 questions), the old 8 quests DONE incl. parti after mola+altin (bad=0). Bot note: in the park the bot
+  used to hang when a lesson opened mid-fight (quiet() ended it badly); quiet() now stops lessons from starting and only ends plain quizzes.
 - 2026-12-14 Claude (9.8.1 builder): YAMA — skyscraper flicker, Tree House Cafe, quiz ready card + input guard, F11 fullscreen + fullscreen start. Boot close/reload clean; roadcheck/streetwalk bad=0.
 - 2026-12-13 Claude (9.8 builder): DERS — lessons, hints, weapons (see Current state). Boot close/reload clean; teachcheck bad=0, weaponcheck bad=0.
 - 2026-12-13 Claude (9.7.1 builder): CİLA fixes (see Current state). cfplay: all 8 quests DONE; Neşe 20.5 s of 75 (shortest way 198 m = 27 s at a jog);

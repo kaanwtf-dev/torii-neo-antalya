@@ -241,7 +241,7 @@ static func convert_q(q: Dictionary, v: String) -> Dictionary:
 # compared with the markup stripped, so 7.2 and Godot clear each other's entries.
 func _on_answer(ok: bool, q: Dictionary) -> void:
 	var entry := {}
-	for f in ["kind", "vis", "text", "opts", "a", "expl", "answer", "words", "tr", "en", "why", "pic", "split"]:
+	for f in ["kind", "vis", "text", "opts", "a", "expl", "answer", "words", "tr", "en", "why", "pic", "split", "u"]:      # 10.0: + u, so a replay knows the unit
 		if q.get(f) != null: entry[f] = Rich.to_html(q[f]) if (f == "text" or f == "expl") and q[f] is String else q[f]
 	var key: String = str(entry.get("text", "")) + "|" + " ".join(q.get("words", []))
 	var plain := Rich.plain(key)

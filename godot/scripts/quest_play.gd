@@ -6,12 +6,17 @@
 extends RefCounted
 
 const ALL := ["mola", "altin", "parti", "sincap", "odev", "tramvay", "pazar", "yol", "gob_foot", "gob_bike"]
+static func UNITS() -> Array:                           # 10.0: the 16 textbook-unit side quests + a replay
+	var out := []
+	for Q in Quests.me.D["QUESTS"]: if str(Q["id"]).begins_with("u"): out.append(Q["id"])
+	return out + ["replay"]
 const JOG := 7.3                          # player.gd WALK: her running speed without Shift
 static var m: Node; static var p: CharacterBody3D; static var hud: Hud; static var tr: SceneTree
 static var space: PhysicsDirectSpaceState3D
 static var _box: PhysicsShapeQueryParameters3D
 static var dist := 0.0; static var clock := 0.0; static var stuck: Array = []; static var bad := 0
 static var _cache := {}
+static var _dbg_t := -99.0
 
 static func run(main: Node, pl: CharacterBody3D, h: Hud, arg: String) -> void:
 	m = main; p = pl; hud = h; tr = m.get_tree()
@@ -22,13 +27,98 @@ static func run(main: Node, pl: CharacterBody3D, h: Hud, arg: String) -> void:
 	space = p.get_world_3d().direct_space_state
 	_box = PhysicsShapeQueryParameters3D.new(); var sh := BoxShape3D.new(); sh.size = Vector3(.7, 1.3, .7); _box.shape = sh
 	_box.collision_mask = p.collision_mask; _box.exclude = [p.get_rid()]
-	var ids: Array = ALL if arg == "" else Array(arg.split(","))
+	if arg == "shots": await _shots(); tr.root.propagate_notification(Node.NOTIFICATION_WM_CLOSE_REQUEST); return
+	if arg == "spots": _spots(); print("CFPLAY done bad=%d" % bad); tr.root.propagate_notification(Node.NOTIFICATION_WM_CLOSE_REQUEST); return
+	var ids: Array = (ALL + UNITS()) if arg == "" else (UNITS() if arg == "units" else Array(arg.split(",")))
 	for id in ids:
 		dist = 0.0; clock = 0.0; stuck.clear()
 		if id.begins_with("gob"): await _goblin(id == "gob_bike")
+		elif id == "replay": await _replay()
 		else: await _quest(id)
 	print("CFPLAY done bad=%d" % bad)
 	tr.root.propagate_notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
+
+# --cfplay=spots: every point of the unit quests on open ground she can stand on? prints SNAP lines (tools/quests/unit_quests.py reads them)
+static func _ok_at(x: float, z: float) -> bool:
+	var g := ground(x, z, 1.0)
+	return not is_nan(g) and g < 1.5 and open_at(x, g, z) and CityMap.is_walkable(x, z)
+
+static func _spots() -> void:
+	var snap := {}
+	for Q in Quests.me.D["QUESTS"] + [{"id": "tekrar", "giver": "tekrar", "parts": [{"steps": []}]}]:
+		if not str(Q["id"]).begins_with("u") and Q["id"] != "tekrar": continue
+		var G: Dictionary = Quests.me._giver(Q["giver"])
+		var pts := [["giver", G["x"], G["z"]]]
+		var steps: Array = Q["parts"][0]["steps"]
+		for i in steps.size():
+			var st: Dictionary = steps[i]
+			if st.has("x") and (st["t"] != "choice" or st.has("npc")): pts.append(["s%d" % i, st["x"], st["z"]])
+			for k in ["spots", "pickups"]:
+				var a: Array = st.get(k, [])
+				for j in a.size(): pts.append(["s%d/%s%d" % [i, k, j], a[j][0], a[j][1]])
+			if st.has("spawn"): pts.append(["s%d/spawn" % i, st["spawn"]["x"], st["spawn"]["z"]])
+		for pt in pts:
+			var x: float = pt[1]; var z: float = pt[2]
+			if _ok_at(x, z) and _ok_at(x + .8, z) and _ok_at(x - .8, z) and _ok_at(x, z + .8) and _ok_at(x, z - .8): continue
+			var got := false
+			for r in range(1, 30):
+				for a in 16:
+					var q := Vector2(x, z) + Vector2.from_angle(TAU * a / 16.0) * float(r) * .5
+					if _ok_at(q.x, q.y) and _ok_at(q.x + .8, q.y) and _ok_at(q.x - .8, q.y) and _ok_at(q.x, q.y + .8) and _ok_at(q.x, q.y - .8):
+						snap["%s/%s" % [Q["id"], pt[0]]] = [snappedf(q.x, .1), snappedf(q.y, .1)]; got = true; break
+				if got: break
+			if not got: bad += 1; _say("SPOT %s/%s (%.1f, %.1f) nothing open within 15 m" % [Q["id"], pt[0], x, z])
+	print("SNAP " + JSON.stringify(snap))
+
+# --cfplay=shots --shotdir=DIR (windowed): the lamp puzzle, the sign puzzle, a drop, Yıldız's replay list, the quest log
+static func _snapshot(name: String) -> void:
+	var dir := "user://"
+	for a in OS.get_cmdline_user_args(): if a.begins_with("--shotdir="): dir = a.substr(10)
+	for i in 40: await tr.process_frame
+	tr.root.get_texture().get_image().save_png(dir.path_join(name + ".png")); _say("shot " + name)
+
+static func _stand(at: Vector3, look: Vector3) -> void:
+	p.global_position = Vector3(at.x, ground(at.x, at.z, 1.0) + .05, at.z); p.velocity = Vector3.ZERO
+	var d := look - at; p.set("yaw", atan2(-d.x, -d.z)); p.set("pitch", .12)
+	if p.has_method("snap_camera"): p.call("snap_camera")
+
+static func _to_step(id: String, t: String) -> Dictionary:
+	var Q := Quests.me
+	SaveBridge.data["q"].erase(id); Q.abandon(); Q.start(id)
+	for i in 8:
+		if Q.cur_step().get("t") == t: break
+		Q.next_step()
+	for i in 10: await tr.physics_frame
+	quiet(); hud.skip_say(); Overlay.reset()
+	return Q.cur_step()
+
+static func _shots() -> void:
+	var Q := Quests.me
+	SaveBridge.data["lvl"] = maxi(9, SaveBridge.get_i("lvl", 1))
+	var st := await _to_step("u04_kemal", "pick")
+	var c := Vector3(st["x"], 0, st["z"])
+	_stand(c + Vector3(0, 0, -7.5), c)
+	Q._pick_spot(int(st["order"][0])); Q._pick_spot(int(st["order"][1]))
+	quiet(); await _snapshot("lamps")
+	st = await _to_step("u02_elif", "pick")
+	c = Vector3(st["x"], 0, st["z"]); _stand(c + Vector3(0, 0, 7.5), c); await _snapshot("signs")
+	st = await _to_step("u06_selin", "pick")
+	c = Vector3(st["x"], 0, st["z"]); _stand(c + Vector3(0, 0, -7.5), c); await _snapshot("boxes")
+	st = await _to_step("u03_osman", "drop")
+	for i in 30: await tr.physics_frame
+	var mobs: Array = Q.r.get("mobs", [])
+	for e in mobs: e.sp = 0.0; e.dmg = 0
+	if mobs.size():
+		Q.qa["pity"] = 99; Q._drop_roll(st, mobs[0]); mobs[0].queue_free()
+		var it: Vector3 = Shops.me.items[-1]["node"].global_position
+		_stand(it + Vector3(3.5, 0, 3.5), it)
+	quiet(); await _snapshot("drop")
+	Q.abandon()
+	var G := Q._giver("tekrar"); var gp := Vector3(G["x"], 0, G["z"])
+	_stand(gp + Vector3(1.5, 0, 2.5), gp); await _snapshot("yildiz")
+	Missions.me.replay_menu(); await _snapshot("replay_menu")
+	hud._pick_choice(-1); Overlay.reset()
+	Q.toggle_log(); await _snapshot("questlog")
 
 static func _say(t: String) -> void: print("PLAY " + t)
 static func flat(a: Vector3, b: Vector3) -> float: return Vector2(a.x - b.x, a.z - b.z).length()
@@ -128,7 +218,9 @@ static func path_len(P: PackedVector3Array) -> float:
 
 # ---------------------------------------------------------------- her keys
 static func quiet() -> void:
-	Lessons.me.quiz_pend = false
+	Lessons.me.quiz_pend = false; Lessons.me.pend = false        # (the bot plays quests, not lessons: no lesson starts every 5 kills)
+	if QuizUI.open and Lessons.me.quiz and not Lessons.me.active and not Lessons.me.quiz.lesson_cb.is_valid():                     # 10.0: a vocab quiz that opened after a quest ends cleanly (closing only its overlay left it eating E)
+		Lessons.me.quiz.queue = []; Lessons.me.quiz._next()
 	if LevelUp.me: LevelUp.me.close_tip(); LevelUp.me._perk.visible = false
 	for k in Overlay._open.keys(): if not k in ["say", "choice"]: Overlay.close(k)
 	if hud.box.visible and not hud._choice: hud.skip_say()
@@ -184,6 +276,11 @@ static func go_ship(to: Vector3, reach: float, ty: float) -> bool:
 		if a == _deck(start.y): stuck.append("ship stairs %s" % _v(p.global_position)); break
 	return await go_to(to, reach, ty, 60.0)
 
+# 10.0: still up on the riverboat (the party's bulbs) and the next place is ashore: down the stairs to the main deck and off by the gangway first
+static func off_ship() -> void:
+	var a := p.global_position
+	if a.x < -199.0 and a.y > 2.5 and a.z > -100.0 and a.z < -55.0: await go_ship(Vector3(-205.6, 1.4, -62.8), 1.5, 1.4)
+
 # walk (or ride) to a spot by a planned path; re-plans when she stops; false if she never gets there
 static func go_to(to: Vector3, reach := 1.6, ty := NAN, secs := 150.0, until := Callable()) -> bool:
 	var t0 := clock
@@ -223,7 +320,7 @@ static func _quest(id: String) -> void:
 	var Q := Quests.me; var C := Q._chain(id)
 	if C.is_empty(): _say("%s: no such quest" % id); bad += 1; return
 	var G := Q._giver(C["giver"])
-	SaveBridge.data["lvl"] = maxi(5, SaveBridge.get_i("lvl", 1)); SaveBridge.data["q"].erase(id); SaveBridge.data["lira"] = maxi(400, SaveBridge.get_i("lira"))
+	SaveBridge.data["lvl"] = maxi(maxi(5, int(C["parts"][0]["rl"])), SaveBridge.get_i("lvl", 1)); SaveBridge.data["q"].erase(id); SaveBridge.data["lira"] = maxi(400, SaveBridge.get_i("lira"))
 	Q.abandon()
 	if p.get("on_bike"): p.call("_get_off")
 	var gp := Vector3(G["x"], float(G.get("y", 0.0)), G["z"])
@@ -265,6 +362,8 @@ static func _quest(id: String) -> void:
 			"escort": await _escort(id, st)
 			"chase": await _chase_runner(id, st)
 			"deliver": await _deliver(id, st)
+			"drop": await _drop(id, st)
+			"pick": await _pick(id, st)
 			"dance": await go_ship(Vector3(st["x"], st["y"], st["z"]), float(st["r"]) - 1.0, float(st["y"])); await step(false)
 			_:
 				var tg = Q.target()
@@ -274,7 +373,9 @@ static func _quest(id: String) -> void:
 					var ship: bool = (tg as Vector3).x < -201.5 and (tg as Vector3).y > 1.0
 					if flat(p.global_position, tg) > 2.0 or (not is_nan(ty) and absf(p.global_position.y - ty) > 1.4):
 						if ship: await go_ship(tg, 1.6, (tg as Vector3).y - .7)
-						else: await go_to(tg, 1.6 if st["t"] == "collect" else 2.2, ty, 90.0)
+						else:
+							await off_ship()
+							await go_to(tg, 1.6 if st["t"] == "collect" else 2.2, ty, 90.0)
 					else:
 						await key(KEY_E)
 						for i in 30: await step(false)
@@ -285,6 +386,127 @@ static func _quest(id: String) -> void:
 	var ok := Q._done(id) == 1
 	if not ok: bad += 1
 	_say("%-8s %s" % [id, "DONE" if ok else "NOT DONE at %s" % str(Q.qa)])
+
+# 10.0 drops: fight what's there, pick up what falls (the nearest drop first, else the nearest of its monsters)
+static func _drop(id: String, st: Dictionary) -> void:
+	var Q := Quests.me; var t0 := clock; var i0: int = Q.qa.get("step", 0); var d0 := dist
+	var seen := {}
+	while Q.qa.get("step", 0) == i0 and Q._done(id) == 0 and clock - t0 < 300.0:
+		if Overlay.any():
+			if clock - _dbg_t > 10.0: _dbg_t = clock; _say("  drop: waiting on %s choice %s" % [str(Overlay._open), hud._choice != null])
+			if hud._choice: hud._pick_choice(0)
+			else: hud.skip_say()
+			await step(false); continue
+		var foe: Node3D = null; var fd := 99.0
+		for e in Q.r.get("mobs", []):
+			if is_instance_valid(e) and e.is_alive():
+				seen[e] = true
+				var d := flat(p.global_position, e.global_position)
+				if d < fd: fd = d; foe = e
+		var item = null; var idd := 99.0
+		for it in Shops.me.items:
+			if it["kind"] == st["item"] and is_instance_valid(it["node"]):
+				var d := flat(p.global_position, it["node"].global_position)
+				if d < idd: idd = d; item = it["node"].global_position
+		if clock - _dbg_t > (2.0 if "--dropdbg" in OS.get_cmdline_user_args() else 20.0):
+			_dbg_t = clock; _say("  drop %.0f s: cnt %d pity %d · mobs %d · nearest foe %.1f m %s · item %.1f m · she %s" % [clock - t0, int(Q.qa.get("cnt", 0)), int(Q.qa.get("pity", 0)), (Q.r.get("mobs", []) as Array).size(), fd, _v(foe.global_position) if foe else "", idd, _v(p.global_position)])
+		if item != null and (foe == null or idd < fd + 4.0): await go_to(item, 1.2, NAN, 8.0); continue
+		if foe == null: await step(false); continue
+		if fd < 2.2: face(foe.global_position); Input.action_press("attack"); await step(false); Input.action_release("attack"); await step(false); await step(false)
+		elif _clear(foe.global_position): face(foe.global_position); await step(true)
+		else: await go_to(foe.global_position, 2.0, NAN, 2.0)
+	stop()
+	var kills := 0
+	for e in seen: if not is_instance_valid(e) or not e.is_alive(): kills += 1
+	_say("%-8s DROP %s in %.1f s · about %d monsters beaten for %d · %.0f m" % [id, "all got" if Q.qa.get("step", 0) != i0 or Q._done(id) == 1 else "NOT got", clock - t0, kills, int(st["n"]), dist - d0])
+
+# 10.0 puzzles: the bot knows the answer (order); it walks to each spot and presses E
+static func _pick(id: String, st: Dictionary) -> void:
+	var Q := Quests.me; var t0 := clock; var i0: int = Q.qa.get("step", 0); var presses := 0
+	while Q.qa.get("step", 0) == i0 and Q._done(id) == 0 and clock - t0 < 200.0:
+		if Overlay.any(): hud.skip_say(); await step(false); continue
+		if not Q.r.has("spots"): await step(false); continue
+		var k: int = int(st["order"][int(Q.r.get("i", 0))])
+		var g: Node3D = Q.r["spots"][k]
+		if flat(p.global_position, g.global_position) > 1.6: await go_to(g.global_position, 1.6, NAN, 40.0)
+		face(g.global_position); for i in 4: await step(false)
+		var i1: int = Q.r.get("i", 0)
+		presses += 1; await key(KEY_E)
+		for i in 10: await step(false)
+		if Q.qa.get("step", 0) == i0 and int(Q.r.get("i", 0)) == i1: _say("  E at spot %d did nothing (%.1f m away, prompt '%s')" % [k, flat(p.global_position, g.global_position), Q.prompt(p)])
+	_say("%-8s PUZZLE %s in %.1f s · %d presses of E (%d needed) · %.0f m" % [id, "solved" if Q.qa.get("step", 0) != i0 or Q._done(id) == 1 else "NOT solved", clock - t0, presses, (st["order"] as Array).size(), dist])
+
+# 10.0 a replay: ask Öğretmen Yıldız, take the first mission on her list, play it to the end (goto, kill, collect, return),
+# then check the story is back on the same mission, no story field moved, and the unit quiz came up
+static func _replay() -> void:
+	var M := Missions.me; var Q := Quests.me
+	if not M.began:                                          # her story runs, like in a real game: its mission waits during the replay
+		M.begin()
+		for i in 900:
+			if Cutscene.busy() and Cutscene.me: Cutscene.me.end(true)
+			if Overlay.any(): hud.skip_say()
+			await tr.physics_frame
+			if M.step >= 0 and not Cutscene.busy() and not Overlay.any(): break
+	var G := Q._giver("tekrar")
+	var before := {"next": SaveBridge.data.get("next"), "mid": SaveBridge.data.get("mid"), "unit": SaveBridge.data.get("unit")}
+	var story_id := str(M.m.get("id", "")) if not M.m.is_empty() else ""
+	var gp := Vector3(G["x"], 0, G["z"]); var near: Vector2 = CityMap.free_spot(gp.x + 4.0, gp.z + 3.0)
+	p.global_position = Vector3(near.x, ground(near.x, near.y, 1.0) + .1, near.y); p.velocity = Vector3.ZERO
+	for i in 20: await tr.physics_frame
+	await go_to(gp, 2.2, NAN, 40.0)
+	var tries := 0
+	while M.rp.is_empty() and tries < 6:
+		tries += 1; await key(KEY_E)
+		for i in 30:
+			await tr.physics_frame
+			if hud._choice: hud._pick_choice(0)
+			elif Overlay.any(): hud.skip_say()
+			if not M.rp.is_empty(): break
+	if M.rp.is_empty(): _say("replay: Yıldız never started one (block: '%s', list %s)" % [M.replay_block(), str(M.replayable())]); bad += 1; return
+	var rid := str(M.m["id"]); var t0 := clock; dist = 0.0; var cur := -1; var tstep := clock
+	_say("replay  %s started (story was %s)" % [rid, story_id])
+	while not M.rp.is_empty() and clock - t0 < 600.0:
+		if hud._choice and M._st().get("t") == "choice": _pick_right(M._st()); await step(false); continue
+		if Overlay.any(): quiet(); hud.skip_say(); await step(false); continue
+		var st := M._st()
+		if M.step != cur:
+			if cur >= 0: _say("replay  step %d done %.1f s" % [cur, clock - tstep])
+			cur = M.step; tstep = clock; _say("replay  step %d: %s%s" % [cur, st.get("t", "?"), (" ×%d" % int(st["n"])) if st.has("n") else ""])
+		match str(st.get("t", "")):
+			"kill":
+				var foe: Node3D = null; var fd := 999.0
+				for e in M.mobs:
+					if is_instance_valid(e) and e.is_alive():
+						var d := flat(p.global_position, e.global_position)
+						if d < fd: fd = d; foe = e
+				if foe == null: await step(false); continue
+				if fd < 2.2: face(foe.global_position); Input.action_press("attack"); await step(false); Input.action_release("attack"); await step(false); await step(false)
+				elif _clear(foe.global_position) and fd < 12.0: face(foe.global_position); await step(true)
+				else: await go_to(foe.global_position, 2.0, NAN, 3.0)
+			"collect":
+				var best = null; var bd := 999.0
+				for pk in M.pickups:
+					if is_instance_valid(pk["node"]) and pk["item"] == st["item"]:
+						var d := flat(p.global_position, pk["node"].global_position)
+						if d < bd: bd = d; best = pk["node"].global_position
+				if best == null: await step(false); continue
+				await go_to(best, 1.2, NAN, 30.0)
+			_:
+				var tg = M._target()
+				if tg is Vector3: await go_to(tg, 3.0, NAN, 60.0)
+				else: await step(false)
+	stop()
+	for i in 600:                                           # the unit quiz comes 2.5 s after it ends (after a phone line)
+		if QuizUI.open: break
+		if Overlay._open.has("say"): hud.skip_say()
+		await tr.physics_frame
+	var quiz := QuizUI.open; var qn := Lessons.me.quiz.total if quiz else 0
+	if quiz: Lessons.me.quiz.queue = []; Lessons.me.quiz._next()
+	var after := {"next": SaveBridge.data.get("next"), "mid": SaveBridge.data.get("mid"), "unit": SaveBridge.data.get("unit")}
+	var back := str(M.m.get("id", "")) if not M.m.is_empty() else ""
+	var ok := M.rp.is_empty() and before == after and back == story_id and quiz and int((SaveBridge.data.get("rp", {}) as Dictionary).get(rid, 0)) >= 1
+	if not ok: bad += 1
+	_say("replay  %s %s in %.1f s · %.0f m · story %s -> %s · save %s -> %s · unit quiz %s (%d questions) · rp %s" % [rid, "DONE" if ok else "NOT DONE", clock - t0, dist, story_id, back, before, after, quiz, qn, str(SaveBridge.data.get("rp"))])
 
 static func _pick_right(st: Dictionary) -> void:
 	var want := ""

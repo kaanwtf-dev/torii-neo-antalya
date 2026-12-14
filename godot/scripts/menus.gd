@@ -26,7 +26,7 @@ const PINK := Color("ff5fa2")
 const CYAN := Color("7bf7ff")
 const GOLD := Color("ffd66b")
 const PURP := Color("b06bff")
-var GAME_VER := "ALPHA 9.9 · DANS"
+var GAME_VER := "ALPHA 10.0 · TEKRAR"
 var PATCHES: Array = []
 var _gpatches := 0                     # how many of PATCHES are Godot notes (shown in full)
 var torii: CharacterBody3D
@@ -522,6 +522,12 @@ func _guide_list() -> Array:
 		"x": ["Your backpack: [b]%d / %d[/b] slots used." % [Items.me.bag_used(), Items.me.bag_cap()]] if Items.me else []})
 	out.append({"id": "nazar", "ic": "🧿", "n": "Nazar beads", "tip": "nazar", "x": ["Found so far: [b]%d / %d[/b]." % [Stats.nz_count(), (D.get("NZ_SPOTS", []) as Array).size()]]})
 	out.append({"id": "quests", "ic": "📜", "n": "Side quests", "tip": "quests", "x": [Quests.me.log_bbcode()] if Quests.me else []})
+	out.append({"id": "uquests", "ic": "📖", "n": "Unit quests", "t": "ÜNİTE GÖREVLERİ · UNIT QUESTS", "l": [
+		"Every unit of the book has its own side quest (16 people round the city, each with a gold [b]![/b]). Each one uses that unit's Turkish. The quest log ([b]J[/b]) shows the unit next to the name.",
+		"[b]🎒 Drops:[/b] beat the right monsters and pick up what they drop. Not every monster drops one, but never more than two in a row come up empty.",
+		"[b]🧩 Puzzles:[/b] read the Turkish clue on the gold quest line, walk to the right lamp, sign or box and press [b]E[/b]. Lamps go in order; a wrong lamp turns them all off again. After two misses the English shows too.",
+		"[b]💬 Talk and deliver:[/b] ask people things, bargain, carry things from one person to another. Pick the right Turkish sentence with [b]1-4[/b]; a wrong one just gets a funny answer."]})
+	out.append({"id": "replay", "ic": "🔁", "n": "Replays", "tip": "replay", "x": ["You can replay [b]%d[/b] missions right now." % Missions.me.replayable().size()] if Missions.me else []})
 	out.append({"id": "bag2", "ic": "🎒", "n": "Your bag", "tip": "inventory"})
 	out.append({"id": "types", "ic": "🗺", "n": "Mission types", "t": "GÖREV TÜRLERİ · MISSION TYPES", "sub": ["race", "chase", "escort", "deliver", "photo", "choice"]})
 	out.append({"id": "story", "ic": "🎬", "n": "Story", "t": "HİKAYE · THE STORY", "l": [

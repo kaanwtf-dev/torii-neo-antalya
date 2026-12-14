@@ -104,6 +104,39 @@
      "lab": "Grab 3 avocados 🥑"
     },
     {
+     "t": "choice",
+     "q10": true,
+     "x": 60,
+     "z": -52,
+     "who": "KASİYER 🛒",
+     "whoShort": "the cashier",
+     "lab": "Pay at the checkout — in Turkish 🛒",
+     "q": "The cashier: \"[b]Poşet ister misiniz?[/b]\" [i](Would you like a bag?)[/i] Your hands are full of avocados.",
+     "opts": [
+      {
+       "t": "Evet, bir poşet lütfen.",
+       "en": "Yes, a bag please.",
+       "r": "Buyurun! 🛍 [i](Here you go!)[/i]",
+       "ok": true
+      },
+      {
+       "t": "Hayır, avokado yok.",
+       "en": "No, there are no avocados.",
+       "r": "You are holding three! 🥑"
+      },
+      {
+       "t": "Poşet misiniz?",
+       "en": "Are you a bag?",
+       "r": "...I am a cashier. 😐"
+      },
+      {
+       "t": "Ekmek var mı?",
+       "en": "Is there bread?",
+       "r": "Aisle 4. But the bag?"
+      }
+     ]
+    },
+    {
      "t": "return",
      "x": -24,
      "z": -12,
@@ -371,6 +404,39 @@
      "lab": "Buy the pena 🎸"
     },
     {
+     "t": "choice",
+     "q10": true,
+     "x": 20,
+     "z": 57,
+     "who": "MELODİ MÜZİK 🎸",
+     "whoShort": "the shop",
+     "lab": "Ask for the pena at the counter 🎸",
+     "q": "The shop owner: \"[b]Ne istiyorsunuz?[/b]\" [i](What would you like?)[/i] You need one guitar pick (pena).",
+     "opts": [
+      {
+       "t": "Bir pena, lütfen. Ne kadar?",
+       "en": "One pick, please. How much?",
+       "r": "On lira! 🎸 [i](Ten lira!)[/i] Rock on.",
+       "ok": true
+      },
+      {
+       "t": "Bir gitar, lütfen.",
+       "en": "A guitar, please.",
+       "r": "A whole guitar? Kaan only needs a pick! 😄"
+      },
+      {
+       "t": "Pena var.",
+       "en": "There's a pick.",
+       "r": "Yes... that's why it's a music shop."
+      },
+      {
+       "t": "Şaka yapıyorsunuz!",
+       "en": "You're joking!",
+       "r": "I didn't say anything yet!"
+      }
+     ]
+    },
+    {
      "t": "return",
      "x": -24,
      "z": -12,
@@ -413,6 +479,39 @@
      "r": 9,
      "dur": 8,
      "lab": "Play in the park! 🎾 stay in the area"
+    },
+    {
+     "t": "choice",
+     "q10": true,
+     "x": 20,
+     "z": -60,
+     "who": "PARKTAKİ ÇOCUK 👦",
+     "whoShort": "the kid",
+     "lab": "A kid wants to pet Bandit 🐶",
+     "q": "A kid runs up: \"[b]Köpeğinizin adı ne?[/b]\" [i](What's your dog's name?)[/i]",
+     "opts": [
+      {
+       "t": "Onun adı Bandit.",
+       "en": "His name is Bandit.",
+       "r": "Bandit! Merhaba Bandit! 🐶 [i](he gets ALL the pets)[/i]",
+       "ok": true
+      },
+      {
+       "t": "Benim adım Bandit.",
+       "en": "My name is Bandit.",
+       "r": "YOU are Bandit? Then who is the dog? 😂"
+      },
+      {
+       "t": "Köpek yok.",
+       "en": "There's no dog.",
+       "r": "He's licking my hand right now!"
+      },
+      {
+       "t": "Adı ne?",
+       "en": "What's the name?",
+       "r": "That's what I asked!"
+      }
+     ]
     },
     {
      "t": "kill",
@@ -560,6 +659,39 @@
      "x": 120,
      "z": 6,
      "lab": "Ride to the VIP sunbed 🏖️"
+    },
+    {
+     "t": "choice",
+     "q10": true,
+     "x": 120,
+     "z": 6,
+     "who": "BARMEN DENİZ 🍹",
+     "whoShort": "the barman",
+     "lab": "Order at the beach bar 🍹",
+     "q": "The barman: \"[b]Ne içersiniz?[/b]\" [i](What will you drink?)[/i] You want a cold lemonade, no ice.",
+     "opts": [
+      {
+       "t": "Bir soğuk limonata, buzsuz lütfen.",
+       "en": "A cold lemonade, without ice please.",
+       "r": "Hemen geliyor! 🍋 [i](Coming right up!)[/i]",
+       "ok": true
+      },
+      {
+       "t": "Bir sıcak limonata, buzlu.",
+       "en": "A hot lemonade, with ice.",
+       "r": "Hot AND ice? 🤯"
+      },
+      {
+       "t": "Limonata yok mu?",
+       "en": "Is there no lemonade?",
+       "r": "There is! Just order it. 😄"
+      },
+      {
+       "t": "Ben limonatayım.",
+       "en": "I am a lemonade.",
+       "r": "Then you're very refreshing. 🍋"
+      }
+     ]
     },
     {
      "t": "zone",
@@ -1732,6 +1864,39 @@
      "dur": 10,
      "dance": true,
      "lab": "PLAY YOUR SET 🎧💃 (stay on the decks)"
+    },
+    {
+     "t": "choice",
+     "q10": true,
+     "x": 101,
+     "z": -24,
+     "who": "KALABALIK 🕺",
+     "whoShort": "the crowd",
+     "lab": "The crowd shouts a request 🕺",
+     "q": "The crowd yells: \"[b]Bir şarkı daha![/b]\" What do they want?",
+     "opts": [
+      {
+       "t": "One more song!",
+       "en": "",
+       "r": "Bir şarkı daha! 🎧 You drop the bass. The floor shakes.",
+       "ok": true
+      },
+      {
+       "t": "A quieter song!",
+       "en": "",
+       "r": "Quiet? At Club Holo? Never."
+      },
+      {
+       "t": "Stop the music!",
+       "en": "",
+       "r": "Nobody says that at Club Holo! 😄"
+      },
+      {
+       "t": "A drink, please!",
+       "en": "",
+       "r": "That's the bar, not the decks."
+      }
+     ]
     },
     {
      "t": "kill",
