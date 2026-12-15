@@ -103,7 +103,7 @@ func _clock_night() -> void:
 
 func _process(dt: float) -> void:
 	if not enabled or not is_instance_valid(torii) or Overlay.any(): return
-	_clock_t -= dt
+	_clock_t -= dt; _mk_cd -= dt
 	if _clock_t <= 0: _clock_t = 30.0; _clock_night()
 	_stink_tick(dt)
 	_desp_t -= dt
@@ -247,11 +247,17 @@ func _camp_tick() -> void:
 		c["mobs"] = mobs; c["live"] = true
 		alive += mobs.size()
 
+const MISHKA_GAP := 240.0
+var _mk_cd := 0.0
 # a pack of the region's own (or of one kind) at a spot
 func _pack(reg: int, at: Vector3, room: int, only := "") -> Array:
 	var L := _lvl()
 	var story := (Missions.me != null and Missions.me.step >= 0) or (Quests.me != null and not Quests.me.qa.is_empty())
-	var k := [only, "wanted"] if only != "" else roll(reg, L, night, minis() if _mini_alive() or story else [])   # 10.9: no miniboss camps in the middle of a mission or quest
+	var no: Array = minis() if _mini_alive() or story else []
+	var k := [only, "wanted"] if only != "" else roll(reg, L, night, no)   # 10.9: no miniboss camps in the middle of a mission or quest
+	if only == "" and k[0] == "mishka":            # 11.0.1: one Mishka gang every MISHKA_GAP s at most (they were in every other street)
+		if _mk_cd > 0.0: k = roll(reg, L, night, no + ["mishka"])
+		else: _mk_cd = MISHKA_GAP
 	var kind: String = k[0]
 	var tot := 0.0; for x in N["pack"]: tot += float(x[1])
 	var r := randf() * tot; var n := 1

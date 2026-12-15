@@ -4,9 +4,29 @@ Kaan switches between Claude (Claude Code) and ChatGPT when one runs out of cred
 **Whoever works on this project: read this first, and update it before you stop.**
 Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on top.
 
-## Current state (2026-12-14)
+## Current state (2026-12-15)
 
-- **ALPHA 11.0 · HAVA is the newest release** (batch H: real Sacramento weather + Torii's cold/hot reactions).
+- **ALPHA 11.0.1 · CİLA is the newest release** (batch I polish, KAAN_REQUESTS.md "Batch I").
+  (1) Pink oval = `nazar.glb`'s flat pink disc (Mesh4, 1 m wide, .04 thick) under every hidden nazar bead: `Items._no_flat`
+  hides flat discs in pickup glbs; the pickup disc is now a thin torus ring kept on the ground while the item bobs.
+  Day puddles (atmosphere_fx PUDDLE shader `neon` uniform) only get neon tints at night. Dev: `--meshesnear=x,z,r[,px,py]`
+  (with --shot) lists low meshes near a point / under a screen pixel (+ which surfaces of big merged meshes).
+  (2) `ToriiPose.weather_busy()` (fidget 4/5) -> player hides `_grip` (the weapon); fan uses her free hand; a gesture
+  that comes while she's busy waits up to 6 s (`_wx_pend`). `--wxreact` shots wait for the gesture.
+  (3) Okto: `collision_mask = 1 | Props.PROP_LAYER`, `_okto_walls` (wall -> slide along it on his orbit side; every .5 s
+  `Enemy.okto_inside` = not Shops.body_free or a building cell with a roof over him -> Shops.reach_spot + puff; one wall
+  side per wall episode, no progress 5 s -> other side, 12 s -> puff-hop 9 m from her). Before (--mobtest=old): inside
+  65/75, 71/76, 8/76 samples; after 0.
+  (4) Spawner `MISHKA_GAP` 240 s between Mishka gangs (`_mk_cd`, reroll without mishka). regioncheck now prints
+  "REGION mishka gangs": 126 -> 22 gangs in 108 game min (rcsec 60).
+  (5) Encounter `mishkalure` (street, w .3, cd 1500, lv 2): a lone Mishka (MobModels.mishka + glowing octa) waves 11-16 m
+  ahead, hops away 2-3 times when she comes within 6 m, then puf (toast + teach şaka, 35% a lokum); never in missions/
+  quests (`_lure_story`), gives up after 12 s ignored / 100 s / a fight. Takes nothing. Tip `mishka` got a line.
+  (6) Lightning flash brighter (peak .58, whiter); `Atmosphere.flash_now()`, `--stormflash` in --shot.
+  (7) hud `_grad` uses draw_primitive (no triangulation). `--mobtest` (+ `=old`): okto vs 3 buildings (inside 0, keeps
+  moving, gets round), Sniff pull/push, the lure (refused in a mission, hops, no lira lost). cfplay kill assist 20 -> 12 s.
+  `--npcat=NAME` (with --shot) brings a named NPC in front of her (Anderson's cup shot).
+- **ALPHA 11.0 · HAVA (previous release)** (batch H: real Sacramento weather + Torii's cold/hot reactions).
   (1) `scripts/real_weather.gd` (class RealWeather, child of Atmosphere): Open-Meteo, no key, only lat 38.58 / lon
   -121.49 sent; HTTPRequest use_threads, first fetch 2 s in, then every 30 min (5 min retry when offline); cache
   `torii_weather.json` in SaveBridge.file_dir (not the save). `live()` = on (save `gRealWx`, default true, PAUSE →
@@ -490,6 +510,7 @@ Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on to
 
 ## Log
 
+- 2026-12-15 Claude (11.0.1 builder): CİLA — batch I polish (see Current state). teachcheck, goblintest, spawncheck, balcheck, weathercheck bad=0; regioncheck (rcsec 60) bad=0, Mishka gangs 126 -> 22 in 108 game min; --mobtest bad=0 (one unexplained bad=1 in ~6 runs, okto/sniff/lure all OK on the rerun); --cfplay=spots bad=0; --cfplay=m_arena DONE in 629 s (was 921). Boot close/reload clean. Shots looked at: nazar disc gone, fan without weapon, storm flash, Mishka lure, Anderson's cup (seated he holds it under the table: only seen with --npcat).
 - 2026-12-14 Claude (10.9 builder): CANAVAR — spawn tiers + --spawncheck, Dr. Oktagonaopus, Mishka Mushka, Sniff (see Current state). spawncheck bad=0 (21 kinds at lv 5 and 20), regioncheck bad=0 (rcsec 60), balcheck bad=0 (+ okto/mishka/sniff rows), goblintest bad=0, teachcheck bad=0, full --cfplay: everything DONE except the arena replay (bot, 1257 s > 1200 limit, flaky before too: 10.7 had NOT DONE x5, 10.8 777 s); after keeping minibosses out of missions --cfplay=m_arena DONE in 921 s, bad=0. Boot close/reload clean. Shots --mobshots looked at.
 - 2026-12-14 Claude (10.8 builder): DÜZEN — rugs removed, ne oldu fix + teachcheck rule, scene once a day + revisions every 11 kills, Mert on a café chair 18 m from HOME, unit topics + hover panel, batch G names/models. teachcheck bad=0, goblintest bad=0, --cfplay full, boot close/reload clean, mert shots looked at.
 - 2026-12-14 Claude (10.7 builder): BULMACA — 10 more mission puzzle steps (15/20). --cfplay full + m_<id> for every changed mission, spots bad=0, teachcheck bad=0 (real time), goblintest, boot close/reload clean, mid-mission saves park/plaj/djset finish.

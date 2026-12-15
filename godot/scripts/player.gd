@@ -855,6 +855,7 @@ func _pose(dt: float, ground: float) -> void:
 	var f0 := facing()
 	if ground > .2: pose.move_dir = f0.signed_angle_to(Vector3(velocity.x, 0, velocity.z), Vector3.UP)
 	pose.fidget_ok = combat.state == "" and not blocking and cast_t <= 0 and eat_t <= 0 and _lock_free()
+	if _grip and pose.has_method("weather_busy"): _grip.visible = not pose.weather_busy()     # 11.0.1: no weapon by her face
 	pose.update(dt, t, ground > .2, ground, air, velocity.y)
 	pose.spin = 0.0
 	var on := ground > 2.5 or air

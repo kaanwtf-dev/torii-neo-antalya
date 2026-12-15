@@ -200,6 +200,9 @@ func _move(dt: float, t: float, moving: bool, spd: float, air: bool, vy: float) 
 	base("idle", t, dt, .2)
 	_breathe(t)
 	if not fidget_ok: _still = 0.0; _fid = -1; return
+	_wx_pend_t -= dt
+	if _wx_pend != "" and _wx_pend_t > 0.0 and _still >= .5 and _fid < 4:     # 11.0.1: a weather gesture that waited
+		_fid = 4 if _wx_pend == "cold" else 5; _fid_t = 0.0; _wx_pend = ""
 	if _fid < 0 and _still > 7.0: _fid = randi() % 4; _fid_t = 0.0
 	if _fid >= 0: _fidget(dt, t)
 
@@ -294,14 +297,20 @@ func _fidget(dt: float, t: float) -> void:
 			w = k
 			_chest(eul(.06, sin(t * 31.0) * .025) * sk.get_bone_pose_rotation(_bi[0])); head(.12, 0, sin(t * 29.0) * .03)
 		5:                                           # 11.0 hot: fans her face with her hand, head tipped back
-			var f := sin(t * 15.0)
-			arm(1, -1.95, 0, .45 + f * .16); elbow(1, -2.0 + f * .22)
-			head(-.14, .12)
+			var f := sin(t * 15.0)                   # 11.0.1: her free (left) hand; the weapon hand is put away meanwhile
+			arm(-1, -1.95, 0, -.45 - f * .16); elbow(-1, -2.0 + f * .22)
+			head(-.14, -.12)
 	w = 1.0
 
+# 11.0.1: while she hugs herself or fans her face her weapon is put away (the player hides the grip)
+func weather_busy() -> bool: return fidget_ok and (_fid == 4 or _fid == 5)
+
 # 11.0: Sacramento's real weather (RealWeather): "cold" or "hot" — only when she's standing about anyway
+var _wx_pend := ""                 # 11.0.1: her line came while she was busy: the gesture waits up to 6 s for her to stand still
+var _wx_pend_t := 0.0
 func weather_gesture(kind: String) -> void:
-	if not fidget_ok or _fid >= 0 or kind == "" or _still < .5: return
+	if kind == "": return
+	if not fidget_ok or _fid >= 0 or _still < .5: _wx_pend = kind; _wx_pend_t = 6.0; return
 	_fid = 4 if kind == "cold" else 5; _fid_t = 0.0
 
 # turn the chest to `to` (skeleton space) round the waist while the hips and legs stay where they are

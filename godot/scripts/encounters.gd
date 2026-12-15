@@ -26,6 +26,7 @@ const EV := {
 	"pickpocket": {"k": "street", "w": 1.0, "cd": 300, "h": [8, 24], "town": true},
 	"goblin": {"k": "street", "w": .9, "cd": 540, "h": [0, 24]},                    # x2 from dusk on (loot_goblin.gd)
 	"oranges": {"k": "street", "w": 1.0, "cd": 360, "h": [8, 20]},
+	"mishkalure": {"k": "street", "w": .3, "cd": 1500, "h": [0, 24], "lv": 2},        # 11.0.1: a Mishka leads her the wrong way
 	"wedding": {"k": "street", "w": .8, "cd": 480, "h": [11, 22], "town": true},
 	"musician": {"k": "street", "w": 1.0, "cd": 420, "h": [10, 23]},
 	"tourist": {"k": "street", "w": 1.0, "cd": 360, "h": [8, 21]},
@@ -67,6 +68,7 @@ func setup(w: Node3D, p: Node3D, h: Hud) -> void:
 		if a.begins_with("--encounter="): _dev_force.call_deferred(a.substr(12))
 		elif a == "--enctest": _dev_test.call_deferred()
 		elif a == "--goblintest": LootGoblin.dev_test.call_deferred(self)
+		elif a.begins_with("--mobtest"): (func(): await load("res://scripts/mob_test.gd").run(self, a == "--mobtest=old")).call_deferred()     # 11.0.1
 		elif a.begins_with("--gobshots="): LootGoblin.dev_shots.call_deferred(self, a.substr(11))
 
 func _exit_tree() -> void:
@@ -344,6 +346,78 @@ const GOB_MAX := 60
 func _gob_ok() -> bool:                        # nothing to steal, riding, or a mission step that is itself a chase: not now
 	if Shops.lira() < 20 or torii.get("on_bike") == true: return false
 	return not (Missions.me and Missions.me.step >= 0 and str(Missions.me._st().get("t", "")) in ["race", "chase", "escort", "photo"])
+
+# 11.0.1 MISHKA LURE: one Mishka Mushka waves and giggles a little way off, holding a shiny "pickup". Walk up and it
+# skips off a short way and waits again; after 2-3 hops it goes puf! and the shiny thing was fake (şaka = joke). Fair:
+# it takes nothing, sometimes leaves a lokum to say sorry. Never in missions or side quests, gives up if she ignores it.
+func _lure_story() -> bool:                       # a mission or side quest running (dev shots with --encounter=mishkalure don't care)
+	if "--encounter=mishkalure" in OS.get_cmdline_user_args(): return false
+	return (Missions.me != null and Missions.me.step >= 0) or (Quests.me != null and not Quests.me.qa.is_empty())
+
+func _s_mishkalure() -> bool:
+	if _lure_story(): return false
+	var at := _spot(11, 16)
+	if at == Vector3.INF: return false
+	var g := MobModels.mishka(); _keep(g); g.global_position = at; g.scale = Vector3.ONE * 1.05
+	if g.has_meta("lure"): (g.get_meta("lure") as Node3D).visible = false
+	var item := Node3D.new(); g.add_child(item); item.position = Vector3(.32, .78, .18)    # the fake "pickup" in its paw
+	var o := MeshInstance3D.new(); o.mesh = Items.me._octa(.17) if Items.me else SphereMesh.new()
+	o.material_override = _mat(Color("ffd66b"), true); item.add_child(o)
+	_ball(item, .32, Vector3.ZERO, Color("fff3b0"), true, .18)                              # its come-hither glow
+	ev.merge({"g": g, "item": item, "ph": 0, "hop": 0, "hops": randi_range(2, 3), "to": at, "wait": 0.0, "say": .4, "ign": 0.0})
+	return true
+
+func _t_mishkalure(dt: float) -> void:
+	var g: Node3D = ev["g"]
+	if not is_instance_valid(g) or torii.get("dead") == true: _end(); return
+	if Overlay.any() or Cutscene.busy() or QuizUI.open: return
+	if _lure_story() or _fighting(): _mishka_lure_poof(false); return   # a mission or a fight starts: it's gone
+	var item: Node3D = ev["item"]; var T := float(ev["t"])
+	item.rotation.y += dt * 3.0; item.position.y = .78 + sin(T * 4.0) * .06
+	var arm := g.find_child("arm_1", true, false) as Node3D
+	var p := _p(); var d := Vector2(g.global_position.x - p.x, g.global_position.z - p.z).length()
+	ev["say"] = float(ev["say"]) - dt
+	match int(ev["ph"]):
+		0:                                        # waiting: faces her, bobs, waves the other paw
+			var f := p - g.global_position; g.rotation.y = atan2(f.x, f.z)
+			g.position.y = _gy(g.global_position.x, g.global_position.z, g.global_position.y) + absf(sin(T * 5.0)) * .12
+			if arm: arm.rotation.z = 2.4 + sin(T * 9.0) * .5
+			if float(ev["say"]) <= 0.0:
+				ev["say"] = randf_range(4.0, 6.0); Shops.sfx("giggle")
+				_bubble(g, ["\"Gel gel!\" (Come, come!)", "\"Hihihi! Bak, parlıyor!\" (Look, it shines!)", "\"Bu taraftan!\" (This way!)"].pick_random(), Color("e8d0ff"), 2.4, 1.9)
+			if d < 6.0:
+				if int(ev["hop"]) >= int(ev["hops"]): _mishka_lure_poof(true); return
+				var to := Vector3.INF
+				for i in 6:                       # a spot further away from her, in sight of where it stands
+					var q := _spot(9, 15, false, g.global_position)
+					if q == Vector3.INF: continue
+					if Vector2(q.x - p.x, q.z - p.z).length() > d + 4.0: to = q; break
+				if to == Vector3.INF: _mishka_lure_poof(true); return
+				ev["to"] = to; ev["ph"] = 1; ev["hop"] = int(ev["hop"]) + 1; Shops.sfx("giggle")
+				_bubble(g, "\"Hihi! Yakala beni!\" (Catch me!)", Color("e8d0ff"), 1.8, 1.9)
+			elif d > 32.0:                        # she isn't following: after a while it gives up
+				ev["ign"] = float(ev["ign"]) + dt
+				if float(ev["ign"]) > 12.0: _mishka_lure_poof(false); return
+			if T > 100.0: _mishka_lure_poof(false); return
+		1:                                        # skipping off to the next spot
+			if arm: arm.rotation.z = .3
+			ev["run"] = float(ev.get("run", 0.0)) + dt
+			if float(ev["run"]) > 4.0: g.global_position = ev["to"]          # (never stuck on the way)
+			if _go(g, ev["to"], 7.0, dt): ev["ph"] = 0; ev["ign"] = 0.0; ev["run"] = 0.0
+			else: g.global_position.y += absf(sin(T * 14.0)) * .1
+
+func _mishka_lure_poof(caught: bool) -> void:     # puf! the shiny thing was never real
+	var g: Node3D = ev.get("g")
+	if is_instance_valid(g):
+		if Fx.me:
+			Fx.me.puff(g.global_position + Vector3(0, .7, 0), [Color("c9a8ff"), Color("ffd6f0"), Color("fff3b0")], 16, 2.0, 2.0, .7)
+			Fx.me.label(g.global_position + Vector3(0, 1.6, 0), "puf! 💨" if not caught else "\"Şaka! Hihihi!\" (Just kidding!) 💨", Color("e8d0ff"), 2.6, true)
+		Shops.sfx("giggle")
+		if caught:
+			hud.toast("🎁 It was a [b]Mishka Mushka[/b] trick: the shiny thing was fake! [i]şaka[/i] = joke, prank", 5.0)
+			if Lessons.me: Lessons.me.teach("şaka")
+			if Items.me and randf() < .35: Items.me.spawn_pickup("lokum", Items.me._street(g.global_position.x, g.global_position.z, .3), 0.0)   # a sorry-sweet
+	_end()
 
 func _s_goblin() -> bool:
 	if Shops.lira() < 20: return false
@@ -1114,6 +1188,11 @@ func _dev_force(id: String) -> void:
 		var ok := start(one)
 		print("ENC force %s ok=%s at=%s area=%s hour=%.1f" % [one, ok, _p(), area(), _hour()])
 		if shot == "": return
+		if ok and one == "mishkalure" and ev.get("g") is Node3D:    # 11.0.1: face the waving Mishka for the picture
+			var mg: Vector3 = (ev["g"] as Node3D).global_position
+			torii.global_position = mg + (_p() - mg).normalized() * 8.0; torii.global_position.y = _gy(torii.global_position.x, torii.global_position.z, mg.y) + .1
+			var dv := mg - _p(); torii.set("yaw", atan2(-dv.x, -dv.z))
+			if torii.has_method("snap_camera"): torii.snap_camera()
 		await get_tree().create_timer(wait).timeout
 		if "--encask" in OS.get_cmdline_user_args() and ok and one in ["tourist", "cat", "simit", "bags"]:
 			var who: Node3D = ev.get("tour", ev.get("g"))

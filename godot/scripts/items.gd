@@ -447,11 +447,19 @@ func _octa(s: float) -> ArrayMesh:
 	st.generate_normals()
 	return st.commit()
 
+# 11.0.1: some pickup models carry a flat ground disc (nazar.glb's pink Mesh4): under a floating bead it read as an odd pink oval
+static func _no_flat(n: Node) -> void:
+	for m in n.find_children("*", "MeshInstance3D", true, false):
+		var tf: Transform3D = m.transform; var up: Node = m.get_parent()
+		while up and up != n.get_parent() and up is Node3D: tf = (up as Node3D).transform * tf; up = up.get_parent()
+		var bb: AABB = tf * m.get_aabb()
+		if bb.size.y <= .05 and minf(bb.size.x, bb.size.z) >= .6: m.visible = false      # (a .04 m thick disc, 1 m wide)
+
 const GLB := ["avocado", "baklava", "borek", "cay", "doner", "flower", "fruit", "nazar", "pena", "photo", "shell", "simit", "tote"]
 func _model(type: String) -> Node3D:
 	var g := Node3D.new()
 	if GLB.has(type):
-		var n: Node3D = load("res://assets/pickups/%s.glb" % type).instantiate(); Tint.apply(n); g.add_child(n); return g
+		var n: Node3D = load("res://assets/pickups/%s.glb" % type).instantiate(); Tint.apply(n); _no_flat(n); g.add_child(n); return g
 	if W.has(type):
 		var path := "res://assets/weapons/%s.glb" % type
 		if ResourceLoader.exists(path):
@@ -523,7 +531,8 @@ func spawn_pickup(type: String, at: Vector3, respawn := 100.0, mission := false)
 	# weapons lying around and loot ammo are Arsenal's pickups (it gives, repairs and counts them)
 	if Arsenal.me and W.has(type) and respawn <= 0.0 and not mission: Arsenal.me.drop_weapon(type, at); return {}
 	var g := _model(type)
-	var disc := _mi(g, _cyl(.5, .5, .04, 10), _mat(Color("ff3b3b") if type == "cig" else Color("ff9ecf"), true, .32), Vector3(0, -.85, 0))
+	# 11.0.1: a thin ring flat on the ground (was a solid pink disc floating 0.3 m up: it read as an odd pink oval)
+	var disc := _mi(g, _torus(.42, .03), _mat(Color("ff3b3b") if type == "cig" else Color("ff9ecf"), true, .5), Vector3(0, -1.1, 0))
 	disc.name = "disc"
 	world.add_child(g); g.position = at + Vector3(0, 1.15, 0)
 	var p := {"node": g, "type": type, "base": at, "live": true, "respawn": respawn, "wait": 0.0, "ph": randf() * 6.0, "mission": mission}
@@ -585,6 +594,8 @@ func _pickups_tick(dt: float) -> void:
 		g.rotation.y += dt * 2.6
 		var base: Vector3 = p["base"]
 		g.position.y = base.y + 1.15 + sin(t * 2.2 + p["ph"]) * .16
+		var dc := g.get_node_or_null("disc") as Node3D
+		if dc: dc.position.y = base.y + .04 - g.position.y      # the ring stays on the ground while the item bobs
 		var dx: float = g.position.x - pp.x; var dz: float = g.position.z - pp.z
 		var d2 := dx * dx + dz * dz
 		var harmful: bool = p["type"] == "cig"          # cigarettes never fly to her: she has to want one
@@ -783,7 +794,7 @@ func _build_nazars() -> void:
 		var x := float(s[0]); var z := float(s[1])
 		var y := _ground(x, z)
 		var g := Node3D.new(); world.add_child(g)
-		var bead: Node3D = scene.instantiate(); Tint.apply(bead); bead.name = "bead"; g.add_child(bead)
+		var bead: Node3D = scene.instantiate(); Tint.apply(bead); _no_flat(bead); bead.name = "bead"; g.add_child(bead)
 		_mi(g, beam, beam_m, Vector3(0, 13, 0))
 		g.position = Vector3(x, y + 1.3, z); g.visible = false
 		nazars.append({"node": g, "i": i, "pos": Vector3(x, y, z)})

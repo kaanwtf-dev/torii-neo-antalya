@@ -30,6 +30,7 @@ static func run(main: Node, p: CharacterBody3D, hud: Hud) -> void:
 	var lvs := Array(arg("rclv", "2,6,15").split(",")).map(func(x): return int(x))
 	var nights := Array(arg("rcnight", "0,1").split(",")).map(func(x): return x == "1")
 	var cnt := {"surge": 0, "t": 0.0}
+	var gangs := {}; var mk_t := 0.0                    # 11.0.1: Mishka gangs met, time spent where they live
 	Bus.on("surge", func(_d): cnt["surge"] += 1)
 	var was := ""; var tot := {}; var rep := {}
 	if isnew: S._make_camps(); bad += S.check_rolls()
@@ -46,6 +47,9 @@ static func run(main: Node, p: CharacterBody3D, hud: Hud) -> void:
 				var at := Vector2(R["at"][0], R["at"][1])
 				for e in tree.get_nodes_in_group("enemies"): e.free()
 				if isnew: S.reset_camps()
+				var tb: Dictionary = R.get("night" if nt else "day", {})
+				var mk := false
+				for band in tb: if (tb[band] as Array).has("mishka") and band == "normal": mk = true
 				var seen := {}; var T := 0.0; var hit_t := 5.0; var D: Dictionary = rep[R["id"]]; var K: Dictionary = tot[key]
 				p.global_position = _ground(p, at)
 				for i in 2: await tree.physics_frame
@@ -53,6 +57,7 @@ static func run(main: Node, p: CharacterBody3D, hud: Hud) -> void:
 					await tree.physics_frame
 					Engine.time_scale = 1.0                    # (Fx sleeps: nobody else ends a hit's slow motion)
 					T += .1; cnt["t"] += .1
+					if mk: mk_t += .1
 					SaveBridge.data["lvl"] = L; SaveBridge.data["xp"] = 0; SaveBridge.data["gate"] = null
 					p.set("hp", p.get("max_hp")); p.set("dead", false)
 					for o in Overlay._open.keys(): Overlay.close(o)
@@ -67,6 +72,7 @@ static func run(main: Node, p: CharacterBody3D, hud: Hud) -> void:
 						if not seen.has(e.get_instance_id()):
 							seen[e.get_instance_id()] = true
 							D["kinds"][e.type] = int(D["kinds"].get(e.type, 0)) + 1
+							if e.type == "mishka" and e.has_meta("crew"): gangs[e.get_meta("crew")] = true     # 11.0.1: how often a gang turns up
 							if e.has_meta("reg") and e.get_meta("reg") == R["id"]:
 								D["n"] += 1
 								if e.get_meta("band") in ["home", "normal", "elite"]: D["home"] += 1
@@ -94,6 +100,7 @@ static func run(main: Node, p: CharacterBody3D, hud: Hud) -> void:
 		if K["over"] > 0: bad += 1
 		print("REGION %-11s attackers avg %.2f max %d · within 40 m avg %.1f max %d · steps over the budget %d" % [k, K["sum"] / K["k"], K["max"], K["near"] / K["k"], K["nmax"], K["over"]])
 	if isnew and cnt["surge"] < int(cnt["t"] / 60.0 / 20.0): bad += 1; print("REGION bad: the surges got stuck")
+	print("REGION mishka gangs %d in %.0f game min in their home regions = one every %.1f min (in every region: %d gangs in %.0f min)" % [gangs.size(), mk_t / 60.0, mk_t / 60.0 / maxf(1, gangs.size()), gangs.size(), cnt["t"] / 60.0])
 	print("REGION surges %d in %.0f game min = %.2f per 10 min · met: %s" % [cnt["surge"], cnt["t"] / 60.0, cnt["surge"] * 600.0 / cnt["t"], all])
 	if isnew:                                              # a job that counts öküz, where none live: they must turn up
 		for e in tree.get_nodes_in_group("enemies"): e.free()

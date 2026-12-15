@@ -655,8 +655,9 @@ func _text(c: CanvasItem, at: Vector2, t: String, sz: int, col: Color, al := HOR
 	c.draw_string(_font, at, t, al, w, sz, col)
 
 func _grad(r: Rect2, a: Color, b: Color) -> void:
-	if r.size.x <= .5 or not (is_finite(r.position.x) and is_finite(r.position.y) and is_finite(r.size.x)) or r.position.length() > 1e5: return    # 10.3: a far / NaN spot failed to draw
-	_cv.draw_polygon(PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]), PackedColorArray([a, b, b, a]))
+	if r.size.x <= .5 or r.size.y <= .5 or not (is_finite(r.position.x) and is_finite(r.position.y) and is_finite(r.size.x) and is_finite(r.size.y)) or r.position.length() > 1e5: return    # 10.3: a far / NaN spot failed to draw
+	# 11.0.1: a quad as a primitive (no triangulation: thin / huge bars used to print "Invalid polygon data")
+	_cv.draw_primitive(PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]), PackedColorArray([a, b, b, a]), PackedVector2Array())
 
 # 7.2's .bar: dark box, purple border, a two-tone glowing fill, the label inside
 func _bar(r: Rect2, f: float, trail: float, a: Color, b: Color, txt: String, alpha := 1.0) -> void:

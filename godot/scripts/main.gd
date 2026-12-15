@@ -265,13 +265,13 @@ func _dev_quittest(mode: String) -> void:
 # dev runs (autoplay, lesson test, screenshots) never stop at the BRING YOUR SAVE screen
 func _dev() -> bool:
 	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--autoplay=") or a == "--lessontest" or a.begins_with("--shot=") or a == "--fps" or a == "--savecheck" or a == "--godkey" or a == "--fxtest" or a.begins_with("--probe=") or a.begins_with("--brawl=") or a.begins_with("--iconshot=") or a.begins_with("--aerial=") or a.begins_with("--cf") or a.begins_with("--sehir") or a.begins_with("--tarih") or a.begins_with("--encshot=") or a == "--enctest" or a == "--bonktest" or a.begins_with("--kekoshots=") or a.begins_with("--mobshots=") or a == "--goblintest" or a == "--balcheck" or a == "--spawncheck" or a == "--roadcheck" or a == "--tramcheck" or a.begins_with("--streetwalk") or a == "--regioncheck" or a == "--weaponcheck" or a.begins_with("--hintshots=") or a.begins_with("--learnshots=") or a.begins_with("--pekshots=") or a.begins_with("--faceshots=") or a.begins_with("--gobshots=") or a.begins_with("--animshots=") or a.begins_with("--dansshots="): return true
+		if a.begins_with("--autoplay=") or a == "--lessontest" or a.begins_with("--shot=") or a == "--fps" or a == "--savecheck" or a == "--godkey" or a == "--fxtest" or a.begins_with("--probe=") or a.begins_with("--brawl=") or a.begins_with("--iconshot=") or a.begins_with("--aerial=") or a.begins_with("--cf") or a.begins_with("--sehir") or a.begins_with("--tarih") or a.begins_with("--encshot=") or a == "--enctest" or a == "--bonktest" or a.begins_with("--kekoshots=") or a.begins_with("--mobshots=") or a == "--goblintest" or a.begins_with("--mobtest") or a == "--balcheck" or a == "--spawncheck" or a == "--roadcheck" or a == "--tramcheck" or a.begins_with("--streetwalk") or a == "--regioncheck" or a == "--weaponcheck" or a.begins_with("--hintshots=") or a.begins_with("--learnshots=") or a.begins_with("--pekshots=") or a.begins_with("--faceshots=") or a.begins_with("--gobshots=") or a.begins_with("--animshots=") or a.begins_with("--dansshots="): return true
 	return false
 
 # dev checks that need a calm city: no roaming monsters walking into the shot / test
 func _quiet_dev() -> bool:
 	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--shot=") or a in ["--nospawn", "--lessontest", "--fxtest", "--godkey", "--savecheck", "--fps"] or a.begins_with("--probe=") or a.begins_with("--iconshot=") or a.begins_with("--aerial=") or a.begins_with("--cf") or a.begins_with("--sehir") or a.begins_with("--tarih") or a.begins_with("--encshot=") or a == "--enctest" or a == "--bonktest" or a.begins_with("--kekoshots=") or a.begins_with("--mobshots=") or a == "--goblintest" or a == "--balcheck" or a == "--spawncheck" or a == "--roadcheck" or a == "--tramcheck" or a.begins_with("--streetwalk") or a.begins_with("--faceshots=") or a.begins_with("--gobshots=") or a.begins_with("--animshots=") or a.begins_with("--dansshots="): return true
+		if a.begins_with("--shot=") or a in ["--nospawn", "--lessontest", "--fxtest", "--godkey", "--savecheck", "--fps"] or a.begins_with("--probe=") or a.begins_with("--iconshot=") or a.begins_with("--aerial=") or a.begins_with("--cf") or a.begins_with("--sehir") or a.begins_with("--tarih") or a.begins_with("--encshot=") or a == "--enctest" or a == "--bonktest" or a.begins_with("--kekoshots=") or a.begins_with("--mobshots=") or a == "--goblintest" or a.begins_with("--mobtest") or a == "--balcheck" or a == "--spawncheck" or a == "--roadcheck" or a == "--tramcheck" or a.begins_with("--streetwalk") or a.begins_with("--faceshots=") or a.begins_with("--gobshots=") or a.begins_with("--animshots=") or a.begins_with("--dansshots="): return true
 	return false
 
 # 7.2's interact(): ONE E, first taker wins, in 7.2's order. The bike (player.gd) comes first, and the
@@ -595,6 +595,32 @@ func _dev_shot(p: Node3D) -> void:
 			p.snap_camera()
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--perftour="): await _dev_tour(p, a.substr(11), path); return
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--meshesnear="):                  # 11.0.1 dev: low meshes near x,z (radius r) -> print, to find ground oddities
+			var v := a.substr(13).split(","); var c := Vector3(float(v[0]), 0, float(v[1])); var rr := float(v[2])
+			await get_tree().create_timer(4.0).timeout
+			if v.size() > 3:                                 # x,z,r,px,py : x,z from a screen pixel instead (ray onto the ground)
+				var cam3: Camera3D = p.cam
+				var vp: Viewport = cam3.get_viewport(); var sc: Vector2 = Vector2(vp.get_visible_rect().size) / Vector2(1152, 720)
+				var o: Vector3 = cam3.project_ray_origin(Vector2(float(v[3]), float(v[4])) * sc); var dn: Vector3 = cam3.project_ray_normal(Vector2(float(v[3]), float(v[4])) * sc)
+				var hit = Plane(Vector3.UP, p.global_position.y).intersects_ray(o, dn)
+				if hit: c = Vector3(hit.x, 0, hit.z); print("MESH pixel -> ", c)
+			for m in get_tree().root.find_children("*", "VisualInstance3D", true, false):
+				if not m.is_visible_in_tree(): continue
+				var bb: AABB = m.global_transform * m.get_aabb()
+				var g: Vector3 = bb.get_center()
+				if (bb.size.x > 30 or Vector2(g.x - c.x, g.z - c.z).length() > rr or bb.position.y > .5) and not (v.size() > 3 and bb.grow(rr).has_point(Vector3(c.x, bb.get_center().y, c.z)) and bb.position.y < 1.0): continue
+				var col := ""
+				if m is MeshInstance3D:
+					var mat = m.material_override if m.material_override else (m.get_active_material(0) if m.mesh else null)
+					if mat is StandardMaterial3D: col = mat.albedo_color.to_html(false)
+				print("MESH ", m.get_path(), " ", m.get_class(), " ", g.snapped(Vector3(.1, .1, .1)), " ", bb.size.snapped(Vector3(.1, .1, .1)), " ", col)
+				if m is MeshInstance3D and m.mesh is ArrayMesh and bb.size.x > 30:      # big merged meshes: which surfaces have ground triangles here
+					var inv: Transform3D = m.global_transform.affine_inverse(); var lc: Vector3 = inv * Vector3(c.x, 0, c.z)
+					for si in m.mesh.get_surface_count():
+						var vs: PackedVector3Array = m.mesh.surface_get_arrays(si)[Mesh.ARRAY_VERTEX]; var near := 0
+						for vv in vs: if absf(vv.x - lc.x) < rr and absf(vv.z - lc.z) < rr and vv.y < 1.0: near += 1
+						if near: var sm = m.mesh.surface_get_material(si); print("   SURF ", si, " ", sm.resource_name if sm else "-", " ", (sm.albedo_color.to_html() if sm is StandardMaterial3D else ""), " verts=", near)
 	if "--npcinfo" in OS.get_cmdline_user_args():
 		var all := get_tree().root.find_children("*", "Npc", true, false)
 		var modes := {}
@@ -634,6 +660,22 @@ func _dev_shot(p: Node3D) -> void:
 		p._attack()
 		await get_tree().create_timer(.18).timeout
 	else: await get_tree().create_timer(1.6).timeout
+	if "--wxreact" in OS.get_cmdline_user_args() and p.pose and p.pose.has_method("weather_busy"):     # 11.0.1: wait for the gesture
+		for i in 120:
+			if p.pose.weather_busy(): break
+			await get_tree().create_timer(.1).timeout
+		await get_tree().create_timer(.7).timeout
+		print("WXREACT busy=", p.pose.weather_busy(), " grip_visible=", p._grip.visible if p._grip else null)
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--npcat="):                       # 11.0.1 dev: bring a named NPC 2.4 m in front of her (close-up shots)
+			for n in get_tree().root.find_children("*", "Npc", true, false):
+				if str(n.npc_name).contains(a.substr(8)):
+					var f: Vector3 = -p.cam.global_transform.basis.z; f.y = 0; f = f.normalized()
+					n.global_position = p.global_position + f * 2.4 + p.cam.global_transform.basis.x * .9; n.base_y = n.global_position.y
+					n.look_at(Vector3(p.cam.global_position.x, n.global_position.y, p.cam.global_position.z), Vector3.UP); n.rotate_y(PI)
+			await get_tree().create_timer(.3).timeout
+	if "--stormflash" in OS.get_cmdline_user_args() and Atmosphere.me:      # 11.0.1: the picture mid-bolt
+		Atmosphere.me.flash_now(); await get_tree().process_frame
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--inv") and InventoryUI.me:       # --inv / --inv=gear|bag|cards|nazar|quests|stats : the I bag open
 			InventoryUI.me.open(a.substr(6) if a.length() > 6 else "")

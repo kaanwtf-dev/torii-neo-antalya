@@ -273,6 +273,7 @@ func setup(kind_: String, target: CharacterBody3D, is_elite: bool, opts := {}) -
 	# body: the city is layer 1; monsters sit on their own layer and only bump into the city
 	collision_layer = 0 if floater else LAYER
 	collision_mask = 0 if floater else 1
+	if type == "okto": collision_mask = 1 | Props.PROP_LAYER       # 11.0.1: he floats, but walls and street props stop him (he slides along)
 	floor_snap_length = .6; floor_max_angle = deg_to_rad(50)
 	var cs := CollisionShape3D.new(); var cap := CapsuleShape3D.new()
 	cap.radius = radius * (1.2 if elite else 1.0); cap.height = maxf(cap.radius * 2.0 + .1, minf(tag_h * .8, 2.2))
@@ -707,6 +708,7 @@ func _physics_process(dt: float) -> void:
 		elif velocity.y < 0: velocity.y = -.5
 	var want := Vector2(velocity.x, velocity.z).length()
 	move_and_slide()
+	if type == "okto": _okto_walls(dt)
 	if not floater and is_on_floor(): _floor_y = global_position.y
 	if not floater and (global_position.y < -40.0 or global_position.y < _floor_y - 18.0):      # 9.7.1: through a gap in the hills: back home, on top
 		if camp and global_position.y < _floor_y - 18.0: global_position = home + Vector3.UP; velocity = Vector3.ZERO
@@ -1038,6 +1040,53 @@ func _talk(chance: float) -> void:
 # ---------------------------------------------------------------- 10.9 DR. OKTAGONAOPUS: chaos on ten arms
 var _jit := Vector3.ZERO
 var _jit_t := 0.0
+# 11.0.1: bumped a wall -> lurch away from it at once; if he ever ends up inside a building or a prop anyway
+# (spawned in one, thrown, a gap in the colliders), he hops out to the nearest free street spot with a puff
+var _okto_chk := 0.0
+var _wall_n := Vector3.ZERO
+var _wall_side := 1.0
+var _okto_t := 0.0
+var _wall_last := -99.0
+var _okto_best := 999.0
+var _okto_stall := 0.0
+func _okto_walls(dt: float) -> void:
+	if has_meta("old"): return                      # --mobtest=old: the 11.0 body, for the before number
+	_okto_t += dt
+	if is_on_wall():
+		var n := get_wall_normal(); n.y = 0.0
+		if n.length() > .01:                          # slide round it: along the wall (his orbit side), a bit away from it
+			if _okto_t - _wall_last > 2.5: _wall_side = orbit_dir if randf() < .8 else -orbit_dir     # one side for the whole wall (corners included)
+			_wall_last = _okto_t
+			_wall_n = n.normalized()
+			_jit = (_wall_n.cross(Vector3.UP) * _wall_side * 1.6 + _wall_n * .35) * sp; _jit_t = 1.4
+	# stuck at walls (a dead-end corner): no closer to her for 5 s -> try the other side; 12 s -> a puff, out by her side
+	if is_instance_valid(torii) and _okto_t - _wall_last < 1.0:
+		var dh := Vector2(torii.global_position.x - global_position.x, torii.global_position.z - global_position.z).length()
+		if dh < _okto_best - 1.0: _okto_best = dh; _okto_stall = 0.0
+		else: _okto_stall += dt
+		if _okto_stall > 5.0 and _okto_stall - dt <= 5.0: _wall_side = -_wall_side
+		if _okto_stall > 12.0:
+			_okto_stall = 0.0; _okto_best = 999.0
+			var to := Shops.reach_spot(torii.global_position + (global_position - torii.global_position).normalized() * 9.0)
+			if Fx.me:
+				Fx.me.puff(global_position + Vector3(0, 1.0, 0), [Color("7bf7ff"), Color("9aa4b0")], 6, 1.6, 1.6, .6)
+				Fx.me.puff(to + Vector3(0, 1.0, 0), [Color("7bf7ff"), Color("9aa4b0")], 6, 1.6, 1.6, .6)
+			global_position = to; _ground_y = to.y; velocity = Vector3.ZERO
+	elif _okto_t - _wall_last > 3.0: _okto_best = 999.0; _okto_stall = 0.0
+	_okto_chk -= dt
+	if _okto_chk > 0.0: return
+	_okto_chk = .5
+	if okto_inside(global_position):
+		var to := Shops.reach_spot(Vector3(global_position.x, _ray_ground(global_position.x, global_position.z, global_position.y + 1.5, global_position.y), global_position.z))
+		if Fx.me: Fx.me.puff(global_position + Vector3(0, 1.0, 0), [Color("7bf7ff"), Color("9aa4b0")], 6, 1.6, 1.6, .6)
+		global_position = to; _ground_y = to.y; velocity = Vector3.ZERO
+
+static func okto_inside(p: Vector3) -> bool:
+	if not Shops.body_free(p.x, p.y, p.z): return true
+	if CityMap.surface(p.x, p.z) != CityMap.BUILDING or Shops.me == null or Shops.me.world == null: return false
+	var q := PhysicsRayQueryParameters3D.create(p + Vector3(0, 1.0, 0), p + Vector3(0, 40.0, 0)); q.collision_mask = 1
+	return not Shops.me.world.get_world_3d().direct_space_state.intersect_ray(q).is_empty()   # a building's footprint with a roof over him
+
 func _okto_jitter(dt: float, spd: float) -> Vector3:   # never flies straight: lurches off somewhere new every half second
 	_jit_t -= dt
 	if _jit_t <= 0:

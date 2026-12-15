@@ -635,8 +635,8 @@ static func _replay(want := "") -> void:
 				if clock - _dbg_t > 20.0: _dbg_t = clock; _say("  fight: %d left, %d up, nearest %s %.1f m (dy %.1f), she at %s" % [M.kills_left, M.mobs.filter(func(e): return is_instance_valid(e) and e.is_alive()).size(), foe.name if foe else "-", fd, (foe.global_position.y - p.global_position.y) if foe else 0.0, _v(p.global_position)])
 				if foe == null: await step(false); continue
 				if M.kills_left != _kl: _kl = M.kills_left; _kl_t = clock
-				elif clock - _kl_t > 20.0 and st["t"] == "kill":      # 10.7: an archer behind the arena rail she can't path to: the bot helps (the step's flow is what's tested)
-					_say("  assist: no kill for 20 s, %s at %.1f m goes down" % [foe.name, fd]); foe.hit(9999); _kl_t = clock; await step(false); continue
+				elif clock - _kl_t > 12.0 and st["t"] == "kill":      # (11.0.1: 12 s, was 20: a faster arena replay) 10.7: an archer behind the arena rail she can't path to: the bot helps (the step's flow is what's tested)
+					_say("  assist: no kill for 12 s, %s at %.1f m goes down" % [foe.name, fd]); foe.hit(9999); _kl_t = clock; await step(false); continue
 				if fd < 2.2: face(foe.global_position); Input.action_press("attack"); await step(false); Input.action_release("attack"); await step(false); await step(false)
 				elif _clear(foe.global_position) and fd < 12.0: face(foe.global_position); await step(true)
 				else: await go_to(foe.global_position, 2.0, NAN, 3.0, Callable(), 3000)

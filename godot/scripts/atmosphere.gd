@@ -273,7 +273,7 @@ func _lightning(dt: float, held: bool) -> void:
 	if _flash_k > 0.0 or (storm and not held and rain > .6):
 		if _flash == null:
 			var cl := CanvasLayer.new(); cl.layer = 1; add_child(cl)
-			_flash = ColorRect.new(); _flash.color = Color(.85, .9, 1.0, 0.0); _flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_flash = ColorRect.new(); _flash.color = Color(.93, .96, 1.0, 0.0); _flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			_flash.set_anchors_preset(Control.PRESET_FULL_RECT); cl.add_child(_flash)
 	if storm and not held and rain > .6 and not (Overlay.any() or Cutscene.busy()):
 		_bolt_t -= dt
@@ -284,8 +284,13 @@ func _lightning(dt: float, held: bool) -> void:
 		if _thunder_t <= 0.0: Audio.sfx("thunder", null, .9, _rng.randf_range(.8, 1.1))
 	if _flash:
 		_flash_k = maxf(0.0, _flash_k - dt * 3.2)
-		var a := _flash_k * (.32 if fmod(_flash_k, .34) > .12 else .1)        # a double flicker as it fades
+		var a := _flash_k * (.58 if fmod(_flash_k, .34) > .12 else .2)        # a double flicker as it fades (11.0.1: brighter, it read as haze)
 		_flash.color.a = a; _flash.visible = a > .005
+
+# 11.0.1: a bolt right now (dev shots: --stormflash), thunder after
+func flash_now() -> void:
+	_flash_k = 1.0; _thunder_t = .8; _bolt_t = _rng.randf_range(9.0, 26.0)
+	_lightning(0.0, true)
 
 # ---------------------------------------------------------------- people hurry in the rain
 func _shelter(dt: float) -> void:

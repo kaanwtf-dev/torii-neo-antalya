@@ -77,6 +77,15 @@ Rule: "only change the ones i tell you and change the models if i tell you or ba
 - [x] "add a function to have real weather forecast of sacramento based on real life, sunrise, sunset, rain, fog etc": the game's sky, sun times and weather follow Sacramento's real weather right now (free no-key forecast API, e.g. Open-Meteo, city coordinates only — no personal data; cache it; when offline fall back to the current made-up weather; never block the game while it loads). Real sunrise/sunset drive day/night; rain, fog, clouds, wind, maybe thunder, matching the real conditions. A small HUD/phone line showing the real weather in Turkish + English is a nice touch. (11.0) Kaan: "it should show Celcius and fahrenheit side by side" — every temperature shown as e.g. 11°C / 52°F. (done in 11.0)
 - [x] "also reaction to cold and heat by torii, saying some stuff here and there subtly not too much very minor reaction": rare, short lines/gestures from Torii when it's cold (e.g. rubs arms, "Brr… hava soğuk") or hot ("Çok sıcak…", fans herself), rain/fog too maybe; long cooldowns, never spammy. (11.0) (done in 11.0)
 
+### Batch I: polish leftovers (2026-12-15, Kaan: "Yes" to a polish round) (11.0.1)
+- [x] Mishka Mushka "lead her the wrong way" trick (planned in 10.9, not built). (11.0.1) (done in 11.0.1)
+- [x] Dr. Oktagonaopus floats through buildings: keep him out of walls/props. (11.0.1) (done in 11.0.1)
+- [x] Mishka gangs may show up too often (290 met in --regioncheck): tone down if needed. (11.0.1) (done in 11.0.1)
+- [x] Odd pink oval on the ground near Saime teyze: find what it is and fix/remove. (11.0.1) (done in 11.0.1)
+- [x] Fan gesture (hot-weather reaction) holds her weapon by her face: hide/lower the weapon during it. (11.0.1) (done in 11.0.1)
+- [x] Lightning flash never seen in a shot: check the storm look. Snow shows as light rain (fine for Sacramento, just check). (11.0.1) (done in 11.0.1)
+- [x] Test-side leftovers: full --cfplay arena replay too slow, "Invalid polygon data" errors from hud.gd _grad, Sniff has no headless test, Driver Anderson's cup never seen in a shot. (11.0.1) (done in 11.0.1)
+
 ### Standing rules from this day
 - Near the usage limit: pause the run and restart it automatically after the reset.
 - He may add more tasks at any time. Never drop or shorten earlier ones. Queue by difficulty and time, easy first.

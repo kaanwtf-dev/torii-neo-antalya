@@ -155,12 +155,13 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, blend_mix;
 uniform float amt = 0.0;
 uniform vec4 sky : source_color = vec4(0.6, 0.66, 0.75, 1.0);
+uniform float neon = 0.0;
 uniform sampler2D tex : source_color, filter_nearest;
 varying vec4 vc;
 void vertex() { vc = COLOR; }
 void fragment() {
 	vec4 t = texture(tex, UV);
-	ALBEDO = mix(sky.rgb, vc.rgb, vc.a) * t.rgb;
+	ALBEDO = mix(sky.rgb, vc.rgb, vc.a * neon) * t.rgb;   // 11.0.1: neon colours only at night (by day pink puddles looked like odd ovals)
 	ALPHA = t.a * amt * 0.62;
 	if (ALPHA < 0.03) discard;
 }
@@ -321,6 +322,7 @@ func _process(dt: float) -> void:
 		var sky := Color(.66, .72, .8).lerp(Color(.2, .24, .4), neon)
 		if S and S.env: sky = S.env.fog_light_color.lightened(.25)
 		_pmat.set_shader_parameter("sky", sky)
+		_pmat.set_shader_parameter("neon", neon)
 
 # her camera (the 3D is drawn in main's SubViewport; Props is not inside it)
 func _cam() -> Camera3D:
