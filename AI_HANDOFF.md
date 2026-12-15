@@ -6,7 +6,26 @@ Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on to
 
 ## Current state (2026-12-14)
 
-- **ALPHA 10.5.1 · MERT is the newest release** (batch E). (a) Quizzes never auto-advance: quiz_ui.gd `_finish()` lost
+- **ALPHA 10.6 · PEKİŞTİR is the newest release** (batch F). New `godot/scripts/pekistir.gd` (class Pekistir) holds it all.
+  (a) Old saved misses: `Pekistir.refresh_missed(save)` runs at the end of `SaveBridge.migrate()` (every load / import):
+  each `missed[].q` is matched by its plain text (plus `ALIAS` for the 5 texts 10.5 renamed) against turkish.json
+  (UNITS qs, POOLS, GQ) and gets today's kind/opts/a/answer/expl/words/tr/en/why/pic/split; `k` is rebuilt; `ok`/`d` kept;
+  unmatched entries (city, drills) untouched. Proven in --teachcheck on a fake list and on a REAL save with an injected
+  pre-10.5 `otur___` miss (answer [ardım, urdum] → [urdum]). (b) Drops: `Shops.body_free(x,g,z)` (a .8x1.3 box at body
+  height, every layer but monsters, walkers ignored: props count, since she collides with props and monsters don't) and
+  `Shops.reach_spot(at)` (rings out to ~8 m: walkable cell, floor within 1 m of where it fell, body free; else her own
+  feet). Quest drops (`quests.gd _drop_roll`) and every `Items._street` spot (loot, scatter) use them. (c) Research leftovers:
+  contrast drills `DIMIS` (-di/-miş, opens at unit 11), `CASES` (-de/-den/-e, unit 2), `PAIRS` (ı/i ü/u: LISTEN when
+  `Review.can_listen()`, else read); SRS boxes `§di|miş`, `§de|den|e`, `§ı|i ü|u`; `due_q` joins `Lessons.practice_q` and
+  unit revisions; `hoca_extra` adds 2 to the goblin's mini quiz after a -di/-miş/-DAn miss; bag 📚 has 🥊 buttons
+  (`Pekistir.buttons`, `run`). On-time reviews: `Review.mark` now returns true for a right unhinted answer while due and
+  within max(1 day, the box wait) → `Pekistir.on_time` +3 XP, save `rvot`. Diary: `DIARY` (16 lines, one per unit, unit
+  grammar, reaction by Bandit/Kaan); the unit's last lesson quiz and its revision END with the tile line (`diary_add` /
+  `diary_done`; no popup: a hud.choose popup broke a --cfplay puzzle); save `diary {unit: {tr, d, ok}}`; page 📔 GÜNLÜK in
+  the bag (`Pekistir.page`). 31 personal sentences APPENDED to POOLS 1-16 (`tools/quests/personal_106.py`, idempotent;
+  indexes stable). Tip cards `contrast`, `diary`; guide entry `Pekistir.guide()`. --teachcheck runs `Pekistir.check()`.
+  Shots: `--pekshots=DIR` (windowed). quest_play's "E did nothing" line now also prints quiz/choice/hoca state.
+- ALPHA 10.5.1 · MERT (batch E). (a) Quizzes never auto-advance: quiz_ui.gd `_finish()` lost
   its timer; the feedback stays until E / Enter / Space or the `nextb` "NEXT ▶ (E)" button, and only after `FB_GUARD_MS`
   (400 ms, `fb_ready()`) so the Enter that sent a typed answer can't skip it. Dev code that used to wait for the timer now
   calls `quiz._go_on()` (lessons teachtest, hoca hocashots, review test, main lessontest/autoplay). `--teachcheck` runs
@@ -401,6 +420,7 @@ Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on to
 
 ## Log
 
+- 2026-12-14 Claude (10.6 builder): PEKİŞTİR — old misses migrate, reachable drops, contrast drills, ı/i ü/u pairs, on-time XP, diary, 31 personal sentences. teachcheck bad=0, goblintest bad=0, full --cfplay x2, boot close/reload clean.
 - 2026-12-14 Claude (10.5.1 builder): MERT — quizzes wait for NEXT/E, Mert replaces Yıldız, NPC_LIST.md for Kaan's names/lore. teachcheck (incl. no auto-advance) bad=0, goblintest, --cfplay=units + full --cfplay, boot close/reload clean.
 - 2026-12-14 Claude (10.5 builder): ÖĞRET — research-based teaching (see Current state). teachcheck bad=0 (and 17 on the old JSON), goblintest bad=0, --cfplay=units bad=0, boot close/reload clean, shots via --learnshots.
 - 2026-12-14 Claude (10.4 builder): GÖREV — 16 more unit quests + 5 mission puzzle steps (see Current state). Full --cfplay: 8 old + 32 unit quests DONE,

@@ -516,8 +516,8 @@ func _street(x: float, z: float, spread := 0.0) -> Vector3:
 		var px := x + (randf_range(-r, r) if r > 0 else 0.0)
 		var pz := z + (randf_range(-r, r) if r > 0 else 0.0)
 		var y := _ground(px, pz)
-		if y < 1.6 and not _wet(px, pz) and _open(px, pz): return Vector3(px, y, pz)
-	return Vector3(x, _ground(x, z), z)
+		if y < 1.6 and not _wet(px, pz) and _open(px, pz) and Shops.body_free(px, y, pz): return Vector3(px, y, pz)      # 10.6: + props
+	return Shops.reach_spot(Vector3(x, _ground(x, z), z))
 
 func spawn_pickup(type: String, at: Vector3, respawn := 100.0, mission := false) -> Dictionary:
 	# weapons lying around and loot ammo are Arsenal's pickups (it gives, repairs and counts them)

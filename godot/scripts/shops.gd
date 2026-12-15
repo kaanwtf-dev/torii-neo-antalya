@@ -131,6 +131,37 @@ static func ground_y(x: float, z: float, from := 60.0, mask := Props.NOT_PROPS) 
 	var hit := me.world.get_world_3d().direct_space_state.intersect_ray(q)
 	return hit.position.y if hit else 0.0
 
+# 10.6: is a standing body's worth of room free at (x, g, z)? Props count here (she collides with benches, planters
+# and stalls, monsters don't, so a monster can die standing INSIDE one and drop its loot where she can never get).
+static var _bprobe: BoxShape3D
+static func body_free(x: float, g: float, z: float) -> bool:
+	if me == null or me.world == null or not me.world.is_inside_tree(): return true
+	if _bprobe == null: _bprobe = BoxShape3D.new(); _bprobe.size = Vector3(.8, 1.3, .8)
+	var q := PhysicsShapeQueryParameters3D.new(); q.shape = _bprobe
+	q.collision_mask = 0xFFFFFFFF & ~Enemy.LAYER
+	q.transform = Transform3D(Basis(), Vector3(x, g + .35 + .65, z))
+	if me.torii is CollisionObject3D: q.exclude = [me.torii.get_rid()]
+	for h in me.world.get_world_3d().direct_space_state.intersect_shape(q, 4):
+		if h["collider"] is CharacterBody3D: continue        # walkers move on; only fixed things count
+		return false
+	return true
+
+# 10.6: the floor point nearest `at` that a player can stand on and walk to: walkable map cell, dry, no wall or prop
+# at body height, and level with where it fell (not up on a roof or a stall). Nothing near? Her own feet.
+static func reach_spot(at: Vector3) -> Vector3:
+	var mask := Props.NOT_PROPS & ~Enemy.LAYER
+	for ring in 12:
+		var rad := ring * .7
+		var n := 1 if ring == 0 else 8 + ring * 2
+		for k in n:
+			var q := Vector2(at.x, at.z) + (Vector2.from_angle(TAU * k / n) * rad if ring > 0 else Vector2.ZERO)
+			if q.x < 400.0 and not CityMap.is_walkable(q.x, q.y): continue
+			var g := ground_y(q.x, q.y, at.y + 2.0, mask)
+			if absf(g - at.y) > 1.0: continue
+			if body_free(q.x, g, q.y): return Vector3(q.x, g, q.y)
+	if me and is_instance_valid(me.torii): return (me.torii as Node3D).global_position
+	return at
+
 static func panel_box(col: Color, alpha := .96) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new(); sb.bg_color = Color(.07, .04, .13, alpha); sb.border_color = col
 	sb.set_border_width_all(2); sb.set_corner_radius_all(12); sb.set_content_margin_all(14)

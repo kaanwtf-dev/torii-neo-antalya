@@ -864,7 +864,8 @@ func _drop_roll(st: Dictionary, e) -> void:
 		var at: Vector3 = (e as Node3D).global_position if is_instance_valid(e) else torii.global_position
 		# 10.3: the floor under the monster, never a monster's head (the ray used to land on the dying one or a
 		# neighbour, and the glass then hung in the air out of her reach, so the quest could not finish)
-		var n := Shops.me.drop_item(str(st["item"]), Vector3(at.x, Shops.ground_y(at.x, at.z, at.y + 2.0, Props.NOT_PROPS & ~Enemy.LAYER), at.z), _on_item, true)
+		# 10.6: and never inside a prop (a bench, a planter) the monster stood in: nudged to the nearest floor she can reach
+		var n := Shops.me.drop_item(str(st["item"]), Shops.reach_spot(Vector3(at.x, Shops.ground_y(at.x, at.z, at.y + 2.0, Props.NOT_PROPS & ~Enemy.LAYER), at.z)), _on_item, true)
 		for c in n.get_children(): if c is Label3D: (c as Label3D).text = str(st.get("emo", "✨"))
 		hud.toast("%s It dropped a [b]%s[/b]! Pick it up." % [st.get("emo", "✨"), st["word"][0] if st.has("word") else st["item"]], 2.5)
 	else:

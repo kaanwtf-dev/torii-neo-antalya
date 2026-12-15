@@ -41,6 +41,7 @@ func setup(p: CharacterBody3D, h: Hud, q: QuizUI) -> void:
 		if a == "--teachcheck": _teach_check.call_deferred()
 		if a.begins_with("--hintshots="): _hint_shots.call_deferred(a.substr(12))
 		if a.begins_with("--learnshots="): _learn_shots.call_deferred(a.substr(13))
+		if a.begins_with("--pekshots="): Pekistir.shots.call_deferred(self, a.substr(11))
 
 func _skip_clicked() -> void:
 	if (active or pend) and not skipping and not _boxed(): try_skip()
@@ -99,7 +100,12 @@ func next_lesson() -> void:
 		var L2: Dictionary = ls.pick_random()
 		hud.toast("📖 Unit %d pratiği — you've had all three lessons, so this is revision." % unit(), 6.0)
 		var rev := func():
-			quiz.run(Sehir.mix(build_session(L2).slice(0, 6)), func(_s):      # Sehir.mix: a city word she learned leads it
+			var rq: Array = Sehir.mix(build_session(L2).slice(0, 6))      # Sehir.mix: a city word she learned leads it
+			var cq := Pekistir.due_q(unit(), int(Time.get_unix_time_from_system()))     # 10.6: + a contrast drill when one is due
+			if not cq.is_empty(): rq.append(cq)
+			var du := unit(); var dy := Pekistir.diary_add(rq, du)           # 10.6: + the unit's diary line, once
+			quiz.run(rq, func(_s):
+				if dy: Pekistir.diary_done(du, _s, hud)
 				xp(20); SaveBridge.write()
 				hud.toast("✍️ Revision done — +20 XP · Unit %d %s %d%%. Finish Kaan's mission to reach Unit %d." % [unit(), Teach.bar(Teach.mastery(unit())), Teach.mastery(unit()), unit() + 1], 7.0),
 				"✍️ UNIT %d REVISION" % unit(), true)
@@ -119,7 +125,10 @@ func _lesson_body(L: Dictionary) -> void:
 	var lines: Array = ["[b]%s %s[/b]" % [L["v"], L["t"]]]
 	lines.append_array(L["lines"])
 	var go := func():
-		quiz.run(build_session(L), func(score):
+		var qs := build_session(L)
+		var dy := int(L["part"]) >= unit_lessons(int(L["u"])).size() and Pekistir.diary_add(qs, int(L["u"]))     # 10.6: the last lesson ends with the diary line
+		quiz.run(qs, func(score):
+			if dy: Pekistir.diary_done(int(L["u"]), score, hud)
 			xp(25); var rw := _reward(); _finish_lesson()
 			hud.toast("🎓 Unit %d, part %d complete! +25 XP · %s · mastery %s %d%%" % [L["u"], L["part"], rw, Teach.bar(Teach.mastery(L["u"])), Teach.mastery(L["u"])], 7.5),
 			"📖 UNIT %d · PART %d/3" % [L["u"], L["part"]])
@@ -249,8 +258,10 @@ func _on_answer(ok: bool, q: Dictionary) -> void:
 	var missed: Array = SaveBridge.data["missed"] if SaveBridge.data.get("missed") is Array else []
 	# 10.5: an answer that leaned on a big hint, the retry or matched only without the dots = seen, not learned
 	var credit: bool = not q.get("gave", false)
-	if q.get("srs") is String: Review.mark(q["srs"], ok, credit)        # 8.5: the word's Leitner box
-	if q.get("pat") is String: Review.mark("§" + str(q["pat"]), ok, credit)    # 10.5: the suffix pattern has its own box
+	var on_time := false                                                 # 10.6: a due review answered in its window
+	if q.get("srs") is String: on_time = Review.mark(q["srs"], ok, credit) or on_time        # 8.5: the word's Leitner box
+	if q.get("pat") is String: on_time = Review.mark("§" + str(q["pat"]), ok, credit) or on_time    # 10.5: the suffix pattern has its own box
+	if on_time: Pekistir.on_time(hud)
 	if q.get("u") is int: Teach.mark(q["u"], ok)               # 8.7: the unit's mastery %
 	var day := Time.get_date_string_from_system()
 	if ok:
@@ -342,6 +353,8 @@ func practice_q() -> Dictionary:
 		picks.append(Teach.drill_of(pk[0], pk[1]))
 	var due := Review.met_words().filter(func(w): return Review.due(str(w["tr"])) <= now)
 	if due.size(): picks.append(_vocab_q([due.pick_random()]))
+	var cq := Pekistir.due_q(u, now)                       # 10.6: a contrast drill (-di/-miş, -de/-den/-e, ı/i ü/u) when its box is due
+	if not cq.is_empty(): picks.append(cq)
 	if picks.is_empty():
 		var pp: Array = data["POOLS"].get(str(randi_range(1, u)), [])
 		if pp.size():
@@ -449,6 +462,7 @@ func _teach_check() -> void:
 	if h != "": bad += 1; print("TEACHCHECK BAD hoca ", h)
 	bad += data_check()
 	bad += await noadv_check()
+	bad += Pekistir.check(self)                    # 10.6: old misses, contrast drills, pairs, diary, on-time, personal lines
 	print("TEACHCHECK bad=", bad)
 	get_tree().quit()
 

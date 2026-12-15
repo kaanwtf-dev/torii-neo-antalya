@@ -26,7 +26,7 @@ const PINK := Color("ff5fa2")
 const CYAN := Color("7bf7ff")
 const GOLD := Color("ffd66b")
 const PURP := Color("b06bff")
-var GAME_VER := "ALPHA 10.5.1 · MERT"
+var GAME_VER := "ALPHA 10.6 · PEKİŞTİR"
 var PATCHES: Array = []
 var _gpatches := 0                     # how many of PATCHES are Godot notes (shown in full)
 var torii: CharacterBody3D
@@ -577,6 +577,7 @@ func _guide_list() -> Array:
 	out.append(Sehir.guide())             # 📖 reading the city (8.3)
 	out.append(Tarih.guide())             # 📜 history plaques (9.4)
 	out.append(Review.guide())            # 🔁 remembering words (8.5)
+	out.append(Pekistir.guide())          # 🥊 contrast drills + 📔 diary (10.6)
 	out.append({"id": "treecafe", "ic": "☕", "n": "Tree House Cafe", "t": "AĞAÇ EV KAFE · TREE HOUSE CAFE", "l": [
 		"Behind the Ziggurat, across the back street and next to the car park, a cafe is built round a big old tree: a counter on the grass, stairs up to a deck in the branches, lanterns at night. They say the plane tree was here before the city: Elif's grandmother wouldn't let them cut it, so she built her cafe round it.",
 		"At the counter press [b]E[/b] and order [b]in Turkish[/b]: pick the right sentence, like [b]Bir kahve, lütfen[/b] (one coffee, please) or [b]Bir kahve alabilir miyim?[/b] (can I have a coffee?). A wrong one gets a funny answer and you try again.",

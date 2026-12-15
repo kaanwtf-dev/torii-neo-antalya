@@ -46,6 +46,12 @@ Tick an item `[x]` with the version that did it. Queue order: easy and quick fir
 - [x] Quizzes: after a right or wrong answer it moves on to the next question by itself, so she can't read the feedback at the bottom (seen in the LEARN TEST typing quiz: "Not yet — one more try! The ending copies the last vowel..."). Never auto-advance: she moves on herself (E / Enter / a NEXT button), in every quiz kind. (10.5.1) (done in 10.5.1)
 - [ ] After MERT: make Kaan a list of ALL NPCs (name, where, role, current lore). He'll send new names and lore; then rewrite each NPC's lore from what he says while keeping what's already built. (list made in 10.5.1: NPC_LIST.md, 106 numbered entries; waiting for Kaan's names/lore)
 
+### Batch F: "do the other stuff for now" (2026-12-14 night; NPC list waits for Kaan)
+- [x] Old saved misses from before 10.5 still keep wrong accepted answers (e.g. oturardım): migrate them to the fixed data. (10.6) (done in 10.6)
+- [x] --cfplay flake: a u05_ipek drop landed at y 0.7 on something near (-111,-68) the bot couldn't reach. Make drop placement always reachable. (10.6) (done in 10.6)
+- [x] Research leftovers: end-of-unit diary sentence, -di/-miş and -de/-den/-e contrast mini-games, ı/i + ü/u listening pairs, XP for reviews done on time, more example sentences about Torii, Bandit and Kaan. (10.6) (done in 10.6)
+- [ ] Puzzle steps in more main missions (5 of 20 have one). (10.7)
+
 ### Standing rules from this day
 - Near the usage limit: pause the run and restart it automatically after the reset.
 - He may add more tasks at any time. Never drop or shorten earlier ones. Queue by difficulty and time, easy first.

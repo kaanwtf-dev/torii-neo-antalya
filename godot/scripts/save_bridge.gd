@@ -114,6 +114,7 @@ static func migrate() -> void:
 	if not (data.get("unit") is int or data.get("unit") is float) or get_i("unit") < 1:
 		var ms: Array = _missions_data()["missions"]
 		data["unit"] = int(ms[clampi(get_i("next"), 0, ms.size() - 1)].get("unit", 1)); data["ul"] = 0
+	Pekistir.refresh_missed(data)          # 10.6: saved mistakes get today's (fixed) answers
 
 # ---- 7.2's SAVE & LOAD: a save file is the raw save JSON, a transfer code is the same JSON in base64 ----
 static func file_name() -> String:

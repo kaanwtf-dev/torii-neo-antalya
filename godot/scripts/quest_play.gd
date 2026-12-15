@@ -528,7 +528,7 @@ static func _pick(id: String, st: Dictionary) -> void:
 		var i1: int = Q.r.get("i", 0)
 		presses += 1; await key(KEY_E)
 		for i in 10: await step(false)
-		if Q.qa.get("step", 0) == i0 and int(Q.r.get("i", 0)) == i1: _say("  E at spot %d did nothing (%.1f m away, prompt '%s', overlay %s, dy %.1f)" % [k, flat(p.global_position, g.global_position), Q.prompt(p), str(Overlay._open), g.global_position.y - p.global_position.y])
+		if Q.qa.get("step", 0) == i0 and int(Q.r.get("i", 0)) == i1: _say("  E at spot %d did nothing (%.1f m away, prompt '%s', overlay %s, dy %.1f, quiz %s '%s', choice %s, hoca %s)" % [k, flat(p.global_position, g.global_position), Q.prompt(p), str(Overlay._open), g.global_position.y - p.global_position.y, QuizUI.open, Lessons.me.quiz.tag.text if Lessons.me else "", hud._choice != null, HocaGoblin.me.state if HocaGoblin.me else "-"])
 	_say("%-8s PUZZLE %s in %.1f s · %d presses of E (%d needed) · %.0f m" % [id, "solved" if Q.qa.get("step", 0) != i0 or Q._done(id) == 1 else "NOT solved", clock - t0, presses, (st["order"] as Array).size(), dist])
 
 # 10.0 a replay: ask the replay NPC (Mert since 10.5.1), take the first mission on her list, play it to the end (goto, kill, collect, return),

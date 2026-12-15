@@ -128,13 +128,17 @@ static func met(tr: String) -> void:
 # a quiz answer about this word, from anywhere (lessons.gd _on_answer reads q.srs). 10.5: credit = false when the answer
 # leaned on a big hint (the split, letters, a wrong answer taken away) or only matched without the dots: it counts as
 # "seen", the box stays and it comes back in 10 minutes. Keys starting with § are suffix patterns (§lAr), not words.
-static func mark(tr: String, ok: bool, credit := true) -> void:
+# 10.6: returns true when a right, unhinted answer came while the item was due and not long overdue (its window: the
+# box's own wait, at least a day). lessons.gd pays a small on-time bonus for it; late or early never costs anything.
+static func mark(tr: String, ok: bool, credit := true) -> bool:
 	var b := box(tr)
+	var d := due(tr); var now := _now()
+	var on_time := ok and credit and _srs().has(tr) and d <= now and now - d <= maxi(86400, int(WAIT[b - 1]))
 	if ok and not credit:
-		_srs()[tr] = [b, _now() + 600]; return
+		_srs()[tr] = [b, _now() + 600]; return false
 	b = mini(TOP, b + 1) if ok else maxi(1, b - 1)
 	_srs()[tr] = [b, _now() + (WAIT[b - 1] if ok else 300)]
-	if not ok: return
+	if not ok: return false
 	var mastered := 0
 	for k in _srs(): if not str(k).begins_with("§") and box(str(k)) >= 5: mastered += 1
 	var paid := SaveBridge.get_i("srsi")
@@ -142,6 +146,7 @@ static func mark(tr: String, ok: bool, credit := true) -> void:
 		SaveBridge.data["srsi"] = paid + 1
 		SaveBridge.data["int"] = SaveBridge.get_i("int") + 1
 		if me and me.hud: me.hud.toast("🧠 +1 INT — %d words fully learned (★★★★★)! Every INT point is +8%% XP." % mastered, 7.0)
+	return on_time
 
 static func level() -> int: return clampi(SaveBridge.get_i("rvset", 1), 0, 2)
 static func level_label() -> String: return "🔁 WORD REVIEW: %s" % ["OFF", "SOME", "MORE"][level()]

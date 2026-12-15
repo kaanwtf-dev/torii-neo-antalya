@@ -129,7 +129,9 @@ func _fade() -> void:
 func _yes() -> void:
 	if state != "prompt": return
 	_close_prompt(); _declines = 0; state = "lesson"; _extra = 0; panel.visible = false
-	var plan := plan_for(pend); pend = {}
+	var plan := plan_for(pend)
+	(plan["quiz"] as Array).append_array(Pekistir.hoca_extra(pend, Lessons.me.unit() if Lessons.me else 1))     # 10.6: contrast items
+	pend = {}
 	quiz.show_lesson("🧙 HOCA'NIN DERSİ · THE GOBLIN'S LESSON", plan["rule"], func():
 		quiz.show_dialogue({"s": "🧙", "t": "örnekler · examples", "l": plan["ex"]}, func():
 			quiz.run(plan["quiz"], _done, "🧙 HOCA'NIN QUİZİ · MINI QUIZ"))
