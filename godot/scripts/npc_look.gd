@@ -23,6 +23,10 @@ const ACC := ["c03030", "2a2a30", "e8e0cc", "3a5a90", "c8a040", "3c6a3c", "7a2c3
 const SCARF := ["7a2c34", "2c3e64", "c0963c", "56663a", "e8e0cc", "8a5a8a", "3a3a40", "c87850"]
 
 # a look: everything the person wears, from the seed. kind "male"/"female"; sc < .8 = a kid; hint from a name.
+# 10.5.1 MERT (mert.gd): his own clothes; the moustache, cigarette, pack and lighter come from mert.gd
+const MERT := {"age": "adult", "build": 2, "h": 1.02, "skin": "dcb48e", "hair": "short", "hair_c": "24201e", "hat": "", "glasses": "",
+	"beard": "", "bag": "", "coat": "", "body_c": "7a2c34", "arms_c": "7a2c34", "legs_c": "24304a", "skirt": "", "stoop": 0.0, "slow": 1.0}
+
 static func roll(kind: String, look: int, sc: float, hint := "") -> Dictionary:
 	var r := RandomNumberGenerator.new(); r.seed = hash(look * 7919 + (1 if kind == "female" else 0))
 	var man := kind == "male"
@@ -82,6 +86,7 @@ static func roll(kind: String, look: int, sc: float, hint := "") -> Dictionary:
 	L.bag_c = ([JACKETS, ACC][r.randi() % 2] as Array)[r.randi() % 7]
 	L.stoop = r.randf_range(.18, .3) if age == "old" else 0.0
 	L.slow = r.randf_range(.72, .85) if age == "old" else (1.08 if age == "young" else 1.0)
+	if hint == "MERT": L.merge(MERT, true)
 	return L
 
 # apply a look to a freshly built person. model = the base's instance, tex = its outfit texture.

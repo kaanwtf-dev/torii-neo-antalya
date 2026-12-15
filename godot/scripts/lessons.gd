@@ -448,8 +448,57 @@ func _teach_check() -> void:
 	var h := plan_check()
 	if h != "": bad += 1; print("TEACHCHECK BAD hoca ", h)
 	bad += data_check()
+	bad += await noadv_check()
 	print("TEACHCHECK bad=", bad)
 	get_tree().quit()
+
+# 10.5.1: no quiz answer moves on by itself. Answers a real quiz every way (wrong, the typed nudge, a typed miss,
+# a typed right, a tile build), waits longer than the old auto-advance timers (8 s), checks the same question is
+# still up; a key pressed inside the guard does nothing; E / Enter / Space / the NEXT button move on.
+func noadv_check() -> int:
+	var tree := get_tree(); var bad := 0
+	var key := func(k: Key):
+		var ev := InputEventKey.new(); ev.keycode = k; ev.pressed = true; quiz._unhandled_input(ev)
+	var still := func(what: String, n: int, wait: float) -> int:
+		await tree.create_timer(wait).timeout
+		if not (QuizUI.open and quiz.lock and quiz.score.size() == n):
+			print("TEACHCHECK BAD auto-advance after ", what, " open=", QuizUI.open, " lock=", quiz.lock, " answered=", quiz.score.size()); return 1
+		return 0
+	var mc := Teach.drill(1, 0); mc.erase("hard"); mc.erase("tiles")
+	var ty: Dictionary = (Teach.drill(1, 0)["hard"] as Dictionary).duplicate(); var ty2 := ty.duplicate()
+	var bq := Teach.build_q(1)
+	_streak_off()
+	quiz.run([mc, ty, ty2, bq], func(_s): pass, "NOADV CHECK")
+	await tree.create_timer(.8).timeout
+	quiz._pick((int(quiz.cur["a"]) + 1) % (quiz.cur["opts"] as Array).size())     # wrong
+	key.call(KEY_E)                                                                  # inside the guard: nothing
+	bad += await still.call("a wrong pick (+E inside the guard)", 1, 8.6)
+	key.call(KEY_E)
+	if quiz.lock or quiz.score.size() != 1: bad += 1; print("TEACHCHECK BAD E did not move on")
+	await tree.create_timer(.8).timeout
+	quiz.fill.text = "xyz"; quiz._submit_fill()                                      # the nudge: same question, no answer yet
+	await tree.create_timer(1.0).timeout
+	if quiz.lock or quiz.score.size() != 1 or not quiz.fill.visible: bad += 1; print("TEACHCHECK BAD the nudge moved on")
+	quiz.fill.text = "xyz"; quiz._submit_fill(); key.call(KEY_ENTER)                 # a typed miss + the same Enter
+	bad += await still.call("a typed miss (+Enter)", 2, 8.6)
+	quiz.nextb.pressed.emit()
+	if quiz.lock or quiz.score.size() != 2: bad += 1; print("TEACHCHECK BAD NEXT button did not move on")
+	await tree.create_timer(.8).timeout
+	var acc: Array = quiz.cur["answer"] if quiz.cur["answer"] is Array else [quiz.cur["answer"]]
+	quiz.fill.text = str(acc[0]); quiz._submit_fill()                                 # typed right
+	bad += await still.call("a typed answer", 3, 5.0)
+	key.call(KEY_SPACE)
+	await tree.create_timer(.8).timeout
+	if quiz.cur.get("kind") == "order":
+		quiz.picked = (quiz.cur["words"] as Array).duplicate(); quiz.pool = []; quiz._submit_order()
+		bad += await still.call("a tile build", 4, 5.0)
+		key.call(KEY_E)
+	else: bad += 1; print("TEACHCHECK BAD expected the tile question, got ", quiz.cur.get("kind"))
+	if QuizUI.open: bad += 1; print("TEACHCHECK BAD the last E did not close the quiz")
+	print("TEACHCHECK no auto-advance: %s" % ("ok" if bad == 0 else "BAD"))
+	return bad
+
+func _streak_off() -> void: quiz._streak = 0; quiz._misses = 0
 
 # 10.5: the kinds of data bug the research found (docs/TEACHING_RESEARCH.md, section d), so they can't come back:
 # twin WORDS, a typed answer that builds a non-word, a blank that hides an apostrophe, a hint word "(niyet)" the
@@ -532,15 +581,15 @@ func _teach_test(dir: String) -> void:
 	await shot.call("t_drill")
 	quiz._pick((int(quiz.cur["a"]) + 1) % (quiz.cur["opts"] as Array).size())       # wrong on purpose: the why
 	await shot.call("t_drill_wrong")
-	while quiz.cur.get("kind") != "mc" or quiz.lock: await tree.process_frame
+	while quiz.cur.get("kind") != "mc" or quiz.lock: quiz._go_on(); await tree.process_frame
 	quiz._pick((int(quiz.cur["a"]) + 1) % (quiz.cur["opts"] as Array).size())       # 2nd miss → free hint next
-	while quiz.lock: await tree.process_frame
+	while quiz.lock: quiz._go_on(); await tree.process_frame
 	await shot.call("t_build_freehint")
 	quiz.picked = (quiz.cur["words"] as Array).duplicate(); quiz.pool = []; quiz._submit_order()
-	while quiz.lock: await tree.process_frame
+	while quiz.lock: quiz._go_on(); await tree.process_frame
 	for n in 2:
 		quiz._pick(int(quiz.cur["a"]))
-		while quiz.lock: await tree.process_frame
+		while quiz.lock: quiz._go_on(); await tree.process_frame
 	await shot.call("t_harder")
 	print("TEACHTEST streak item kind=", quiz.cur.get("kind"), " hp ", hp0, " -> ", torii.hp, " um=", SaveBridge.data.get("um"))
 	quiz.queue = []; quiz._next()

@@ -853,7 +853,7 @@ func _advance_unit(nx: int) -> void:
 	if m.is_empty(): start(nx)
 
 # ---------------------------------------------------------------- 10.0 TEKRAR: replay a finished mission
-# Offered by Öğretmen Yıldız (the 🔁 teacher by HOME, quests.json "tekrar") and the quest log (J). Harder: more monsters
+# Offered by Mert (10.5.1; Öğretmen Yıldız before: the 🔁 man by HOME, quests.json "tekrar") and the quest log (J). Harder: more monsters
 # to beat (x1.5), tougher ones (x1.5 HP, x1.25 hits, 30% elite), a deliver clock a quarter shorter. The story stays
 # where it was: next / mid / unit are never touched, and the step she was on starts again afterwards (after a quit the
 # save still holds the story's own mission). Pays 40% of the first clear's XP + a little lira, then a quiz of that unit:
@@ -883,7 +883,10 @@ func _rp_count(id: String) -> int:
 	return int(d.get(id, 0)) if d is Dictionary else 0
 
 # the menu: 6 missions a page, then "more" and "later"
-func replay_menu(page := 0, who := "ÖĞRETMEN YILDIZ 🔁") -> void:
+const REPLAY_WHO := "MERT 🔁"
+const REPLAY_OFFER := "[i]Bir daha mı? Film gibi: ikinci seferde daha güzel![/i] [color=#bfb0e0](Again? Like a film: it's better the second time!)[/color]"
+func replay_menu(page := 0, who := REPLAY_WHO, offer := "") -> void:
+	if offer == "": offer = REPLAY_OFFER
 	if not rp.is_empty():
 		hud.choose(who, "🔁 You are replaying [b]%s[/b]. Stop it? [i](No reward, the story carries on.)[/i]" % m.get("title", ""), ["Devam! (keep going)", "Bırak (stop the replay)"],
 			func(k):
@@ -903,10 +906,10 @@ func replay_menu(page := 0, who := "ÖĞRETMEN YILDIZ 🔁") -> void:
 		labels.append("%s · Unit %d%s" % [str(M[i]["title"]).replace("MISSION ", "M"), int(M[i]["unit"]), (" · 🔁×%d" % n) if n > 0 else ""])
 	if pages > 1: labels.append("▶ more (%d/%d)" % [page + 1, pages])
 	labels.append("✕ Sonra (later)")
-	hud.choose(who, "🔁 [b]Tekrar yapmak ister misin?[/b] [i](Do you want to do one again?)[/i]\nHarder monsters, a tighter clock, and a quiz of that unit's words you missed. [color=#bfb0e0](Less XP and lira than the first time.)[/color]", labels,
+	hud.choose(who, offer + "\n🔁 [b]Tekrar yapmak ister misin?[/b] [i](Do you want to do one again?)[/i]\nHarder monsters, a tighter clock, and a quiz of that unit's words you missed. [color=#bfb0e0](Less XP and lira than the first time.)[/color]", labels,
 		func(k):
 			if k >= 0 and k < sl.size(): start_replay(int(sl[k]))
-			elif pages > 1 and k == sl.size(): replay_menu(page + 1, who))
+			elif pages > 1 and k == sl.size(): replay_menu(page + 1, who, offer))
 
 func start_replay(i: int) -> void:
 	if replay_block() != "" or i < 0 or i >= M.size(): return
@@ -956,7 +959,7 @@ func _replay_done() -> void:
 	Bus.emit_ev("replay_done", {"id": str(mm["id"])})
 	var qs := replay_quiz(int(mm["unit"]))
 	if qs.size() > 0:
-		get_tree().create_timer(2.5).timeout.connect(func(): phone("ÖĞRETMEN YILDIZ 🔁", ["Aferin! 🔁 Now the words of [b]Unit %d[/b], the ones you missed first. 📘" % int(mm["unit"])], func():
+		get_tree().create_timer(2.5).timeout.connect(func(): phone(REPLAY_WHO, ["[i]Aferin! Tarantino bile beğenirdi.[/i] 🎬 (Well done! Even Tarantino would like it.) Buhah! 🔁 Now the words of [b]Unit %d[/b], the ones you missed first. 📘" % int(mm["unit"])], func():
 			lessons.quiz.run(qs, func(_s): SaveBridge.write(), "🔁 TEKRAR · UNIT %d" % int(mm["unit"]))))
 
 # her missed questions from that unit first (up to 3), a suffix drill, then pool questions she hasn't missed: 6 in all

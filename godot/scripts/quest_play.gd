@@ -34,6 +34,7 @@ static func run(main: Node, pl: CharacterBody3D, h: Hud, arg: String) -> void:
 	_box = PhysicsShapeQueryParameters3D.new(); var sh := BoxShape3D.new(); sh.size = Vector3(.7, 1.3, .7); _box.shape = sh
 	_box.collision_mask = p.collision_mask; _box.exclude = [p.get_rid()]
 	if arg == "shots": await _shots(); tr.root.propagate_notification(Node.NOTIFICATION_WM_CLOSE_REQUEST); return
+	if arg == "mert": await _mert_shots(); tr.root.propagate_notification(Node.NOTIFICATION_WM_CLOSE_REQUEST); return
 	if arg == "spots": _spots(); print("CFPLAY done bad=%d" % bad); tr.root.propagate_notification(Node.NOTIFICATION_WM_CLOSE_REQUEST); return
 	var ids: Array = (ALL + UNITS()) if arg == "" else (UNITS() if arg == "units" else Array(arg.split(",")))
 	for id in ids:
@@ -91,7 +92,7 @@ static func _snap_pts(qid: String, pts: Array, snap: Dictionary) -> void:
 			if got: break
 		if not got: bad += 1; _say("SPOT %s/%s (%.1f, %.1f) nothing open within 15 m" % [qid, pt[0], x, z])
 
-# --cfplay=shots --shotdir=DIR (windowed): the lamp puzzle, the sign puzzle, a drop, Yıldız's replay list, the quest log
+# --cfplay=shots --shotdir=DIR (windowed): the lamp puzzle, the sign puzzle, a drop, Mert's replay list, the quest log
 static func _snapshot(name: String) -> void:
 	var dir := "user://"
 	for a in OS.get_cmdline_user_args(): if a.begins_with("--shotdir="): dir = a.substr(10)
@@ -141,10 +142,47 @@ static func _shots() -> void:
 	quiet(); await _snapshot("drop")
 	Q.abandon()
 	var G := Q._giver("tekrar"); var gp := Vector3(G["x"], 0, G["z"])
-	_stand(gp + Vector3(1.5, 0, 2.5), gp); await _snapshot("yildiz")
+	_stand(gp + Vector3(1.5, 0, 2.5), gp); await _snapshot("mert")
 	Missions.me.replay_menu(); await _snapshot("replay_menu")
 	hud._pick_choice(-1); Overlay.reset()
 	Q.toggle_log(); await _snapshot("questlog")
+
+# --cfplay=mert --shotdir=DIR (windowed, 10.5.1): Mert up close (moustache, cigarette, pack), mid-fart, at game
+# distance, and his replay menu
+static func _mert_shots() -> void:
+	var Q := Quests.me; var M: Mert = Q.mert
+	if M == null: _say("no Mert"); bad += 1; return
+	var n := M.n; var fwd := n.global_transform.basis.z.normalized(); var side := fwd.cross(Vector3.UP).normalized()
+	_stand(n.global_position + fwd * 4.0 + side * 1.5, n.global_position)
+	quiet(); Overlay.reset()
+	var cam := Camera3D.new(); cam.fov = 40.0; cam.near = .05; p.get_parent().add_child(cam)
+	var head := n.global_position + Vector3(0, 1.93, 0)
+	cam.global_position = head + fwd * 1.3 + side * .35 + Vector3(0, .02, 0); cam.look_at(head - Vector3(0, .2, 0)); cam.current = true
+	M._drag = 99.0; M._zip = 99.0; M._fart = 99.0
+	await _snapshot("mert_face")
+	cam.global_position = n.global_position + fwd * 2.3 + side * .5 + Vector3(0, 1.5, 0); cam.look_at(n.global_position + Vector3(0, 1.3, 0))
+	M.flip(); for i in 8: await tr.process_frame
+	await _snapshot("mert_body_zippo")
+	cam.global_position = n.global_position + fwd * 1.0 + side * 4.2 + Vector3(0, 1.6, 0); cam.look_at(n.global_position + Vector3(0, 1.3, 0))
+	M.fart(); for i in 20: await tr.physics_frame
+	await _snapshot("mert_fart")
+	cam.current = false; cam.queue_free()
+	if p.has_method("snap_camera"): p.call("snap_camera")
+	M.drag(); for i in 90: await tr.physics_frame
+	await _snapshot("mert_game_distance")
+	Missions.me.replay_menu(0, Q._giver("tekrar")["name"], Q._bb(str(Q._giver("tekrar").get("offer", "")))); await _snapshot("mert_replay_menu")
+	hud._pick_choice(-1); Overlay.reset()
+	var qz: QuizUI = Lessons.me.quiz                          # 10.5.1: a typed answer's feedback stays up until she moves on
+	var ty: Dictionary = (Teach.drill(1, 0)["hard"] as Dictionary).duplicate()
+	qz.run([ty, Teach.drill(1, 1)], func(_s): pass, "📖 LEARN TEST")
+	if qz._gate: qz._t_open = 0; qz._gate_go()
+	for i in 50: await tr.physics_frame
+	qz.fill.text = "xyz"; qz._submit_fill(); await _snapshot("quiz_nudge")
+	qz.fill.text = "xyz"; qz._submit_fill()
+	await tr.create_timer(9.0).timeout
+	await _snapshot("quiz_feedback_still_up_after_9s")
+	_say("quiz after 9 s: open %s lock %s answered %d" % [QuizUI.open, qz.lock, qz.score.size()])
+	qz.skip_all(); qz.queue = []; qz._go_on()
 
 static func _say(t: String) -> void: print("PLAY " + t)
 static func flat(a: Vector3, b: Vector3) -> float: return Vector2(a.x - b.x, a.z - b.z).length()
@@ -493,7 +531,7 @@ static func _pick(id: String, st: Dictionary) -> void:
 		if Q.qa.get("step", 0) == i0 and int(Q.r.get("i", 0)) == i1: _say("  E at spot %d did nothing (%.1f m away, prompt '%s', overlay %s, dy %.1f)" % [k, flat(p.global_position, g.global_position), Q.prompt(p), str(Overlay._open), g.global_position.y - p.global_position.y])
 	_say("%-8s PUZZLE %s in %.1f s · %d presses of E (%d needed) · %.0f m" % [id, "solved" if Q.qa.get("step", 0) != i0 or Q._done(id) == 1 else "NOT solved", clock - t0, presses, (st["order"] as Array).size(), dist])
 
-# 10.0 a replay: ask Öğretmen Yıldız, take the first mission on her list, play it to the end (goto, kill, collect, return),
+# 10.0 a replay: ask the replay NPC (Mert since 10.5.1), take the first mission on her list, play it to the end (goto, kill, collect, return),
 # then check the story is back on the same mission, no story field moved, and the unit quiz came up
 static func _replay(want := "") -> void:
 	var M := Missions.me; var Q := Quests.me
@@ -522,7 +560,7 @@ static func _replay(want := "") -> void:
 			if hud._choice: hud._pick_choice(0)
 			elif Overlay.any(): hud.skip_say()
 			if not M.rp.is_empty(): break
-	if M.rp.is_empty(): _say("replay: Yıldız never started one (block: '%s', list %s)" % [M.replay_block(), str(M.replayable())]); bad += 1; return
+	if M.rp.is_empty(): _say("replay: Mert never started one (block: '%s', list %s)" % [M.replay_block(), str(M.replayable())]); bad += 1; return
 	var rid := str(M.m["id"]); var t0 := clock; dist = 0.0; var cur := -1; var tstep := clock
 	_say("replay  %s started (story was %s)" % [rid, story_id])
 	while not M.rp.is_empty() and clock - t0 < 600.0:

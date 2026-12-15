@@ -431,7 +431,7 @@ func _dev_lessontest(L: Lessons, q: QuizUI, hud: Hud) -> void:
 			"fill": q.fill.text = str(q.cur["answer"][0] if q.cur["answer"] is Array else q.cur["answer"]); q._submit_fill()
 			"order": q.picked = q.cur["words"].duplicate(); q.pool = []; q._submit_order()
 			_: q._pick(int(q.cur["a"]))
-		await get_tree().create_timer(1.6).timeout
+		await get_tree().create_timer(1.6).timeout; q._go_on()
 	print("LESSONTEST answered ", n, " ul=", SaveBridge.data.get("ul"), " lesson=", SaveBridge.data.get("lesson"), " xp=", SaveBridge.data.get("xp"), " lvl=", SaveBridge.data.get("lvl"))
 	get_tree().quit()
 
@@ -463,6 +463,7 @@ func _dev_autoplay(M: Missions, p: CharacterBody3D, L: Lessons, q: QuizUI, hud: 
 					"fill": q.fill.text = str(q.cur["answer"][0] if q.cur["answer"] is Array else q.cur["answer"]); q._submit_fill()
 					"order": q.picked = q.cur["words"].duplicate(); q.pool = []; q._submit_order()
 					_: q._pick(int(q.cur["a"]))
+			else: q._go_on()                           # 10.5.1: feedback waits for a key now
 			continue
 		for e in get_tree().get_nodes_in_group("enemies"): if e.hp > 0 and e.dmg > 0: e.hit(9999)
 		var st: Dictionary = M._st()

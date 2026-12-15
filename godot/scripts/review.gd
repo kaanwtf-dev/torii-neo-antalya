@@ -399,7 +399,7 @@ func _dev_test(dir: String) -> void:
 		await tree.create_timer(.4).timeout
 		await shot.call("rv_" + k + "_fb")
 		print("REVIEWTEST ", k, " ", e["tr"], " box ", b0, " -> ", box(str(e["tr"])), " hp ", torii.hp)
-		while QuizUI.open: await tree.process_frame
+		while QuizUI.open: quiz._go_on(); await tree.process_frame
 		for i in 30:
 			hud.skip_say(); Menus.me.close_patch()
 			if LevelUp.me: LevelUp.me.close_tip()

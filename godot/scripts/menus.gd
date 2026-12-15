@@ -26,7 +26,7 @@ const PINK := Color("ff5fa2")
 const CYAN := Color("7bf7ff")
 const GOLD := Color("ffd66b")
 const PURP := Color("b06bff")
-var GAME_VER := "ALPHA 10.5 · ÖĞRET"
+var GAME_VER := "ALPHA 10.5.1 · MERT"
 var PATCHES: Array = []
 var _gpatches := 0                     # how many of PATCHES are Godot notes (shown in full)
 var torii: CharacterBody3D
@@ -515,7 +515,7 @@ func _guide_list() -> Array:
 		"Tap [b]Q[/b] or the mouse wheel = next weapon · [b]HOLD Q[/b] weapon wheel · [b]E[/b] talk, open, get on and off the bike",
 		"[b]1-0[/b] skills ([b]R[/b] is Dance Blast too) · [b]I[/b] bag & gear · [b]J[/b] quests · [b]H[/b] eat your best snack · [b]T[/b] take a photo",
 		"[b]C[/b] look behind · [b]G[/b] sunglasses · [b]V[/b] monster voices · [b]M[/b] music · [b]F11[/b] fullscreen · [b]P[/b] pause",
-		"Lessons and quizzes: [b]1-4[/b] to answer · [b]E[/b] next line · [b]K[/b] skip · [b]H[/b] 💡 hint (free, press again for more) · [b]E[/b] next question",
+		"Lessons and quizzes: [b]1-4[/b] to answer · [b]E[/b] next line · [b]K[/b] skip · [b]H[/b] 💡 hint (free, press again for more) · [b]E[/b], [b]ENTER[/b], [b]SPACE[/b] or [b]NEXT ▶[/b] next question: after an answer the quiz waits for you, so read the explanation first",
 		"Every quiz starts on a [b]Hazır mısın? · Ready?[/b] card: press [b]E[/b] or click [b]READY[/b] when you are. For a moment after a question appears, clicks and keys are ignored, so a fight click can't answer by accident."]})
 	out.append({"id": "hints", "ic": "💡", "n": "Quiz hints", "tip": "hints"})
 	out.append({"id": "learn", "ic": "🧠", "n": "How you learn", "tip": "learn"})       # 10.5 ÖĞRET

@@ -276,6 +276,7 @@ func _dev_test(dir: String) -> void:
 	quiz.run([Teach.drill(4)], func(_s): pass, "TEST")
 	await tree.create_timer(.5).timeout
 	answer.call(false)
+	await tree.create_timer(.5).timeout; quiz._go_on()        # 10.5.1: the feedback waits for her now
 	for i in 80:
 		if state == "prompt": break
 		await tree.create_timer(.1).timeout
@@ -291,10 +292,10 @@ func _dev_test(dir: String) -> void:
 	print("HOCATEST quiz ", quiz.total, " ", Rich.plain(str(quiz.cur.get("text", ""))).left(60))
 	answer.call(false)
 	print("HOCATEST repeat ", quiz.total, " extra ", _extra)
-	await tree.create_timer(4.5).timeout
+	await tree.create_timer(4.5).timeout; quiz._go_on()
 	for i in 12:
 		if not QuizUI.open: break
-		answer.call(true); await tree.create_timer(3.0).timeout
+		answer.call(true); await tree.create_timer(3.0).timeout; quiz._go_on()
 	await shot.call("hoca_aferin")
 	print("HOCATEST aferin ", state, " ", Rich.plain(msg.text))
 	await tree.create_timer(5.0).timeout

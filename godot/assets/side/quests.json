@@ -460,22 +460,34 @@
   },
   {
    "id": "tekrar",
-   "name": "ÖĞRETMEN YILDIZ 🔁",
+   "name": "MERT 🔁",
    "x": -17.0,
    "z": -13.0,
    "y": 0.05,
    "replay": true,
    "npc": {
-    "kind": "female",
-    "img": 5,
+    "kind": "male",
+    "img": 2,
     "ry": 3.6,
-    "look": 1010
+    "look": 1010,
+    "hint": "MERT",
+    "mert": true
    },
    "chat": [
-    "<i>Tekrar, tekrar, tekrar!</i> Again, again, again! That's how a language sticks. 🔁",
-    "<i>Tekrar yapmak ister misin?</i> Do you want to do one again? It's harder the second time. 😏",
-    "<i>Tekrar</i> = again / repetition. <i>Unutma!</i> Don't forget!"
-   ]
+    "<i>Tarantula değil, Tarantino!</i> Not tarantula — Tarantino! Everybody mixes them up. 🕷🎬",
+    "<i>Pulp Fiction'ı izledin mi?</i> Have you seen Pulp Fiction? A masterpiece, canım.",
+    "<i>Bir sigara yakayım.</i> Let me light a cigarette. *click, click* 🔥",
+    "<i>Buhah! Pardon, pardon...</i> Buhah! Sorry, sorry... 😅 That was the döner.",
+    "<i>Kill Bill mi, Django mu? Zor soru.</i> Kill Bill or Django? A hard question.",
+    "<i>Dün gece bir tarantula gördüm... Yok, Tarantino filmiydi.</i> Last night I saw a tarantula... No, it was a Tarantino film. Buhah!",
+    "<i>Tarantula sekiz bacaklı, Tarantino iki bacaklı.</i> A tarantula has eight legs, Tarantino has two. Easy to remember!",
+    "<i>Sinema benim hayatım.</i> Cinema is my life. 🎬 <i>sinema</i> = cinema, <i>hayat</i> = life.",
+    "<i>Çakmağım nerede? Ha, burada.</i> Where's my lighter? Oh, here it is. *flip*",
+    "<i>Kimse benim kadar film bilmez.</i> Nobody knows films the way I do. Buhah!",
+    "<i>Sigara sağlığa zararlıdır.</i> Smoking is bad for your health. I know, I know... 😬",
+    "<i>Rezervuar Köpekleri</i> = Reservoir Dogs. In Turkey the film titles get translated too!"
+   ],
+   "offer": "<i>Bir daha mı? Film gibi: ikinci seferde daha güzel!</i> Again? Like a film: it's better the second time! 🎬"
   },
   {
    "id": "ela",

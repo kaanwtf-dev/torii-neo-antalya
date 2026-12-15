@@ -71,7 +71,7 @@ const NAMES := ["chuckle", "bark", "ding", "whoosh", "stab", "bassHit", "groan",
 	"mission_done", "menu_move", "menu_select", "menu_back", "ui_open", "ui_close", "ui_toast", "eat", "drink", "chest_open",
 	"pedal", "crash", "empty_click", "winded", "lock_on", "lock_off", "door", "splash", "heartbeat", "cast", "cast_fire",
 	"cast_ice", "cast_shock", "cast_heal", "cast_buff", "cast_dash", "cast_nova", "photo", "gear_drop", "break", "climb", "grab",
-	"dodge", "drift", "guard_break", "shield", "charge_full", "dash", "slam", "enemy_notice", "enemy_swing", "meow", "combo_end"]
+	"dodge", "drift", "guard_break", "shield", "charge_full", "dash", "slam", "enemy_notice", "enemy_swing", "meow", "fart", "zippo", "buhah", "combo_end"]
 const VARIANTS := {"step": 3, "step_sand": 2, "step_grass": 2, "hit": 3, "swing_light": 3, "enemy_hurt": 2, "chitter": 2, "blah": 2, "bark": 2}
 const ALIAS := {"woosh": "whoosh", "levelUp": "level_up", "select": "menu_select", "move": "menu_move", "back": "menu_back",
 	"toast": "ui_toast", "chest": "chest_open", "travel": "woosh2", "bell": "ding", "skill": "cast", "fireball": "cast_fire",
@@ -736,6 +736,10 @@ func _recipe(s: Syn, name: String) -> void:
 		"divine":
 			for i in 5: s.tone([523, 659, 784, 1047, 1319][i], .5, "sine", .09, i * .07)
 		"stink": s.nz(.5, .12, 220); s.tone(70, .5, "sawtooth", .1, 0, 50)
+		# 10.5.1 Mert: a silly trumpet fart, the lighter's click-clack, his "Buhah" laugh
+		"fart": s.tone(96, .42, "sawtooth", .2, 0, 62); s.tone(118, .16, "square", .09, .04, 84); s.tone(84, .22, "sawtooth", .12, .3, 140); s.nz(.34, .1, 190)
+		"zippo": s.nz(.025, .28, 3400); s.tone(2700, .025, "square", .07, 0, 1900); s.nz(.03, .2, 2500, .07)
+		"buhah": s.tone(190, .11, "sawtooth", .13, 0, 160); s.nz(.08, .07, 700); s.tone(230, .2, "sawtooth", .14, .15, 140); s.nz(.16, .06, 650, .15)
 		"firework":
 			s.tone(300, .45, "sine", .07, 0, 1500); s.nz(.28, .3, 1600, .45); s.nz(.2, .18, 700, .5)
 			for i in 5: s.tone(s.r(900, 2200), .1, "triangle", .05, .48 + i * .05, s.r(400, 900))

@@ -53,6 +53,8 @@ const TIPS := {
 		"A wrong answer never ends the quest — they react, and you try again. The English is always shown."]],
 }
 
+var mert: Mert                    # 10.5.1: the replay guy by HOME (mert.gd)
+
 func setup(w: Node3D, p: Node3D, h: Hud) -> void:
 	me = self; world = w; torii = p; hud = h
 	D = JSON.parse_string(FileAccess.get_file_as_string("res://assets/side/quests.json"))
@@ -92,12 +94,13 @@ func setup(w: Node3D, p: Node3D, h: Hud) -> void:
 func _body(G: Dictionary) -> void:
 	var d: Dictionary = G["npc"]
 	var n := Npc.new(); world.add_child(n)
-	n.setup(str(d["kind"]), "res://assets/npc/%s_%d.png" % [d["kind"], int(d["img"])], 1.0, torii, int(d.get("look", -1)))
+	n.setup(str(d["kind"]), "res://assets/npc/%s_%d.png" % [d["kind"], int(d["img"])], 1.0, torii, int(d.get("look", -1)), str(d.get("hint", "")))
 	n.position = Vector3(G["x"], G["y"], G["z"]); n.rotation.y = float(d.get("ry", 0)); n.base_y = float(G["y"]); n.npc_name = G["name"]
 	if d.has("cart"):                                  # her cart, at her left hand
 		var c := Node3D.new(); c.position = n.position + Vector3(.15, 0, 1.25); c.rotation.y = n.rotation.y; world.add_child(c)
 		var mi := MeshInstance3D.new(); mi.mesh = load("res://scripts/life/life_look.gd").cart_mesh(d["cart"], Sehir.sign("simitci")); mi.visibility_range_end = 90.0; c.add_child(mi)
 		var sb := StaticBody3D.new(); var cs := CollisionShape3D.new(); var cy := CylinderShape3D.new(); cy.radius = .55; cy.height = 1.0; cs.shape = cy; cs.position.y = .5; sb.add_child(cs); c.add_child(sb)
+	if d.get("mert", false): mert = Mert.dress(n)          # 10.5.1: moustache, cigarette, pack, lighter, his habits
 	if d.get("ghost", false):
 		for mi in n.find_children("*", "MeshInstance3D", true, false):
 			var m = (mi as MeshInstance3D).material_override
@@ -272,8 +275,8 @@ func try_interact(_p: Node3D) -> bool:
 	if G.is_empty(): return false
 	var n := Npc.find_near(Vector3(G["x"], 0, G["z"]), 2.0)
 	if n: n.face(torii.global_position)
-	if G.get("replay", false):                         # 10.0: Öğretmen Yıldız offers the replays (Missions.replay_menu)
-		if Missions.me: hud.say(G["name"], [_bb((G["chat"] as Array).pick_random())], func(): Missions.me.replay_menu(0, G["name"]))
+	if G.get("replay", false):                         # 10.0: the replay NPC (10.5.1: Mert) offers the replays (Missions.replay_menu)
+		if Missions.me: hud.say(G["name"], [_bb((G["chat"] as Array).pick_random())], func(): Missions.me.replay_menu(0, G["name"], _bb(str(G.get("offer", "")))))
 		return true
 	var a := avail(G)
 	var Q := {}
@@ -315,7 +318,7 @@ func log_bbcode() -> String:
 				(("❗" if SaveBridge.get_i("lvl", 1) >= int(P["rl"]) else "⏳ Lv %d" % int(P["rl"])) if i == done else "🔒"))
 			h += "   %s %s\n" % [s, P["n"]]
 		h += "\n"
-	h += "[color=#8a7aae]Look for a gold [b]![/b] over their heads. Öğretmen Yıldız (🔁, by HOME) lets you do a finished mission again.[/color]"
+	h += "[color=#8a7aae]Look for a gold [b]![/b] over their heads. Mert (🔁, by HOME, the guy with the moustache and the cigarette) lets you do a finished mission again.[/color]"
 	return h
 
 func toggle_log() -> void:

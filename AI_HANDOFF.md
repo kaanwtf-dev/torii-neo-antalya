@@ -6,7 +6,18 @@ Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on to
 
 ## Current state (2026-12-14)
 
-- **ALPHA 10.5 · ÖĞRET is the newest release** (batch D, research-based teaching). The research is in
+- **ALPHA 10.5.1 · MERT is the newest release** (batch E). (a) Quizzes never auto-advance: quiz_ui.gd `_finish()` lost
+  its timer; the feedback stays until E / Enter / Space or the `nextb` "NEXT ▶ (E)" button, and only after `FB_GUARD_MS`
+  (400 ms, `fb_ready()`) so the Enter that sent a typed answer can't skip it. Dev code that used to wait for the timer now
+  calls `quiz._go_on()` (lessons teachtest, hoca hocashots, review test, main lessontest/autoplay). `--teachcheck` runs
+  `Lessons.noadv_check()` (wrong pick, nudge, typed miss, typed right, tile build; 8.6 s waits; guard; E/Enter/Space/NEXT).
+  (b) MERT replaces Öğretmen Yıldız (quests.json QGIVERS `tekrar` keeps its id; `"npc": {"hint": "MERT", "mert": true}`):
+  `NpcLook.MERT` = his clothes (roll hint), `scripts/mert.gd` (class Mert, `Quests.me.mert`) = moustache, cigarette with a
+  glowing tip + own smoke pool, a plain tan soft pack in the shirt pocket, a lighter in the right hand (elb_m) that flips;
+  idle drag / flip / fart (green Fx puff + "Buhah! 😂" bubble, only within 18 m). New sfx `fart`, `zippo`, `buhah` (audio.gd).
+  12 cinema/Tarantino/tarantula lines + `"offer"` (shown on `Missions.replay_menu(page, who, offer)`, default
+  `REPLAY_WHO`/`REPLAY_OFFER`). Tip `replay` + quest log text updated. Shots: `--cfplay=mert --shotdir=DIR` (windowed).
+- ALPHA 10.5 · ÖĞRET (batch D, research-based teaching). The research is in
   **`docs/TEACHING_RESEARCH.md`** (findings + citations, 14 ranked recommendations, mnemonics, 23 bugs) — read it before
   touching the lessons. Done: (a) data bugs fixed by `tools/quests/teach_fix_105.py` (idempotent; twin WORDS merged, unit 14
   oturardım/yürüken no longer accepted, unit 7 niyet, unit 11 Geldiğini = "had come", Kamerun'___, merhaba/selam, Allahım,
@@ -390,6 +401,7 @@ Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on to
 
 ## Log
 
+- 2026-12-14 Claude (10.5.1 builder): MERT — quizzes wait for NEXT/E, Mert replaces Yıldız, NPC_LIST.md for Kaan's names/lore. teachcheck (incl. no auto-advance) bad=0, goblintest, --cfplay=units + full --cfplay, boot close/reload clean.
 - 2026-12-14 Claude (10.5 builder): ÖĞRET — research-based teaching (see Current state). teachcheck bad=0 (and 17 on the old JSON), goblintest bad=0, --cfplay=units bad=0, boot close/reload clean, shots via --learnshots.
 - 2026-12-14 Claude (10.4 builder): GÖREV — 16 more unit quests + 5 mission puzzle steps (see Current state). Full --cfplay: 8 old + 32 unit quests DONE,
   replays avo simit doner totes anne DONE; bday first failed (coffee in the cafe wall, then 1 of 3 flowers spawning in a blocked

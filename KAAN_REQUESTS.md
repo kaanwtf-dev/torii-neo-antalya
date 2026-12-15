@@ -29,7 +29,7 @@ Tick an item `[x]` with the version that did it. Queue order: easy and quick fir
 - [x] Make the --cfplay test bot finish reliably (it hung at quest-step starts: u03_osman drop, u07_rifat collect, the ship-party bulb). (10.3) (done in 10.3)
 - [x] --streetwalk=overlap shows bad=194 (mostly meshes stacked at 0,0,0, 2 floating props near Yeşiltepe, canopy_light vs vic_apt). Fix the real ones. (10.3) (done in 10.3)
 - [x] Bare city spots: the plain asphalt lot between downtown and Yeşiltepe, the flat grey plazas (HOME, riverside), no kerbs or sidewalks on the suburb roads. (10.3) (done in 10.3)
-- [x] Check that the game really starts fullscreen on his Mac (only tested windowed so far). (10.3) (done in 10.3: checked with the screen locked, so the switch got a retry; still look once by hand)
+- [x] Check that the game really starts fullscreen on his Mac (only tested windowed so far). (10.3) (done in 10.3: checked with the screen locked, so the switch got a retry; still look once by hand) (Kaan confirmed in 10.5.1: "yeah fullscreen works bro")
 - [x] A second side quest per textbook unit (about 2 per unit asked; 1 per unit exists). (10.4) (done in 10.4)
 - [x] Real puzzle steps (lamps, signs, boxes etc.) inside the main missions, not just kill steps. (10.4) (done in 10.4: 5 missions, simit doner totes anne bday)
 
@@ -40,10 +40,10 @@ Tick an item `[x]` with the version that did it. Queue order: easy and quick fir
 - [x] Make them more engaging, with funny things that help her remember easily. (10.5) (done in 10.5)
 
 ### Batch E: sent during the 10.5 run (2026-12-14 evening)
-- [ ] Fullscreen on launch: Kaan confirmed it works on his Mac ("yeah fullscreen works bro") -> tick the batch C fullscreen item.
-- [ ] Replace Öğretmen Yıldız (the replay NPC by HOME) with **MERT**: a guy who smokes cigarettes, sometimes farts and laughs "Buhah", flips his zippo, talks about cinema, Tarantino and tarantulas, etc. Keep his replay job. (10.5.1)
-- [ ] MERT's look: a real model with a moustache and a cigarette ("camel soft" — a soft pack). (10.5.1)
-- [ ] Quizzes: after a right or wrong answer it moves on to the next question by itself, so she can't read the feedback at the bottom (seen in the LEARN TEST typing quiz: "Not yet — one more try! The ending copies the last vowel..."). Never auto-advance: she moves on herself (E / Enter / a NEXT button), in every quiz kind. (10.5.1)
+- [x] Fullscreen on launch: Kaan confirmed it works on his Mac ("yeah fullscreen works bro") -> tick the batch C fullscreen item. (done in 10.5.1)
+- [x] Replace Öğretmen Yıldız (the replay NPC by HOME) with **MERT**: a guy who smokes cigarettes, sometimes farts and laughs "Buhah", flips his zippo, talks about cinema, Tarantino and tarantulas, etc. Keep his replay job. (10.5.1) (done in 10.5.1)
+- [x] MERT's look: a real model with a moustache and a cigarette ("camel soft" — a soft pack). (10.5.1) (done in 10.5.1: plain tan soft pack, no brand)
+- [x] Quizzes: after a right or wrong answer it moves on to the next question by itself, so she can't read the feedback at the bottom (seen in the LEARN TEST typing quiz: "Not yet — one more try! The ending copies the last vowel..."). Never auto-advance: she moves on herself (E / Enter / a NEXT button), in every quiz kind. (10.5.1) (done in 10.5.1)
 - [ ] After MERT: make Kaan a list of ALL NPCs (name, where, role, current lore). He'll send new names and lore; then rewrite each NPC's lore from what he says while keeping what's already built.
 
 ### Standing rules from this day

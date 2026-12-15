@@ -75,6 +75,11 @@ var rbtn: Button
 var _gate := false
 var _t_open := 0
 var _was: Array = []
+# 10.5.1: the answer never moves on by itself — the feedback stays until she presses E / Enter / Space or clicks NEXT.
+# FB_GUARD_MS: the Enter that sent a typed answer can't also skip the feedback (a NEW press, after this long).
+const FB_GUARD_MS := 400
+var nextb: Button
+var _t_fb := 0
 
 func _ready() -> void:
 	layer = 5
@@ -141,6 +146,11 @@ func _ready() -> void:
 	var bf := FontVariation.new(); bf.base_font = ThemeDB.fallback_font; bf.variation_embolden = .45
 	for r in [text, feed, hrich, rl]: r.add_theme_font_override("bold_font", bf)
 	cont = _lab(v, 13, Color("7bf7ff")); cont.text = "[E] continue"; cont.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	nextb = Button.new(); nextb.text = "NEXT ▶  (E)"; nextb.focus_mode = Control.FOCUS_NONE; nextb.visible = false
+	nextb.size_flags_horizontal = Control.SIZE_SHRINK_END; nextb.custom_minimum_size = Vector2(190, 44)
+	nextb.add_theme_font_size_override("font_size", 18); nextb.add_theme_color_override("font_color", Color("7bf7ff"))
+	nextb.pressed.connect(func(): if fb_ready(): _go_on())
+	v.add_child(nextb)
 	qskip = Button.new(); qskip.text = "⏭ QUİZİ GEÇ · SKIP (no re-roll bonus)  [K]"; qskip.focus_mode = Control.FOCUS_NONE
 	qskip.add_theme_font_size_override("font_size", 13); qskip.add_theme_color_override("font_color", Color("d8ffe8"))
 	qskip.visible = false; qskip.pressed.connect(skip_all); v.add_child(qskip)
@@ -258,6 +268,7 @@ func _reset() -> void:
 	for c in opts.get_children(): opts.remove_child(c); c.queue_free()      # gone at once: a free hint counts the new ones
 	for c in prog.get_children(): c.queue_free()
 	opts.visible = false; fill.visible = false; order_box.visible = false; cont.visible = false
+	if nextb: nextb.visible = false
 	if trk: trk.visible = false
 	feed.text = ""; hint.text = ""; hbtn.visible = false
 	if hrich: hrich.text = ""; hrich.visible = false; hskip.visible = false
@@ -441,11 +452,13 @@ func _finish(ok: bool, correct: String) -> void:
 	feed.text += mean
 	if why != "": feed.text += "\n[color=#8ff2ff]💡 %s[/color]" % why
 	if not ok and trick != "" and not _hsec.has("trick"): feed.text += "\n[color=#ffb3e6]🤪 To remember it: %s[/color]" % trick
-	cont.text = "[E] next ▶"; cont.visible = true
+	cont.visible = false; nextb.text = "NEXT ▶  (E)" if not queue.is_empty() else "DONE ▶  (E)"; nextb.visible = true
+	UiScale.apply(nextb)
+	_t_fb = Time.get_ticks_msec()
 	answered.emit(ok, cur)
-	var run_id := _run
-	await get_tree().create_timer((4.5 if why != "" or mean != "" else 1.6) if ok else 8.0).timeout
-	if run_id == _run and open and lock: _next()
+	# 10.5.1: no timer here any more: she reads the feedback, then E / Enter / Space / NEXT moves on
+
+func fb_ready() -> bool: return open and lock and Time.get_ticks_msec() - _t_fb >= FB_GUARD_MS
 
 # 9.8: E / Enter / Space after an answer = the next question now (the feedback waits for her otherwise)
 func _go_on() -> bool:
@@ -468,7 +481,8 @@ func _unhandled_input(e: InputEvent) -> void:
 		elif e.keycode == KEY_K and qskip.visible:
 			skip_all()
 			get_viewport().set_input_as_handled()
-		elif lock and (enter or e.keycode == KEY_E or e.keycode == KEY_SPACE) and _go_on():
+		elif lock and (enter or e.keycode == KEY_E or e.keycode == KEY_SPACE):
+			if fb_ready(): _go_on()                  # (inside the guard the key does nothing: she reads first)
 			get_viewport().set_input_as_handled()
 		elif e.keycode == KEY_H and hbtn.visible:
 			use_hint()
