@@ -1,12 +1,18 @@
 # The Turkish lesson + quiz screen, ported from 7.2 (say() lesson box, runQuiz/nextQ/finishQ):
 # the lesson one line per page (E / Enter / Space, like 7.2's dialogue box), multiple choice (click or
-# 1-4), type-the-answer (accents optional), tap-the-words-in-order (Enter checks), progress dots,
+# 1-4), type-the-answer (10.5: the dots count), tap-the-words-in-order (Enter checks), progress dots,
 # ✅/❌ feedback with the explanation, and QUİZİ GEÇ (K) on the quizzes 7.2 lets her skip.
 # 9.8 DERS: 💡 İPUCU (H or click) is a free ladder, as many times as she likes: 1) the rule with the answer
 # hidden, 2) "Want a picture hint?" — an emoji picture (H = yes, or skip it), 3) the word cut into root·ending·
 # ending in colours with what each ending means, 4) one more letter each time (typed / tiles) or one wrong answer
 # gone (multiple choice). Each hint lowers that question's XP a little (xp_for, never below 6). After every answer
 # the Turkish line's English and the rule (why) show; E / Enter / Space moves on sooner.
+# 10.5 ÖĞRET (docs/TEACHING_RESEARCH.md): typed answers are graded with the dots (ı/i, ü/u, ö/o, ş, ç, ğ): a match only
+# without them is "Almost!" (counted right, half XP, no star, the mistake stays on the list) and the Turkish letter
+# buttons under the box type them. A first wrong typed answer gets one more try with a nudge before the answer shows.
+# The hint ladder has a 🤪 memory-trick rung (Mnemo) after the rule, and a miss shows the trick. The production ladder:
+# an item she knows a bit (its word / suffix box 2+) comes as tiles to build, then (box 4+) typed. Answers that leaned
+# on the split / letters / elimination rungs, the retry or "almost" carry gave = true: seen, not learned (lessons.gd).
 # It's an overlay: the fight stops while it's open. Every quiz of 3+ questions ends with the score toast
 # (Lessons.summary, 7.2's nextQ); answers make 7.2's sounds (fx.yes / fx.chuckle / fx.no) and a wrong one
 # flashes the screen red (vig('hurt')).
@@ -26,6 +32,7 @@ var text: RichTextLabel
 var prog: HBoxContainer
 var opts: GridContainer
 var fill: LineEdit
+var trk: HBoxContainer          # 10.5: ı ğ ş ç ö ü buttons under the typing box
 var order_box: VBoxContainer
 var slot: HFlowContainer
 var bank: HFlowContainer
@@ -101,6 +108,11 @@ func _ready() -> void:
 	opts.add_theme_constant_override("v_separation", 10); v.add_child(opts)
 	fill = LineEdit.new(); fill.placeholder_text = "type here, press ENTER"; fill.add_theme_font_size_override("font_size", 20)
 	fill.text_submitted.connect(func(_t): if not _guard(): _submit_fill()); v.add_child(fill)
+	trk = HBoxContainer.new(); trk.alignment = BoxContainer.ALIGNMENT_CENTER; trk.add_theme_constant_override("separation", 6); v.add_child(trk)
+	var tl := Label.new(); tl.text = "Turkish letters:"; tl.add_theme_font_size_override("font_size", 13); tl.add_theme_color_override("font_color", Color("8a7aae")); trk.add_child(tl)
+	for ch in ["ı", "ğ", "ş", "ç", "ö", "ü", "İ"]:
+		var tb := Button.new(); tb.text = ch; tb.focus_mode = Control.FOCUS_NONE; tb.custom_minimum_size = Vector2(38, 34)
+		tb.add_theme_font_size_override("font_size", 18); tb.pressed.connect(func(): _type_letter(ch)); trk.add_child(tb)
 	order_box = VBoxContainer.new(); v.add_child(order_box)
 	slot = HFlowContainer.new(); order_box.add_child(slot)
 	bank = HFlowContainer.new(); order_box.add_child(bank)
@@ -124,6 +136,10 @@ func _ready() -> void:
 	v.add_child(again); v.move_child(again, hrow.get_index())
 	feed = RichTextLabel.new(); feed.bbcode_enabled = true; feed.fit_content = true; feed.custom_minimum_size = Vector2(700, 0)
 	feed.add_theme_font_size_override("normal_font_size", 17); feed.add_theme_font_size_override("bold_font_size", 17); v.add_child(feed)
+	# 10.5: the default bold squashed the dot of a bold i (içti read "Içtl"), and the dots are what she's learning:
+	# a lighter bold keeps them
+	var bf := FontVariation.new(); bf.base_font = ThemeDB.fallback_font; bf.variation_embolden = .45
+	for r in [text, feed, hrich, rl]: r.add_theme_font_override("bold_font", bf)
 	cont = _lab(v, 13, Color("7bf7ff")); cont.text = "[E] continue"; cont.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	qskip = Button.new(); qskip.text = "⏭ QUİZİ GEÇ · SKIP (no re-roll bonus)  [K]"; qskip.focus_mode = Control.FOCUS_NONE
 	qskip.add_theme_font_size_override("font_size", 13); qskip.add_theme_color_override("font_color", Color("d8ffe8"))
@@ -242,6 +258,7 @@ func _reset() -> void:
 	for c in opts.get_children(): opts.remove_child(c); c.queue_free()      # gone at once: a free hint counts the new ones
 	for c in prog.get_children(): c.queue_free()
 	opts.visible = false; fill.visible = false; order_box.visible = false; cont.visible = false
+	if trk: trk.visible = false
 	feed.text = ""; hint.text = ""; hbtn.visible = false
 	if hrich: hrich.text = ""; hrich.visible = false; hskip.visible = false
 	_hsec = {}; _plan = []; _hstep = 0; _hn = 0; _used = 0
@@ -262,22 +279,26 @@ func _next() -> void:
 		var cb := done_cb; done_cb = Callable()
 		if cb.is_valid(): cb.call(score)
 		return
-	cur = queue.pop_front(); lock = false; _t_open = Time.get_ticks_msec()
-	var harder := false
-	if _streak >= 3 and cur.get("hard") is Dictionary:           # desirable difficulty: recall instead of recognition
-		var h: Dictionary = (cur["hard"] as Dictionary).duplicate()
-		for k in ["u", "srs"]: if cur.has(k) and not h.has(k): h[k] = cur[k]
-		cur = h; harder = true
+	cur = (queue.pop_front() as Dictionary).duplicate(); lock = false; _t_open = Time.get_ticks_msec()
+	var harder := false; var lv := ladder(cur); var up := ""
+	if (_streak >= 3 or lv >= 2) and cur.get("hard") is Dictionary: up = "hard"           # desirable difficulty: recall instead of recognition
+	elif lv >= 1 and cur.get("tiles") is Dictionary: up = "tiles"                          # 10.5: the middle rung, build it from pieces
+	if up != "":
+		var h: Dictionary = (cur[up] as Dictionary).duplicate()
+		for k in ["u", "srs", "pat", "stem", "gob", "review"]: if cur.has(k) and not h.has(k): h[k] = cur[k]
+		cur = h; harder = _streak >= 3
 	vis.text = cur.get("vis", "✍️"); text.text = cur.get("text", "")
 	if harder: text.text = "[color=#ff9e3d]🔥 %d in a row — a harder one![/color]\n" % _streak + text.text
+	elif up != "": text.text = "[color=#9dff9e]⬆ You know this one a bit — now %s![/color]\n" % ("type it yourself" if up == "hard" else "build it from the pieces") + text.text
 	_dots()
 	match cur.get("kind", "mc"):
 		"fill":
-			hint.text = "TYPE YOUR ANSWER — accents optional"
-			fill.visible = true; fill.text = ""; fill.editable = true; _focus_fill.call_deferred()
+			hint.text = "TYPE YOUR ANSWER — the dots count: ı ğ ş ç ö ü are on the buttons"
+			fill.visible = true; fill.text = ""; fill.editable = true; trk.visible = true; _focus_fill.call_deferred()
 		"order":
 			hint.text = "TAP THE WORDS IN THE RIGHT ORDER — remember: the verb goes LAST"
 			if cur.has("extra"): hint.text = "TAP THE WORDS TO BUILD IT — one or two tiles don't belong"
+			if cur.get("glue", false): hint.text = "TAP THE PIECES TO BUILD THE WORD — root first, then the endings (some pieces don't belong)"
 			order_box.visible = true; picked = []; pool = cur["words"].duplicate(); pool.append_array(cur.get("extra", [])); pool.shuffle(); _draw_order()
 		_:
 			# options are shuffled every single time
@@ -294,6 +315,7 @@ func _next() -> void:
 				if UiScale.k() > 1.0:                # bigger text: two answers per row still, long ones wrap
 					b.custom_minimum_size = Vector2((_w() - 46) / 2, 44 * UiScale.k()); b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_plan = ["rule"]
+	if Mnemo.for_q(cur) != "" and Mnemo.fresh(cur): _plan.append("trick")
 	if Teach.pic_of(cur) != "": _plan.append("pic")
 	if Teach.split_of(cur).contains("·"): _plan.append("split")
 	_plan.append("elim" if cur.get("kind", "mc") == "mc" else "letters")
@@ -315,6 +337,41 @@ func _draw_order() -> void:
 			picked.append(pool[i]); pool.remove_at(i); _draw_order()); bank.add_child(b)
 	UiScale.apply(order_box)
 
+# 10.5: 2 = right with every dot, 1 = right only without the dots (Almost!), 0 = wrong
+static func grade(typed: String, acc: Array) -> int:
+	var best := 0
+	for a in acc:
+		if exact(str(a)) == exact(typed): return 2
+		if norm(str(a)) == norm(typed): best = 1
+	return best
+
+static func exact(s: String) -> String:
+	s = Sehir.lower(s)
+	for p in [".", ",", "!", "?", ";", ":", "'", "’", "\""]: s = s.replace(p, "")
+	return " ".join(s.split(" ", false)).strip_edges()
+
+# the letters she typed without their dots: "i → ı"
+static func dots_diff(typed: String, ans: String) -> String:
+	var t := exact(typed); var a := exact(ans)
+	if t.length() != a.length(): return ""
+	var out := []
+	for i in a.length():
+		if t[i] != a[i]: out.append("%s → %s" % [Teach.vowel_name(t[i]), Teach.vowel_name(a[i])])
+	return ", ".join(out)
+
+func _type_letter(ch: String) -> void:
+	if lock or not fill.visible or not fill.editable: return
+	fill.insert_text_at_caret(ch); fill.grab_focus()
+
+# 10.5: where she is on the production ladder for this item: 0 pick it, 1 build it, 2 type it (its word / suffix box)
+static func ladder(q: Dictionary) -> int:
+	var k := ""
+	if q.get("srs") is String: k = str(q["srs"])
+	elif q.get("pat") is String: k = "§" + str(q["pat"])
+	if k == "" or q.get("review", false): return 0
+	var b := Review.box(k)
+	return 2 if b >= 4 else (1 if b >= 2 else 0)
+
 static func norm(s: String) -> String:
 	s = s.to_lower()
 	for pair in [["ı", "i"], ["i̇", "i"], ["ş", "s"], ["ğ", "g"], ["ü", "u"], ["ö", "o"], ["ç", "c"]]: s = s.replace(pair[0], pair[1])
@@ -332,11 +389,23 @@ func _submit_fill() -> void:
 	if lock or not fill.visible: return
 	if fill.text.strip_edges() == "": feed.text = "Type something first!"; return
 	var acc: Array = cur["answer"] if cur["answer"] is Array else [cur["answer"]]
-	_finish(acc.any(func(a): return norm(a) == norm(fill.text)), acc[0]); fill.editable = false
+	var g := grade(fill.text, acc)
+	if g == 0 and not cur.get("_try", false):              # 10.5: a nudge and one more try before the answer shows
+		cur["_try"] = true; _used += 1
+		feed.text = "[color=#ffd66b]🤔 Not yet — one more try![/color] %s" % Teach.retry_nudge(cur, fill.text)
+		fill.text = ""; Bus.emit_ev("sfx", {"name": "no"}); _focus_fill.call_deferred(); return
+	if g == 1:
+		cur["almost"] = true
+		var best: String = acc[0]
+		for a in acc: if norm(str(a)) == norm(fill.text): best = str(a); break
+		cur["_typed"] = fill.text; cur["_best"] = best
+	_finish(g > 0, acc[0]); fill.editable = false
 
 func _submit_order() -> void:
 	if lock: return
 	if picked.size() < cur["words"].size(): feed.text = "Use all the words first!" if not cur.has("extra") else "Not finished yet — tap more words!"; return
+	if cur.get("glue", false):                               # 10.5: morpheme tiles make one word
+		_finish(exact("".join(picked)) == exact("".join(cur["words"])), "·".join(cur["words"])); return
 	_finish(norm(" ".join(picked)) == norm(" ".join(cur["words"])), " ".join(cur["words"]))
 
 func _finish(ok: bool, correct: String) -> void:
@@ -346,6 +415,7 @@ func _finish(ok: bool, correct: String) -> void:
 	if ok: _streak += 1; _misses = 0
 	else: _streak = 0; _misses += 1
 	cur["hints"] = _used
+	cur["gave"] = cur.get("almost", false) or cur.get("_try", false) or _hsec.has("split") or _hsec.has("letters") or _hsec.has("elim")
 	if cur.has("say_after"): Tts.say(str(cur["say_after"]))
 	# 9.8: every answer shows what the Turkish means and WHY (the rule), right or wrong
 	var te := Teach.tr_en(cur)
@@ -353,7 +423,14 @@ func _finish(ok: bool, correct: String) -> void:
 	if str(te[1]) != "" and not Teach.same(str(te[0]), str(te[1])):
 		mean = "\n🇹🇷 [b][color=#ffd66b]%s[/color][/b] = [i]%s[/i]" % [te[0], te[1]]
 	var why := Teach.why_of(cur)
-	if ok:
+	var trick := Mnemo.for_q(cur)
+	if ok and cur.get("almost", false):
+		var dd := dots_diff(str(cur.get("_typed", "")), str(cur.get("_best", correct)))
+		feed.text = "[color=#9dff9e]ALMOST! ✅ Counted — but watch the dots: it's [b]%s[/b]%s.[/color] [color=#9a94a8](+%d XP; type the dots with the letter buttons for full marks)[/color]" % [cur.get("_best", correct), (" (" + dd + ")") if dd != "" else "", xp_for(_used) / 2]
+		if dd != "": feed.text += "\n[color=#c8a8ff]🧠 %s[/color]" % Mnemo.HARMONY4
+		Bus.emit_ev("sfx", {"name": "yes"})
+		Tips.tip("learn")
+	elif ok:
 		feed.text = "[color=#3dff9e]DOĞRU! ✅ Correct! +%d XP +10 mana[/color]%s" % [xp_for(_used), (" [color=#9a94a8](%d hint%s)[/color]" % [_used, "" if _used == 1 else "s"]) if _used else ""]
 		Bus.emit_ev("sfx", {"name": "yes"})
 		if randf() < .35: Bus.emit_ev("sfx", {"name": "chuckle"})
@@ -363,6 +440,7 @@ func _finish(ok: bool, correct: String) -> void:
 		feed.text = "[color=#ffb86b]Not quite[/color] — it's [b]%s[/b]  [color=#9a94a8](no harm done)[/color]" % correct
 	feed.text += mean
 	if why != "": feed.text += "\n[color=#8ff2ff]💡 %s[/color]" % why
+	if not ok and trick != "" and not _hsec.has("trick"): feed.text += "\n[color=#ffb3e6]🤪 To remember it: %s[/color]" % trick
 	cont.text = "[E] next ▶"; cont.visible = true
 	answered.emit(ok, cur)
 	var run_id := _run
@@ -417,6 +495,7 @@ func _hlabel() -> void:
 	if _hstep >= _plan.size(): hbtn.disabled = true; hbtn.text = "💡 that's every hint — you've got this!"; return
 	match str(_plan[_hstep]):
 		"rule": hbtn.text = "💡 İPUCU · HINT — the rule  [H]"
+		"trick": hbtn.text = "🤪 HINT — a silly memory trick  [H]"
 		"pic": hbtn.text = "🖼 EVET · YES, show me a picture  [H]"; hskip.visible = true
 		"split": hbtn.text = "✂️ HINT — cut the word into pieces  [H]"
 		"letters": hbtn.text = "🔤 HINT — show %s letter  [H]" % ("the first" if _hn == 0 else "one more")
@@ -425,7 +504,7 @@ func _hlabel() -> void:
 
 func _hshow() -> void:
 	var t := []
-	for k in ["rule", "pic", "split", "letters", "elim"]:
+	for k in ["rule", "trick", "pic", "split", "letters", "elim"]:
 		if _hsec.has(k): t.append(_hsec[k])
 	if not lock and _hstep < _plan.size() and _plan[_hstep] == "pic" and _hsec.has("rule"): t.append("[color=#c8a8ff]🖼 Want a picture hint?[/color]")
 	hrich.text = "\n".join(t); hrich.visible = t.size() > 0
@@ -441,6 +520,10 @@ func _apply_hint(free: bool) -> void:
 		"rule":
 			_hsec["rule"] = "💡 %s%s" % [Teach.nudge(cur), "  [color=#9a94a8](a free hint)[/color]" if free else ""]
 			_hstep += 1
+		"trick":
+			_hsec["trick"] = "[color=#ffb3e6]🤪 %s[/color]" % Teach._mask(Mnemo.for_q(cur), [ans] + Array(ans.split(" ", false)))
+			_hstep += 1
+			Tips.tip("learn")
 		"pic":
 			var p := Teach.pic_of(cur); var key := Teach.pic_key(p)
 			_hsec["pic"] = "[font_size=44]%s[/font_size]%s" % [p, ("\n[font_size=14][color=#c8c0e0]%s[/color][/font_size]" % key) if key != "" else ""]

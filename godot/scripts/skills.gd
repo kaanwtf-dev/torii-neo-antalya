@@ -455,16 +455,9 @@ func _on_boss_quiz(d: Dictionary) -> void:
 func _battle_quiz(e) -> void:
 	var L := Lessons.me
 	var D: Dictionary = L.data
-	var q := {}
-	var gq: Array = D.get("GQ", [])
-	if randf() < .6 and gq.size():                    # grammarQ()
-		var g: Dictionary = gq.pick_random()
-		q = Lessons.gq_of(g, "✍️")
-	else:                                             # vocabQ(WORDS.filter(w => w.t >= 2))
-		var pool: Array = D.get("WORDS", []).filter(func(w): return int(w["t"]) >= 2)
-		if pool.is_empty(): pool = D.get("WORDS", [])
-		if pool.is_empty(): return
-		q = L._vocab_q(pool)
+	if D.get("WORDS", []).is_empty(): return
+	# 10.5: what is due for HER from units she has reached (it was a random grammar question from any unit, or a word she never met)
+	var q: Dictionary = L.practice_q()
 	q["vis"] = "⚔️"
 	L.quiz.run([q], func(score): _battle_result(e, score.size() > 0 and score[0]), "⚔️ BATTLE QUIZ")
 

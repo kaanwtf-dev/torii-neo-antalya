@@ -8,7 +8,9 @@ class_name Review
 extends Node
 
 static var me: Review
-const WAIT := [0, 600, 72000, 259200, 691200]     # seconds until due again after landing in box 1..5
+# 10.5: boxes 6 and 7 (3 weeks, 2 months): months of memory need gaps of weeks (Cepeda 2008). ★★★★★ is still box 5+.
+const WAIT := [0, 600, 72000, 259200, 691200, 1814400, 5184000]     # seconds until due again after landing in box 1..7
+const TOP := 7
 const GAPS := [0.0, 300.0, 150.0]                   # rvset OFF / SOME / MORE: seconds between two reviews
 const FIRST := 120.0                                # a quiet start after loading
 const TAG := "🔁 HATIRLIYOR MUSUN? · REMEMBER THIS ONE?"
@@ -114,7 +116,7 @@ static func _srs() -> Dictionary:
 static func _now() -> int: return int(Time.get_unix_time_from_system())
 static func box(tr: String) -> int:
 	var e = _srs().get(tr)
-	return clampi(int(e[0]), 1, 5) if e is Array and e.size() >= 1 and (e[0] is int or e[0] is float) else 1
+	return clampi(int(e[0]), 1, TOP) if e is Array and e.size() >= 1 and (e[0] is int or e[0] is float) else 1
 static func due(tr: String) -> int:
 	var e = _srs().get(tr)
 	return int(e[1]) if e is Array and e.size() >= 2 and (e[1] is int or e[1] is float) else 0
@@ -123,14 +125,18 @@ static func due(tr: String) -> int:
 static func met(tr: String) -> void:
 	if not _srs().has(tr): _srs()[tr] = [1, _now() + 120]
 
-# a quiz answer about this word, from anywhere (lessons.gd _on_answer reads q.srs)
-static func mark(tr: String, ok: bool) -> void:
+# a quiz answer about this word, from anywhere (lessons.gd _on_answer reads q.srs). 10.5: credit = false when the answer
+# leaned on a big hint (the split, letters, a wrong answer taken away) or only matched without the dots: it counts as
+# "seen", the box stays and it comes back in 10 minutes. Keys starting with § are suffix patterns (§lAr), not words.
+static func mark(tr: String, ok: bool, credit := true) -> void:
 	var b := box(tr)
-	b = mini(5, b + 1) if ok else maxi(1, b - 1)
+	if ok and not credit:
+		_srs()[tr] = [b, _now() + 600]; return
+	b = mini(TOP, b + 1) if ok else maxi(1, b - 1)
 	_srs()[tr] = [b, _now() + (WAIT[b - 1] if ok else 300)]
 	if not ok: return
 	var mastered := 0
-	for k in _srs(): if box(str(k)) >= 5: mastered += 1
+	for k in _srs(): if not str(k).begins_with("§") and box(str(k)) >= 5: mastered += 1
 	var paid := SaveBridge.get_i("srsi")
 	if mastered / 10 > paid:
 		SaveBridge.data["srsi"] = paid + 1
@@ -338,7 +344,7 @@ static func book_rows() -> Array:
 	rows.sort_custom(func(a, b): return a[3] < b[3] or (a[3] == b[3] and a[0] < b[0]))
 	return rows
 
-static func stars(b: int) -> String: return "★".repeat(b) + "☆".repeat(5 - b)
+static func stars(b: int) -> String: return "★".repeat(mini(b, 5)) + "☆".repeat(maxi(0, 5 - b)) + "✦".repeat(maxi(0, b - 5))     # ✦ = the long boxes (3 weeks, 2 months)
 
 # PAUSE → 📘 GUIDE
 static func guide() -> Dictionary:

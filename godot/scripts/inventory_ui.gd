@@ -358,7 +358,11 @@ func _words_tab() -> void:
 	for r in rows:
 		var col: Color = PINK if r[3] <= 1 else (CYAN if r[3] <= 3 else GOLD)
 		var tr: String = r[0]
-		var b := _btn("%s %s · %s\n%s" % [r[2], tr, r[1], Review.stars(r[3])], func(): Tts.say(tr), col, 13)
+		var mn := Mnemo.for_word(tr)                 # 10.5: a word with a memory trick shows 🤪; click = hear it + the trick
+		var b := _btn("%s %s · %s\n%s%s" % [r[2], tr, r[1], Review.stars(r[3]), "  🤪" if mn != "" else ""], func():
+			Tts.say(tr)
+			if mn != "" and Lessons.me: Lessons.me.hud.toast("🤪 [b]%s[/b]: %s" % [tr, mn], 7.0), col, 13)
+		if mn != "": b.tooltip_text = mn
 		b.custom_minimum_size = Vector2(272, 0); b.clip_text = true; b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		g.add_child(b)
 

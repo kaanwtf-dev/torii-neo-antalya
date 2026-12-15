@@ -40,6 +40,7 @@ func setup(p: CharacterBody3D, h: Hud, q: QuizUI) -> void:
 		if a.begins_with("--teachtest="): _teach_test.call_deferred(a.substr(12))
 		if a == "--teachcheck": _teach_check.call_deferred()
 		if a.begins_with("--hintshots="): _hint_shots.call_deferred(a.substr(12))
+		if a.begins_with("--learnshots="): _learn_shots.call_deferred(a.substr(13))
 
 func _skip_clicked() -> void:
 	if (active or pend) and not skipping and not _boxed(): try_skip()
@@ -246,15 +247,34 @@ func _on_answer(ok: bool, q: Dictionary) -> void:
 	var key: String = str(entry.get("text", "")) + "|" + " ".join(q.get("words", []))
 	var plain := Rich.plain(key)
 	var missed: Array = SaveBridge.data["missed"] if SaveBridge.data.get("missed") is Array else []
-	if q.get("srs") is String: Review.mark(q["srs"], ok)        # 8.5: the word's Leitner box
+	# 10.5: an answer that leaned on a big hint, the retry or matched only without the dots = seen, not learned
+	var credit: bool = not q.get("gave", false)
+	if q.get("srs") is String: Review.mark(q["srs"], ok, credit)        # 8.5: the word's Leitner box
+	if q.get("pat") is String: Review.mark("§" + str(q["pat"]), ok, credit)    # 10.5: the suffix pattern has its own box
 	if q.get("u") is int: Teach.mark(q["u"], ok)               # 8.7: the unit's mastery %
+	var day := Time.get_date_string_from_system()
 	if ok:
-		xp(QuizUI.xp_for(int(q.get("hints", 0))))           # 9.8: hints lower the reward a little, never below 6
-		missed = missed.filter(func(m): return not (m is Dictionary and Rich.plain(str(m.get("k", ""))) == plain))
+		var x := QuizUI.xp_for(int(q.get("hints", 0)))           # 9.8: hints lower the reward a little, never below 6
+		xp(x / 2 if q.get("almost", false) else x)
+		# 10.5: a mistake leaves the list after TWO right answers on different days (one right answer seconds after
+		# the goblin showed it isn't learning yet). Old entries without the fields start at 0.
+		if credit:
+			for m in missed:
+				if m is Dictionary and Rich.plain(str(m.get("k", ""))) == plain and str(m.get("d", "")) != day:
+					m["ok"] = int(m.get("ok", 0)) + 1; m["d"] = day
+			missed = missed.filter(func(m): return not (m is Dictionary and Rich.plain(str(m.get("k", ""))) == plain and int(m.get("ok", 0)) >= 2))
 	elif not q.get("review", false) and not q.get("drill", false):   # 8.7: no HP lost, ever; drills are endless, not "missed"
-		if not missed.any(func(m): return m is Dictionary and Rich.plain(str(m.get("k", ""))) == plain):
-			missed.append({"k": key, "q": entry})
-			if missed.size() > 30: missed.pop_front()
+		var had := false
+		for m in missed:
+			if m is Dictionary and Rich.plain(str(m.get("k", ""))) == plain: m["ok"] = 0; had = true
+		if not had:
+			missed.append({"k": key, "q": entry, "ok": 0, "d": day})
+			if missed.size() > 40:           # 10.5: full: drop the one closest to learned, not simply the oldest
+				var best := 0; var top := -1
+				for i in missed.size():
+					var k := int((missed[i] as Dictionary).get("ok", 0)) if missed[i] is Dictionary else 99
+					if k > top: top = k; best = i
+				missed.remove_at(best)
 	SaveBridge.data["missed"] = missed
 
 # ---- words (teach) and the vocab quiz every 4 new ones (maybeQuiz) ----
@@ -269,7 +289,8 @@ func teach(tr: String, card := {}) -> void:
 	if w == null: return
 	words.append(tr); SaveBridge.data["words"] = words
 	Review.met(tr)
-	hud.toast("%s  %s = %s 🇹🇷" % [w["e"], String(w["en"]).to_upper(), w["tr"]], 7.5)
+	var trick := Mnemo.for_word(tr)               # 10.5: a memory trick on first contact, when there is one
+	hud.toast("%s  %s = %s 🇹🇷%s" % [w["e"], String(w["en"]).to_upper(), w["tr"], ("\n[font_size=15][color=#ffb3e6]🤪 %s[/color][/font_size]" % trick) if trick != "" else ""], 9.0 if trick != "" else 7.5)
 	Tts.say(w["tr"]); xp(3)
 	new_words += 1
 	if new_words >= 4: quiz_pend = true
@@ -300,9 +321,34 @@ func _vocab_quiz() -> void:
 	var pool: Array = learned if learned.size() >= 5 else data["WORDS"].filter(func(w): return w["t"] == 1)
 	var qs := [_vocab_q(pool)]
 	if _gi("lvl", 1) >= 4 and randf() < .45:
-		var g: Dictionary = data["GQ"].pick_random()
-		qs.append(gq_of(g, "✍️"))
+		qs.append(practice_q())          # 10.5: her own due grammar from units she has reached (it was a random GQ from any unit)
 	quiz.run(qs, func(_s): SaveBridge.write())
+
+# 10.5 (research rec 6): one question for a fight / a quick quiz, from what is due for HER, only from units she has
+# reached: a mistake from her list, a suffix pattern whose box is due, a word she met that is due, else a question
+# from a reached unit's pool. Spaced retrieval at low-stakes moments, mixed across units (interleaving).
+func practice_q() -> Dictionary:
+	var u := unit(); var now := int(Time.get_unix_time_from_system())
+	var picks := []
+	var ms := missed_qs(4).filter(func(q): return int(q.get("u", 1)) <= u if q.get("u") is int else true)
+	if ms.size(): picks.append(ms.pick_random())
+	var pats := []
+	for k in range(1, u + 1):
+		for d in (Teach.DRILLS.get(k, []) as Array):
+			if Review.due("§" + str(d[1])) <= now: pats.append([k, d])
+	pats.sort_custom(func(a, b): return Review.box("§" + str(a[1][1])) < Review.box("§" + str(b[1][1])))
+	if pats.size():
+		var pk: Array = pats.slice(0, 3).pick_random()
+		picks.append(Teach.drill_of(pk[0], pk[1]))
+	var due := Review.met_words().filter(func(w): return Review.due(str(w["tr"])) <= now)
+	if due.size(): picks.append(_vocab_q([due.pick_random()]))
+	if picks.is_empty():
+		var pp: Array = data["POOLS"].get(str(randi_range(1, u)), [])
+		if pp.size():
+			var c := convert_q(pp.pick_random(), "✍️")
+			if not c.is_empty(): picks.append(c)
+	if picks.is_empty(): return _vocab_q(data["WORDS"].filter(func(w): return w["t"] == 1))
+	return picks.pick_random()
 
 # ---- the missed list as questions again (TRK-10). 7.2 stored HTML; the quiz box shows BBCode ----
 func missed_qs(n := 99) -> Array:
@@ -375,7 +421,8 @@ func _teach_check() -> void:
 	for c in [["ev", "lAr", "ler"], ["kız", "lAr", "lar"], ["park", "DAn", "tan"], ["ev", "DAn", "den"], ["hasta", "(y)Im", "yım"],
 			["Türk", "(y)Im", "üm"], ["oku", "Iyor", "yor"], ["gör", "Iyor", "üyor"], ["yap", "DI", "tı"], ["gel", "DI", "di"],
 			["oku", "(y)AcAk", "yacak"], ["simit", "CI", "çi"], ["yol", "CI", "cu"], ["göz", "lIk", "lük"], ["yap", "DIr", "tır"],
-			["gül", "DIr", "dür"], ["oku", "sAydIm", "saydım"], ["gel", "sAydIm", "seydim"], ["süt", " mI", " mü"], ["oku", "Iyordu", "yordu"]]:
+			["gül", "DIr", "dür"], ["oku", "sAydIm", "saydım"], ["gel", "sAydIm", "seydim"], ["süt", " mI", " mü"], ["oku", "Iyordu", "yordu"],
+			["gel", "R", "ir"], ["yap", "R", "ar"], ["oku", "R", "r"], ["al", "R", "ır"], ["otur", "R", "ur"]]:
 		var got := Teach.suffix(c[0], c[1])
 		if got != c[2]: bad += 1; print("TEACHCHECK BAD ", c, " got ", got)
 	for u in range(1, 17):
@@ -400,8 +447,60 @@ func _teach_check() -> void:
 		print("TEACHCHECK ladder %s | rule: %s | pic: %s | split: %s | letters: %s" % [Rich.plain(str(c["text"])), Rich.plain(Teach.nudge(c)), Teach.pic_of(c), Rich.plain(Teach.colour_split(Teach.split_of(c), true)).replace("\n", " "), Teach.letters(Teach.answer_text(c), 2)])
 	var h := plan_check()
 	if h != "": bad += 1; print("TEACHCHECK BAD hoca ", h)
+	bad += data_check()
 	print("TEACHCHECK bad=", bad)
 	get_tree().quit()
+
+# 10.5: the kinds of data bug the research found (docs/TEACHING_RESEARCH.md, section d), so they can't come back:
+# twin WORDS, a typed answer that builds a non-word, a blank that hides an apostrophe, a hint word "(niyet)" the
+# answer doesn't contain, an earlier unit using a later unit's grammar, and the grading / ladder / tricks working.
+const BAD_FORMS := ["oturardım", "yürüken", "gelerdim", "yapırdım", "alardım", "gelken", "yapken"]
+const LATER := [["(iyor|ıyor|uyor|üyor)", 4], ["(malı|meli)", 9], ["(acak|ecek|acağ|eceğ)", 6], ["(mış|miş|muş|müş)\\b", 11]]
+func data_check() -> int:
+	var bad := 0
+	var seen := {}
+	var raw = JSON.parse_string(FileAccess.get_file_as_string("res://assets/lessons/turkish.json"))     # the book's own list (the city merges its words in at runtime)
+	for w in raw["WORDS"]:
+		var k := Sehir.lower(str(w["tr"]))
+		if seen.has(k): bad += 1; print("TEACHCHECK BAD twin word ", w["tr"])
+		seen[k] = true
+	var items := []
+	for U in data["UNITS"]:
+		for L in U["ls"]:
+			for q in L.get("qs", []): items.append([int(U["n"]), q])
+	for k in data["POOLS"]:
+		for q in data["POOLS"][k]: items.append([int(k), q])
+	var res := []
+	for pr in LATER: res.append([RegEx.create_from_string(str(pr[0])), int(pr[1])])
+	for it in items:
+		var u: int = it[0]; var q: Dictionary = it[1]
+		var tr := Sehir.lower(str(q.get("tr", "")))
+		if q.has("f"):
+			var f := str(q["f"])
+			var m := RegEx.create_from_string("(\\S+)___").search(f)
+			for a in (q["a"] if q["a"] is Array else [q["a"]]):
+				if m and Sehir.lower(m.get_string(1) + str(a)) in BAD_FORMS: bad += 1; print("TEACHCHECK BAD wrong form accepted u", u, " ", m.get_string(1) + str(a))
+			var sp := RegEx.create_from_string("(\\S+) ___").search(f)
+			if sp and tr.contains(Sehir.lower(sp.get_string(1)) + "'"): bad += 1; print("TEACHCHECK BAD blank hides an apostrophe u", u, " ", f)
+		if q.has("o"):
+			var pm := RegEx.create_from_string("\" \\(([a-zçğıöşü]+)\\) =").search(str(q["q"]))
+			if pm and (pm.get_string(1).ends_with("mak") or pm.get_string(1).ends_with("mek")): pm = null     # "(almak)" names the verb, fine
+			if pm and not Sehir.lower(str(q["o"][int(q.get("a", 0))]) + " " + tr).contains(pm.get_string(1)):
+				bad += 1; print("TEACHCHECK BAD hint word not in the answer u", u, " ", q["q"])
+		for r in res:
+			if u < int(r[1]) and (r[0] as RegEx).search(tr): bad += 1; print("TEACHCHECK BAD unit %d uses unit %d grammar: %s" % [u, r[1], q.get("tr")])
+	for c in [["yim", ["yım"], 1], ["yım", ["yım"], 2], ["yam", ["yım"], 0], ["Allahim", ["Allahım"], 1], ["  Gunaydin!", ["günaydın"], 1], ["GÜNAYDIN", ["günaydın"], 2]]:
+		if QuizUI.grade(c[0], c[1]) != c[2]: bad += 1; print("TEACHCHECK BAD grade ", c)
+	if Review.WAIT.size() != Review.TOP or Review.stars(7) != "★★★★★✦✦": bad += 1; print("TEACHCHECK BAD long boxes")
+	var tq := Teach.drill(1, 0)
+	if not (tq.get("tiles") is Dictionary) or "".join(tq["tiles"]["words"]) != str(tq["hard"]["answer"][0]): bad += 1; print("TEACHCHECK BAD tiles ", tq.get("tiles"))
+	var nm := 0; var nw := 0
+	for k in Mnemo.WORD: if not seen.has(k): nm += 1
+	for w in data["WORDS"]: if Mnemo.for_word(str(w["tr"])) != "": nw += 1
+	for d in Teach.DRILLS.values():
+		for e in d: if Mnemo.for_pat(str(e[1])) == "": bad += 1; print("TEACHCHECK BAD no trick for ", e[1])
+	print("TEACHCHECK data: %d items, %d words with a trick (%d tricks for words not in WORDS), tiles %s, trick u1: %s" % [items.size(), nw, nm, " ".join(tq["tiles"]["words"]) + " +" + " ".join(tq["tiles"]["extra"]), Mnemo.for_q(tq)])
+	return bad
 
 # --teachtest=DIR: windowed shots of the new screens (scene, drill + feedback, tile build, harder item, word book), then quits
 func _teach_test(dir: String) -> void:
@@ -510,4 +609,65 @@ func _hint_shots(dir: String) -> void:
 		while QuizUI.open: quiz._next_page(); await tree.process_frame
 	var sh = Shops.me
 	if sh: sh.open("jewel"); await shot.call("h9_zeynep_weapons"); sh.close()
+	tree.quit()
+
+# --learnshots=DIR (10.5 ÖĞRET): the new teaching bits, windowed: the memory-trick hint, a typed answer's retry nudge and
+# "Almost!" (dots), the morpheme tiles, the word toast with its trick, the goblin's trick, the guide card. Then quits.
+func _learn_shots(dir: String) -> void:
+	var tree := get_tree()
+	DirAccess.make_dir_recursive_absolute(dir)
+	var shot := func(n: String):
+		await tree.create_timer(.7).timeout
+		await RenderingServer.frame_post_draw
+		tree.root.get_viewport().get_texture().get_image().save_png(dir + "/" + n + ".png")
+		print("LEARNSHOT ", n)
+	await tree.create_timer(2.0).timeout
+	if Menus.me and Menus.me.title_up: Menus.me._continue()
+	SaveBridge.data["gPatch"] = Menus.me.GAME_VER
+	for i in 120:
+		if Cutscene.busy(): Cutscene.me.end(true)
+		if Menus.me: Menus.me.close_patch()
+		hud.skip_say()
+		if LevelUp.me: LevelUp.me.close_tip()
+		await tree.process_frame
+	new_words = -999; quiz_pend = false; pend = false
+	var tp: Dictionary = SaveBridge.data["tips"] if SaveBridge.data.get("tips") is Dictionary else {}
+	tp["hints"] = 1; tp["learn"] = 1; SaveBridge.data["tips"] = tp
+	if HocaGoblin.me: HocaGoblin.me.pend = {}; HocaGoblin.me.state = "busy"
+	Review.met("ekmek"); Review._srs()["ekmek"] = [1, 0]
+	var ek: Dictionary = {}
+	for w in data["WORDS"]: if w["tr"] == "ekmek": ek = w
+	var typed := {"kind": "fill", "vis": "✍️", "text": "I am a student = Öğrenci___", "answer": ["yim"], "tr": "Öğrenciyim", "en": "I am a student", "u": 2}
+	var ag := {"kind": "fill", "vis": "✍️", "text": "I'm tired = Yorgun___", "answer": ["um"], "tr": "Yorgunum", "en": "I'm tired", "u": 2}
+	var sb := {"kind": "fill", "vis": "✍️", "text": "Are you American? = Amerikalı mı___?", "answer": ["sın"], "tr": "Amerikalı mısın?", "en": "Are you American?", "u": 2}
+	Review._srs()["§DI"] = [2, 0]
+	var dq := Teach.drill(5, 0)
+	quiz.run([_vocab_q([ek]), typed, ag, sb, dq], func(_s): pass, "🧠 LEARN TEST")
+	await tree.create_timer(.4).timeout
+	quiz.use_hint(); quiz.use_hint(); await shot.call("l1_trick_hint")
+	quiz._pick((int(quiz.cur["a"]) + 1) % (quiz.cur["opts"] as Array).size()); await shot.call("l2_miss_trick")
+	quiz._go_on(); await tree.create_timer(.3).timeout
+	quiz.fill.text = "yum"; quiz._submit_fill(); await shot.call("l3_retry_nudge")
+	quiz.fill.text = "yim"; quiz._submit_fill(); await shot.call("l4_right_after_retry")
+	quiz._go_on(); await tree.create_timer(.3).timeout
+	quiz.fill.text = "um"; quiz._submit_fill(); quiz._go_on(); await tree.create_timer(.3).timeout
+	quiz.fill.text = "sin"; quiz._submit_fill(); await shot.call("l5_almost_dots")
+	quiz._streak = 0; quiz._go_on(); await tree.create_timer(.3).timeout
+	await shot.call("l6_tiles")
+	quiz.picked = (quiz.cur["words"] as Array).duplicate(); quiz.pool = (quiz.cur.get("extra", []) as Array).duplicate(); quiz._draw_order(); quiz._submit_order()
+	await shot.call("l7_tiles_done")
+	quiz.queue = []; quiz._go_on(); await tree.create_timer(.5).timeout
+	var ws := _words(); ws.erase("köpek"); SaveBridge.data["words"] = ws
+	teach("köpek"); print("LEARNSHOT toast trick: ", Mnemo.for_word("köpek")); await shot.call("l8_word_toast")
+	if HocaGoblin.me:
+		var plan: Dictionary = HocaGoblin.me.plan_for(Teach.drill(11, 0))
+		print("LEARNSHOT goblin rule: ", Rich.plain(str(plan["rule"][-1])), " | quiz ", plan["quiz"].size())
+		var gp: Dictionary = HocaGoblin.me.plan_for(convert_q(data["POOLS"]["14"][0], "📖").merged({"u": 14}))
+		print("LEARNSHOT goblin generic quiz: ", gp["quiz"].map(func(x): return Rich.plain(str(x.get("text", ""))).left(40)))
+		quiz.show_lesson("🧙 HOCA'NIN DERSİ · THE GOBLIN'S LESSON", plan["rule"], func(): pass)
+		for i in (plan["rule"] as Array).size() - 1: quiz._next_page(); await tree.process_frame
+		await shot.call("l9_goblin_trick")
+		while QuizUI.open: quiz._next_page(); await tree.process_frame
+	SaveBridge.data["tips"].erase("learn"); Tips.tip("learn")
+	await shot.call("l10_learn_card")
 	tree.quit()

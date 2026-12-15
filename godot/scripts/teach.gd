@@ -28,14 +28,16 @@ const DRILLS := {
 	4: [["is …-ing (right now)", "Iyor", VERBS]],
 	5: [["…-ed (did it)", "DI", VERBS]],
 	6: [["will …", "(y)AcAk", VERBS], ["let's …", "(y)AlIm", VERBS]],
-	7: [["to … (want to …)", "mAk", VERBS]],
+	7: [["to … (want to …)", "mAk", VERBS], ["does … (every time: the -r form)", "R", ["gel:come", "al:take", "bil:know", "kal:stay",
+			"ol:be", "gör:see", "bul:find", "ver:give", "yap:do", "bak:look", "iç:drink", "sev:love", "yaz:write", "oku:read",
+			"uyu:sleep", "konuş:talk", "otur:sit", "çalış:work", "söyle:say", "dur:stop"]]],
 	8: [["can …", "(y)Abilir", VERBS]],
 	9: [["must …", "mAlI", VERBS]],
 	10: [["if … (after the -ir/-ar form)", "sA", ["gelir:comes", "yapar:does", "okur:reads", "görür:sees", "alır:takes",
 			"bakar:looks", "içer:drinks", "sever:loves", "konuşur:talks", "yazar:writes"]]],
 	11: [["… apparently (so they say)", "mIş", VERBS]],
 	12: [["who …s (the one who)", "(y)An", VERBS]],
-	13: [["was …-ing", "Iyordu", VERBS], ["… apparently (so they say)", "mIş", VERBS]],
+	13: [["was …-ing", "Iyordu", VERBS]],          # 10.5: its second drill was unit 11's -miş again
 	14: [["make (someone) …", "DIr", ["gül:laugh", "yap:do", "bil:know", "yaz:write", "giy:wear", "kes:cut", "sil:wipe",
 			"dön:turn"]]],
 	15: [["the person who sells / does it", "CI", ["simit:simit", "balık:fish", "süt:milk", "kitap:book", "yol:road",
@@ -45,6 +47,12 @@ const DRILLS := {
 	16: [["if only I had …", "sAydIm", VERBS]],
 }
 
+# 10.5: the aorist (-r form) can't be worked out from the stem: one-syllable verbs take -ar / -er, except the ones that
+# take -ir (gelir, alır, bilir, kalır, olur, görür, bulur, verir, durur…); longer stems take -ir, vowel stems just -r.
+const AOR := {"gel": "gelir", "al": "alır", "bil": "bilir", "kal": "kalır", "ol": "olur", "gör": "görür", "bul": "bulur",
+	"ver": "verir", "dur": "durur", "yap": "yapar", "bak": "bakar", "iç": "içer", "sev": "sever", "yaz": "yazar", "oku": "okur",
+	"uyu": "uyur", "konuş": "konuşur", "otur": "oturur", "çalış": "çalışır", "söyle": "söyler", "gül": "güler", "yürü": "yürür"}
+
 static func _last_vowel(s: String) -> String:
 	for i in range(s.length() - 1, -1, -1):
 		if VOWELS.contains(s[i]): return s[i]
@@ -53,6 +61,7 @@ static func _last_vowel(s: String) -> String:
 # the suffix a pattern takes after this stem (no hyphen): ev + lAr = "ler"
 static func suffix(stem: String, pat: String) -> String:
 	var low := Sehir.lower(stem)
+	if pat == "R": return str(AOR.get(low, low + "r")).substr(low.length())
 	var ends_v := VOWELS.contains(low[low.length() - 1])
 	if pat.begins_with("(y)"): pat = ("y" if ends_v else "") + pat.substr(3)
 	elif pat.begins_with("Iyor") and ends_v: pat = pat.substr(1)
@@ -71,6 +80,7 @@ static func suffix(stem: String, pat: String) -> String:
 
 # every shape a pattern can take (for wrong options): the same pattern after e / a / o / ö, soft and hard
 static func shapes(pat: String) -> Array:
+	if pat == "R": return ["ir", "ar", "er", "ır", "ur", "ür", "r"]
 	var out := []
 	for s in ["ev", "kız", "yol", "göz", "et", "at", "ot", "üç"]:
 		var x := suffix(s, pat.replace("(y)", ""))
@@ -86,6 +96,8 @@ static func why(stem: String, pat: String, sfx: String, other: Array) -> String:
 	for c in pat:
 		if c == "A" or c == "I": four = c == "I"; break
 	var t := "[b]%s[/b]: its last vowel is [b]%s[/b] → [b]%s[/b]." % [stem, lv, _show(sfx)]
+	if pat == "R":
+		return "[b]%s → %s%s[/b]. The -r form is the one ending you learn by heart: short verbs mostly take -ar / -er (yapar, bakar, sever), but gel, al, bil, kal, ol, gör, bul, ver, dur take -ir (gelir, alır…). Vowel stems just add -r (okur)." % [stem, stem, sfx]
 	if pat.begins_with("Iyor") and VOWELS.contains(low[low.length() - 1]):
 		t = "[b]%s[/b] ends in a vowel, so it just takes [b]-yor[/b]." % stem
 	elif four:
@@ -130,8 +142,17 @@ static func drill_of(u: int, d: Array, skip := "") -> Dictionary:
 	var q := {"kind": "mc", "vis": "🧩", "a": 0, "opts": opts, "expl": expl, "drill": true, "u": u, "say_after": word,
 		"pat": pat, "stem": stem,
 		"text": "[b]%s[/b] (%s) + [i]%s[/i]\n%s%s[color=#7bf7ff]___[/color] ?" % [stem, en, d[0], stem, " " if pat.begins_with(" ") else ""]}
-	q["hard"] = {"kind": "fill", "vis": "🧩", "answer": [word], "expl": expl, "drill": true, "u": u, "say_after": word,
+	q["hard"] = {"kind": "fill", "vis": "🧩", "answer": [word], "expl": expl, "drill": true, "u": u, "say_after": word, "pat": pat, "stem": stem,
 		"text": "Type the whole word: [b]%s[/b] (%s) + [i]%s[/i]" % [stem, en, d[0]]}
+	if not pat.begins_with(" "):              # 10.5: morpheme tiles, the middle rung: root + ending pieces + look-alike decoys
+		var pieces := [stem] + chunk_suffixes(sfx)
+		var dec := []
+		for a in alts:
+			var c: String = str(chunk_suffixes(a)[0])
+			if a != sfx and not pieces.has(c) and not dec.has(c): dec.append(c)
+		q["tiles"] = {"kind": "order", "glue": true, "vis": "🧱", "words": pieces, "extra": dec.slice(0, 2), "expl": expl, "drill": true,
+			"u": u, "say_after": word, "pat": pat, "stem": stem, "split": "·".join(pieces),
+			"text": "Build the word: [b]%s[/b] (%s) + [i]%s[/i]" % [stem, en, d[0]]}
 	return q
 
 # 8.11: the DRILLS entry behind a drill item (by its pattern), [] if none
@@ -306,9 +327,33 @@ static func nudge(q: Dictionary) -> String:
 		"fill":
 			if str(q.get("text", "")).contains("___") and not str(q.get("text", "")).contains(" ___"):
 				return "The blank is an [b]ending[/b]. Look at the last vowel of the word before it — the ending copies it (vowel harmony)."
-			return "Think of the English and say it in Turkish. Accents are optional when you type."
-	if q.get("drill", false): return "Find the last vowel of the word: e i ö ü take front endings (-ler, -de, -di), a ı o u take back ones (-lar, -da, -dı)."
+			return "Think of the English and say it in Turkish. The dots count: the buttons type ı ğ ş ç ö ü."
+	if q.get("drill", false):
+		if str(q.get("pat", "")) == "R": return "The -r form: short verbs mostly take -ar / -er, but a famous few (gel, al, bil, kal, ol, gör, bul, ver, dur) take -ir. Long and vowel stems are easy: -ir or just -r."
+		var four := str(q.get("pat", "")).contains("I")
+		return "Find the last vowel of the word. " + (Mnemo.HARMONY4 if four else Mnemo.HARMONY2) + (" " + Mnemo.HARD if str(q.get("pat", "")).contains("D") or str(q.get("pat", "")).contains("C") else "")
 	return "Read every answer out loud once. Which one sounds like the English meaning? The ending tells you who and when."
+
+# a letter spelled out so the dots can't be missed in any font: "ı (no dot)"
+static func vowel_name(c: String) -> String:
+	var n: String = {"i": "with a dot", "ı": "no dot", "ü": "two dots", "ö": "two dots", "u": "no dots", "o": "no dots",
+		"ş": "with a tail", "ç": "with a tail", "s": "no tail", "c": "no tail", "ğ": "soft g", "g": "plain g"}.get(c, "")
+	return "[color=#ffd66b]%s[/color]%s" % [c, (" (" + n + ")") if n != "" else ""]
+
+# 10.5: the nudge before a second try (a prompt, not the answer): the vowel that decides, or the first letter
+static func retry_nudge(q: Dictionary, typed: String) -> String:
+	var ans := answer_text(q)
+	var txt := _strip(str(q.get("text", "")))
+	var m := RegEx.create_from_string("(\\S+)___").search(txt)
+	if m:
+		var stem := m.get_string(1)
+		return "The ending copies the last vowel of [b]%s[/b]: it's %s. Which ending fits?" % [stem, vowel_name(_last_vowel(Sehir.lower(stem)))]
+	if q.get("drill", false) and q.get("stem") is String:
+		return "Start with [b]%s[/b], then the ending: the last vowel is %s." % [q["stem"], vowel_name(_last_vowel(Sehir.lower(str(q["stem"]))))]
+	var t := "It starts with [b]%s[/b] and has %d letters." % [ans.left(1), letter_count(ans)]
+	var tr := Mnemo.for_q(q)
+	if tr != "" and Mnemo.fresh(q): t += "\n[color=#ffb3e6]🤪 %s[/color]" % _mask(tr, [ans] + Array(ans.split(" ", false)))
+	return t
 
 static var _wem := {}
 static func _word_emoji(w: String) -> String:

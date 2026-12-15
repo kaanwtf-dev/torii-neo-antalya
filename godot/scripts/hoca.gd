@@ -180,6 +180,7 @@ func plan_for(q: Dictionary) -> Dictionary:
 		var rule := ["🧙 [b]Hoca[/b]: Gel bakalım — let's look at it again!",
 			"The ending [b]%s[/b] means [i]%s[/i].\nIt has %d shapes: [b]%s[/b]. Which one? The word's last vowel decides." % [sh[0], d[0], sh.size(), " · ".join(sh)],
 			"The one you missed:\n%s" % str(q.get("expl", ""))]
+		if Mnemo.for_pat(pat) != "": rule.append("🤪 [b]Hoca's trick[/b]: %s" % Mnemo.for_pat(pat))      # 10.5
 		var ex := []; var used := {stem: true}
 		var stems: Array = (d[2] as Array).duplicate(); stems.shuffle()
 		for s in stems:
@@ -202,6 +203,7 @@ func plan_for(q: Dictionary) -> Dictionary:
 		var tr := str(e["tr"]); var en := str(e["en"])
 		var rule := ["🧙 [b]Hoca[/b]: Gel bakalım — this word again!",
 			"%s  [b]%s[/b] = [i]%s[/i]\nSay it with me — then hear it in real sentences." % [str(e.get("e", "📖")), tr, en]]
+		if Mnemo.for_word(tr) != "": rule.append("🤪 [b]Hoca's trick[/b]: %s" % Mnemo.for_word(tr))      # 10.5
 		var ex := [[str(e.get("e", "📖")), en, tr, en]]
 		var low := Sehir.lower(tr)
 		for uu in range(1, 17):
@@ -225,9 +227,19 @@ func plan_for(q: Dictionary) -> Dictionary:
 	if en == "" or Teach.same(en, say): en = Teach._strip(Teach.why_of(q))
 	if en == "" or Teach.same(en, say): en = "(listen once more, then say it with me)"
 	var ex := [[str(q.get("pic", "🧙")) if str(q.get("pic", "")) != "" else "🧙", "the answer", say, en]]
-	var qs := [_mark(q)]
-	if q.get("hard") is Dictionary: qs.append(_mark(q["hard"]))
-	qs.append(_mark(q))
+	if Mnemo.for_q(q) != "": rule.append("🤪 [b]Hoca's trick[/b]: %s" % Mnemo.for_q(q))      # 10.5
+	# 10.5: no more asking the same thing twice in a row seconds after showing it (that only tests the last 10 seconds).
+	# Two other questions from the same unit first, then hers again at the end, in the harder shape when it has one.
+	var qs := []
+	var u2 := int(q.get("u", 0)) if q.get("u") is int else 0
+	if u2 > 0 and Lessons.me:
+		var pool: Array = (Lessons.me.data["POOLS"].get(str(u2), []) as Array).duplicate(); pool.shuffle()
+		for p in pool:
+			if qs.size() >= 2: break
+			var c := Lessons.convert_q(p, "🧙")
+			if c.is_empty() or Lessons.qkey(c) == Lessons.qkey(q): continue
+			c["u"] = u2; qs.append(_mark(c))
+	qs.append(_mark(q["hard"]) if q.get("hard") is Dictionary else _mark(q))
 	return {"rule": rule, "ex": ex, "quiz": qs}
 
 # ---------------------------------------------------------------- dev

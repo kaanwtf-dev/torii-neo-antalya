@@ -6,7 +6,28 @@ Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on to
 
 ## Current state (2026-12-14)
 
-- **ALPHA 10.4 · GÖREV is the newest release** (leftovers batch C, quests). (a) A SECOND side quest per textbook unit:
+- **ALPHA 10.5 · ÖĞRET is the newest release** (batch D, research-based teaching). The research is in
+  **`docs/TEACHING_RESEARCH.md`** (findings + citations, 14 ranked recommendations, mnemonics, 23 bugs) — read it before
+  touching the lessons. Done: (a) data bugs fixed by `tools/quests/teach_fix_105.py` (idempotent; twin WORDS merged, unit 14
+  oturardım/yürüken no longer accepted, unit 7 niyet, unit 11 Geldiğini = "had come", Kamerun'___, merhaba/selam, Allahım,
+  O doktor, kitap+çı, unit 10 bold; later-unit items moved to the unit that teaches them, the slot keeps its index with a new
+  item). `--teachcheck` now runs `Lessons.data_check()` (twin words, BAD_FORMS, apostrophe blanks, "(hint)" word not in the
+  answer, earlier unit using later grammar via LATER, grading, long boxes, tiles, a trick per drill) — it flags all 17 old bugs
+  on the 10.4 JSON. (b) `scripts/mnemo.gd` (class Mnemo): WORD / SUFFIX / FREE tricks; shown on the word toast, as hint rung
+  "trick" (after rule), after a miss, in Hoca's lesson, and in the word book (🤪, click). `Mnemo.fresh()` hides them at box 3+.
+  (c) quiz_ui.gd: `grade()` exact vs folded → "ALMOST" (counted, half XP, gave=true), Turkish-letter buttons (`trk`), one
+  retry with `Teach.retry_nudge` on a wrong typed answer, production ladder `ladder()` (box 2+ → `tiles` glue order item,
+  box 4+ → `hard` typed), lighter bold font (bold i kept its dot). `gave` = almost / retry / split / letters / elim → no SRS
+  promotion, miss not cleared. (d) review.gd: boxes 6–7 (21 d, 60 d), `mark(key, ok, credit)`, `§pat` keys = suffix pattern
+  boxes (not counted for INT). (e) lessons.gd: missed entries carry ok/d — leave after 2 right answers on 2 different days;
+  cap 40 drops the closest-to-learned; `practice_q()` (due miss / due pattern / due met word / reached-unit pool) feeds the
+  battle quiz (skills.gd) and the vocab quiz's 2nd question (no more random GQ from any unit). (f) teach.gd: aorist drill "R"
+  (unit 7, hand table AOR), unit 13's duplicate -miş drill removed, morpheme tiles on drills. (g) hoca.gd generic path no
+  longer re-asks the same question twice in a row: 2 others from the unit, then hers (hard form if any); tricks in the rule.
+  Tip card + guide: `learn` (🧠 How you learn). Dev: `--learnshots=DIR`. Not done from the research yet: diary sentence per
+  unit, -di/-miş and -de/-den/-e contrast games, ı/i listening pairs, XP for on-time reviews, more Torii/Bandit/Kaan example
+  sentences in the pools.
+- ALPHA 10.4 · GÖREV (leftovers batch C, quests). (a) A SECOND side quest per textbook unit:
   `tools/quests/unit_quests2.py tools/quests/snap2.json` writes 16 more into quests.json (ids u01_ela u02_tuna u03_huseyin
   u04_sedef u05_ipek u06_alp u07_cemil u08_kadir u09_lale u10_sinan u11_fikret u12_bora u13_dilek u14_salih u15_nazim u16_gulsum,
   givers spread round the map, not on the first set). It reads unit_quests.py's helpers; unit_quests.py now only replaces ITS
@@ -368,6 +389,8 @@ Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on to
 - Never put Torii's real photo (`assets/screenshots/torii face.jpg`) in git — it's ignored on purpose.
 
 ## Log
+
+- 2026-12-14 Claude (10.5 builder): ÖĞRET — research-based teaching (see Current state). teachcheck bad=0 (and 17 on the old JSON), goblintest bad=0, --cfplay=units bad=0, boot close/reload clean, shots via --learnshots.
 - 2026-12-14 Claude (10.4 builder): GÖREV — 16 more unit quests + 5 mission puzzle steps (see Current state). Full --cfplay: 8 old + 32 unit quests DONE,
   replays avo simit doner totes anne DONE; bday first failed (coffee in the cafe wall, then 1 of 3 flowers spawning in a blocked
   spot at -20,64: flowers now round -21.5,60.3) and then passed twice with m_bday. --cfplay=spots bad=0. roadcheck, streetwalk

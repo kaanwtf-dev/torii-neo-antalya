@@ -34,10 +34,17 @@ Tick an item `[x]` with the version that did it. Queue order: easy and quick fir
 - [x] Real puzzle steps (lamps, signs, boxes etc.) inside the main missions, not just kill steps. (10.4) (done in 10.4: 5 missions, simit doner totes anne bday)
 
 ### Batch D: Turkish teaching research (asked 2026-12-14)
-- [ ] One agent dedicated to researching how to teach Turkish to American (English-speaking) learners, academic, based on real sources.
-- [ ] Use that research to improve the Turkish teaching methods: the quizzes and the lessons. (10.5)
-- [ ] Fix the bugs in the quizzes and lessons and improve them. (10.5)
-- [ ] Make them more engaging, with funny things that help her remember easily. (10.5)
+- [x] One agent dedicated to researching how to teach Turkish to American (English-speaking) learners, academic, based on real sources. (done in 10.5)
+- [x] Use that research to improve the Turkish teaching methods: the quizzes and the lessons. (10.5) (done in 10.5)
+- [x] Fix the bugs in the quizzes and lessons and improve them. (10.5) (done in 10.5)
+- [x] Make them more engaging, with funny things that help her remember easily. (10.5) (done in 10.5)
+
+### Batch E: sent during the 10.5 run (2026-12-14 evening)
+- [ ] Fullscreen on launch: Kaan confirmed it works on his Mac ("yeah fullscreen works bro") -> tick the batch C fullscreen item.
+- [ ] Replace Öğretmen Yıldız (the replay NPC by HOME) with **MERT**: a guy who smokes cigarettes, sometimes farts and laughs "Buhah", flips his zippo, talks about cinema, Tarantino and tarantulas, etc. Keep his replay job. (10.5.1)
+- [ ] MERT's look: a real model with a moustache and a cigarette ("camel soft" — a soft pack). (10.5.1)
+- [ ] Quizzes: after a right or wrong answer it moves on to the next question by itself, so she can't read the feedback at the bottom (seen in the LEARN TEST typing quiz: "Not yet — one more try! The ending copies the last vowel..."). Never auto-advance: she moves on herself (E / Enter / a NEXT button), in every quiz kind. (10.5.1)
+- [ ] After MERT: make Kaan a list of ALL NPCs (name, where, role, current lore). He'll send new names and lore; then rewrite each NPC's lore from what he says while keeping what's already built.
 
 ### Standing rules from this day
 - Near the usage limit: pause the run and restart it automatically after the reset.

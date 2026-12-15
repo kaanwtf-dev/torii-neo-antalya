@@ -26,7 +26,7 @@ const PINK := Color("ff5fa2")
 const CYAN := Color("7bf7ff")
 const GOLD := Color("ffd66b")
 const PURP := Color("b06bff")
-var GAME_VER := "ALPHA 10.4 · GÖREV"
+var GAME_VER := "ALPHA 10.5 · ÖĞRET"
 var PATCHES: Array = []
 var _gpatches := 0                     # how many of PATCHES are Godot notes (shown in full)
 var torii: CharacterBody3D
@@ -518,6 +518,7 @@ func _guide_list() -> Array:
 		"Lessons and quizzes: [b]1-4[/b] to answer · [b]E[/b] next line · [b]K[/b] skip · [b]H[/b] 💡 hint (free, press again for more) · [b]E[/b] next question",
 		"Every quiz starts on a [b]Hazır mısın? · Ready?[/b] card: press [b]E[/b] or click [b]READY[/b] when you are. For a moment after a question appears, clicks and keys are ignored, so a fight click can't answer by accident."]})
 	out.append({"id": "hints", "ic": "💡", "n": "Quiz hints", "tip": "hints"})
+	out.append({"id": "learn", "ic": "🧠", "n": "How you learn", "tip": "learn"})       # 10.5 ÖĞRET
 	out.append({"id": "fight", "ic": "⚔️", "n": "Fighting", "t": "DÖVÜŞ · FIGHTING", "sub": ["combo", "roll", "block", "lockon"]})
 	var mana := "You: [b]%d / %d[/b] mana right now." % [int(torii.get("mana")), int(torii.get("max_mana"))] if torii else ""
 	out.append({"id": "skills", "ic": "✨", "n": "Skills", "tip": "skills", "x": [mana] if mana != "" else []})
