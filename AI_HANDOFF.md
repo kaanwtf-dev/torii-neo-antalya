@@ -6,7 +6,17 @@ Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on to
 
 ## Current state (2026-12-15)
 
-- **ALPHA 11.0.1 · CİLA is the newest release** (batch I polish, KAAN_REQUESTS.md "Batch I").
+- **ALPHA 11.0.2 · İPTAL is the newest release** (Kaan: "attacking or clicking should cancel the animation").
+  `Player.break_acts()` ends dance/cheer/level-up dance (dance_t), eating (eat_t), idle fidgets + 11.0 weather gestures
+  (`ToriiPose.cancel_gesture()`: _fid=-1, queued _wx_pend dropped, fast blend) and shows the weapon grip at once. Called by
+  `Combat.light()` / `heavy_press()` BEFORE the dance_t gate (so the click still swings), `Skills.use()` (before the skill's
+  own pose), roll / block / lock_on just-pressed in `_physics_process`, and on guard start. Gestures need `pose.calm`
+  (= `Player.calm()`: no live mob within 20 m (cache every 10 frames) and no hit dealt/taken in 8 s, `_fight_t`);
+  not calm drops the queued weather gesture. A new non-skill dance with a mob within 15 m (`mob_near()`) is dropped;
+  skills pass `act("dance", sec, true)` so Dance Blast / Battle Cry still dance. No sit/phone pose exists for Torii in Godot
+  (calls are Overlays and freeze her). Dev: `--animcancel` (scripts/anim_cancel_test.gd): 28 gesture x input cases + 7
+  refuse/drop checks, prints ANIMCANCEL lines + bad=N.
+- ALPHA 11.0.1 · CİLA (batch I polish, KAAN_REQUESTS.md "Batch I").
   (1) Pink oval = `nazar.glb`'s flat pink disc (Mesh4, 1 m wide, .04 thick) under every hidden nazar bead: `Items._no_flat`
   hides flat discs in pickup glbs; the pickup disc is now a thin torus ring kept on the ground while the item bobs.
   Day puddles (atmosphere_fx PUDDLE shader `neon` uniform) only get neon tints at night. Dev: `--meshesnear=x,z,r[,px,py]`
@@ -510,6 +520,7 @@ Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on to
 
 ## Log
 
+- 2026-12-15 Claude (11.0.2 builder): İPTAL — attack/click/skill/roll/guard/lock-on cancel any non-fight pose (see Current state). --animcancel 35 checks bad=0; --mobtest, --weathercheck, --goblintest, --balcheck, --cfplay=spots bad=0; boot close/reload clean.
 - 2026-12-15 Claude (11.0.1 builder): CİLA — batch I polish (see Current state). teachcheck, goblintest, spawncheck, balcheck, weathercheck bad=0; regioncheck (rcsec 60) bad=0, Mishka gangs 126 -> 22 in 108 game min; --mobtest bad=0 (one unexplained bad=1 in ~6 runs, okto/sniff/lure all OK on the rerun); --cfplay=spots bad=0; --cfplay=m_arena DONE in 629 s (was 921). Boot close/reload clean. Shots looked at: nazar disc gone, fan without weapon, storm flash, Mishka lure, Anderson's cup (seated he holds it under the table: only seen with --npcat).
 - 2026-12-14 Claude (10.9 builder): CANAVAR — spawn tiers + --spawncheck, Dr. Oktagonaopus, Mishka Mushka, Sniff (see Current state). spawncheck bad=0 (21 kinds at lv 5 and 20), regioncheck bad=0 (rcsec 60), balcheck bad=0 (+ okto/mishka/sniff rows), goblintest bad=0, teachcheck bad=0, full --cfplay: everything DONE except the arena replay (bot, 1257 s > 1200 limit, flaky before too: 10.7 had NOT DONE x5, 10.8 777 s); after keeping minibosses out of missions --cfplay=m_arena DONE in 921 s, bad=0. Boot close/reload clean. Shots --mobshots looked at.
 - 2026-12-14 Claude (10.8 builder): DÜZEN — rugs removed, ne oldu fix + teachcheck rule, scene once a day + revisions every 11 kills, Mert on a café chair 18 m from HOME, unit topics + hover panel, batch G names/models. teachcheck bad=0, goblintest bad=0, --cfplay full, boot close/reload clean, mert shots looked at.

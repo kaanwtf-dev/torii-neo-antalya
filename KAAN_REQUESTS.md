@@ -86,6 +86,8 @@ Rule: "only change the ones i tell you and change the models if i tell you or ba
 - [x] Lightning flash never seen in a shot: check the storm look. Snow shows as light rain (fine for Sacramento, just check). (11.0.1) (done in 11.0.1)
 - [x] Test-side leftovers: full --cfplay arena replay too slow, "Invalid polygon data" errors from hud.gd _grad, Sniff has no headless test, Driver Anderson's cup never seen in a shot. (11.0.1) (done in 11.0.1)
 
+- [x] "Attacking or clicking should cancel the animation btw, it causes problems when she is in a fight": any non-combat animation/gesture on Torii (weather fan/shiver from 11.0, idle emotes, dance, sit, phone pose, etc.) is cancelled at once when she attacks, clicks, uses a skill or dodges; the weapon comes back instantly; gestures don't start with mobs close by. (11.0.2) (done in 11.0.2)
+
 ### Standing rules from this day
 - Near the usage limit: pause the run and restart it automatically after the reset.
 - He may add more tasks at any time. Never drop or shorten earlier ones. Queue by difficulty and time, easy first.

@@ -199,6 +199,7 @@ func _move(dt: float, t: float, moving: bool, spd: float, air: bool, vy: float) 
 	_still += dt
 	base("idle", t, dt, .2)
 	_breathe(t)
+	if not calm: _wx_pend = ""                                             # 11.0.2: a fight started: the waiting gesture is dropped
 	if not fidget_ok: _still = 0.0; _fid = -1; return
 	_wx_pend_t -= dt
 	if _wx_pend != "" and _wx_pend_t > 0.0 and _still >= .5 and _fid < 4:     # 11.0.1: a weather gesture that waited
@@ -308,12 +309,20 @@ func weather_busy() -> bool: return fidget_ok and (_fid == 4 or _fid == 5)
 # 11.0: Sacramento's real weather (RealWeather): "cold" or "hot" — only when she's standing about anyway
 var _wx_pend := ""                 # 11.0.1: her line came while she was busy: the gesture waits up to 6 s for her to stand still
 var _wx_pend_t := 0.0
+var calm := true                   # 11.0.2: the player says no mob is near and no hit came or went in the last 8 s
 func weather_gesture(kind: String) -> void:
 	if kind == "": return
+	if not calm: _wx_pend = ""; return                                   # 11.0.2: never in a fight, and not saved for later
 	if not fidget_ok or _fid >= 0 or _still < .5: _wx_pend = kind; _wx_pend_t = 6.0; return
 	_fid = 4 if kind == "cold" else 5; _fid_t = 0.0
 
 # turn the chest to `to` (skeleton space) round the waist while the hips and legs stay where they are
+# 11.0.2: attack / click / skill / roll / guard / lock-on: whatever she was doing with her hands stops this frame
+func gesturing() -> bool: return _fid >= 0
+func cancel_gesture() -> void:
+	_fid = -1; _fid_t = 0.0; _still = 0.0; _wx_pend = ""; _wx_pend_t = 0.0
+	if _cur != "": _fl = minf(_fl, .06)                                   # a quick blend out, no slow fade
+
 func _chest(to: Quaternion) -> void:
 	var q0 := sk.get_bone_pose_rotation(_bi[0])
 	var q1 := q0.slerp(to, clampf(w, 0.0, 1.0))

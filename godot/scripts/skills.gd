@@ -120,7 +120,7 @@ func _sfx(n: String) -> void:
 func _teach(w: String) -> void:
 	if Lessons.me: Lessons.me.teach(w)
 func _dance(sec: float) -> void:                     # 7.2's dance(sec)
-	if torii.has_method("act"): torii.act("dance", sec)
+	if torii.has_method("act"): torii.act("dance", sec, true)
 	elif "dance_t" in torii: torii.dance_t = maxf(torii.dance_t, sec)
 func _cast(sec: float) -> void:                      # the cast pose (pose.cast)
 	if torii.has_method("act"): torii.act("cast", sec)
@@ -151,6 +151,7 @@ func use(i: int) -> void:
 	if _mana() < cost or not torii.spend_mana(cost):
 		_toast("Not enough mana! 🎲 Backgammon boards restore mana", 3.5, true); _sfx("no"); return
 	cds[i] = cd_total(i)
+	if torii.has_method("break_acts"): torii.break_acts()      # 11.0.2: a skill ends whatever pose she was in first
 	var ok := true
 	match sk["id"]:
 		"dance": _s_dance()

@@ -68,6 +68,7 @@ func setup(w: Node3D, p: Node3D, h: Hud) -> void:
 		if a.begins_with("--encounter="): _dev_force.call_deferred(a.substr(12))
 		elif a == "--enctest": _dev_test.call_deferred()
 		elif a == "--goblintest": LootGoblin.dev_test.call_deferred(self)
+		elif a == "--animcancel": (func(): await load("res://scripts/anim_cancel_test.gd").run(self)).call_deferred()     # 11.0.2
 		elif a.begins_with("--mobtest"): (func(): await load("res://scripts/mob_test.gd").run(self, a == "--mobtest=old")).call_deferred()     # 11.0.1
 		elif a.begins_with("--gobshots="): LootGoblin.dev_shots.call_deferred(self, a.substr(11))
 

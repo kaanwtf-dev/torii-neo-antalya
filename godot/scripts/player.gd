@@ -401,6 +401,7 @@ static func alive(e) -> bool: return LockOn.alive(e)
 # (the weapon's own trick from Arsenal.melee_opts — burn, poison, slow, extra knockback — rides along)
 func hit_enemy(e, dmg: float, dir: Vector3, opts := {}) -> void:
 	if not alive(e): return
+	_fight_t = t                                              # 11.0.2: no gestures for 8 s after a hit
 	var a := arsenal()
 	if a and dmg > 0 and not opts.get("no_trick", false):
 		var mo: Dictionary = a.melee_opts(str(weapon.get("id", "")))
@@ -437,11 +438,32 @@ func cheer_age() -> float: return _dance_age if cheering() else -1.0     # Bandi
 
 func squash(a: float) -> void: _sq = minf(_sq, 1.0 - clampf(a, 0.0, .5) * .6)
 
-func act(id: String, sec: float) -> void:            # one-shot poses for other systems: "cast", "eat", "dance"
+func act(id: String, sec: float, mine := false) -> void:   # one-shot poses for other systems: "cast", "eat", "dance"
 	match id:
 		"cast": cast_t = maxf(cast_t, sec)
 		"eat": eat_t = maxf(eat_t, sec)
-		"dance": dance_t = maxf(dance_t, sec)
+		"dance":
+			dance_t = maxf(dance_t, sec)
+			if mine: _dance_mine = true                       # 11.0.2: her own skill (Dance Blast) dances even in a fight
+
+# 11.0.2 İPTAL: attack, click, a skill, roll, guard or lock-on ends any dance, cheer, eating pose or
+# idle/weather gesture THIS frame, and the weapon is back in her hand; the input itself still goes through
+var _fight_t := -99.0                # last time she hit or was hit
+var _dance_mine := false
+var cancels := 0                     # dev: how many times something was cut short (--animcancel)
+func break_acts() -> void:
+	var any := dance_t > 0 or eat_t > 0 or (pose != null and pose.has_method("gesturing") and pose.gesturing())
+	dance_t = 0.0; _dance_prev = 0.0; eat_t = 0.0; _dance_mine = false
+	if pose and pose.has_method("cancel_gesture"): pose.cancel_gesture()
+	if _grip: _grip.visible = true
+	if any: cancels += 1
+
+# 11.0.2: a monster within 15 m (fresh look, not the cached one)
+func mob_near(r := 15.0) -> bool:
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e is Node3D and alive(e) and (e as Node3D).global_position.distance_squared_to(global_position) < r * r: return true
+	return false
+func calm() -> bool: return _lock_free() and t - _fight_t > 8.0
 
 func cam_orbit(sec: float) -> void:                   # 7.2's level-up show: one slow circle round her
 	orbit_t = sec; _orbit_len = maxf(.1, sec)
@@ -465,6 +487,7 @@ func _sfx(n: String) -> void:
 # The hurt / block / parry sounds and sparks come from Audio and Fx hearing Bus "player_hit".
 func take_hit(dmg: int, from := Vector3.ZERO, kind := "melee") -> void:
 	if dead or hp <= 0 or Overlay.any(): return
+	_fight_t = t
 	if hurt_cd > 0 and kind != "crash": return
 	var at := global_position
 	if immune_t > 0:
@@ -636,12 +659,16 @@ func _physics_process(dt: float) -> void:
 	var fresh := not Overlay.just_closed()    # the E / Space that closed a box isn't hers to use
 	_tick_status(dt)
 	dance_t -= dt                              # counts down on the bike and on ledges too (it used to wait until she walked)
+	if dance_t > 0 and _dance_prev <= 0 and not _dance_mine and mob_near():      # 11.0.2: no dancing with a monster next to her
+		dance_t = 0.0
+	if dance_t <= 0: _dance_mine = false
 	if dance_t > 0 and _dance_prev <= 0: _dance_len = dance_t; _dance_age = 0.0
 	elif dance_t > 0: _dance_age += dt
 	_dance_prev = dance_t
 	# a short victory cheer never holds her up: attacking, jumping, rolling or guarding ends it
 	if cheering() and _dance_len <= 3.0 and fresh and (Input.is_action_just_pressed("attack") or Input.is_action_just_pressed("jump") or Input.is_action_just_pressed("roll") or Input.is_action_pressed("block")):
 		dance_t = 0.0; _dance_prev = 0.0
+	if Input.is_action_just_pressed("roll") or Input.is_action_just_pressed("block") or Input.is_action_just_pressed("lock_on"): break_acts()
 	lock_target = _lock.tick(self, lock_target, dt) if not on_bike else null
 	if not on_bike: _lock.visible = lock_target != null
 	else: _lock.visible = false
@@ -702,7 +729,7 @@ func _move(dt: float, fresh: bool) -> void:
 	# guard (hold Z): on the ground, not mid-move; the moment it goes up starts the parry window
 	var want_block := Input.is_action_pressed("block") and floor and not stunned and not rolling and not dancing and combat.can_cancel()
 	if want_block and not blocking:
-		_block_t0 = t
+		_block_t0 = t; break_acts()
 		if combat.busy(): combat.cancel()
 	blocking = want_block
 	if blocking: mult *= .4
@@ -854,7 +881,8 @@ func _pose(dt: float, ground: float) -> void:
 	var air := not is_on_floor()
 	var f0 := facing()
 	if ground > .2: pose.move_dir = f0.signed_angle_to(Vector3(velocity.x, 0, velocity.z), Vector3.UP)
-	pose.fidget_ok = combat.state == "" and not blocking and cast_t <= 0 and eat_t <= 0 and _lock_free()
+	pose.calm = calm()
+	pose.fidget_ok = combat.state == "" and not blocking and cast_t <= 0 and eat_t <= 0 and pose.calm
 	if _grip and pose.has_method("weather_busy"): _grip.visible = not pose.weather_busy()     # 11.0.1: no weapon by her face
 	pose.update(dt, t, ground > .2, ground, air, velocity.y)
 	pose.spin = 0.0
@@ -889,7 +917,7 @@ func _pose(dt: float, ground: float) -> void:
 
 # nobody around to fight: she may fidget while she stands
 func _lock_free() -> bool:
-	if Engine.get_physics_frames() % 30 == 0:
+	if Engine.get_physics_frames() % 10 == 0:
 		_calm = true
 		for e in get_tree().get_nodes_in_group("enemies"):
 			if e is Node3D and (e as Node3D).global_position.distance_squared_to(global_position) < 400.0: _calm = false; break

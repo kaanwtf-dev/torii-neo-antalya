@@ -82,6 +82,7 @@ func _kick() -> bool: return p.weapon.get("id", "") == "kick"
 func light() -> void:
 	if p.on_bike:
 		p.toast("Bisiklette savaşamazsın! 🚲 (Not while riding!)", 2.0, true); return
+	if p.has_method("break_acts"): p.break_acts()               # 11.0.2: the swing cuts any dance/gesture short, and still happens
 	if p.dance_t > 0 or p.has_status("stun") or p.rolling or p.ledge != "": return
 	if state == "light":
 		queued = true; return
@@ -102,6 +103,7 @@ func light() -> void:
 func heavy_press() -> void:
 	if p.on_bike:
 		p.toast("Bisiklette savaşamazsın! 🚲 (Not while riding!)", 2.0, true); return
+	if p.has_method("break_acts"): p.break_acts()               # 11.0.2: the swing cuts any dance/gesture short, and still happens
 	if p.dance_t > 0 or p.has_status("stun") or p.rolling or p.ledge != "" or not p.is_on_floor(): return
 	if state != "" and not (state == "light" and can_cancel()): return      # L, L, HEAVY works
 	var ars = p.arsenal()
