@@ -985,7 +985,7 @@ func _mpick_start(st: Dictionary) -> void:
 	pz = {"i": 0, "miss": 0, "spots": Quests.make_spots(world, st)}
 	if Quests.me: Shops.tip("pick", Quests.TIPS["pick"][0], Quests.TIPS["pick"][1])
 	if st.get("look") in ["word", "door"]: Shops.tip(str(st["look"]), Quests.TIPS[str(st["look"])][0], Quests.TIPS[str(st["look"])][1])
-	if st.has("say"): phone(str(st.get("who", "🧩")), st["say"], func(): pass)
+	if st.has("say"): phone(str(st.get("who", "🧩")), (st["say"] as Array).map(func(x): return Rich.to_bb(str(x))), func(): pass)      # (10.7: <b>/<i> showed raw before)
 
 func _mpick(k: int) -> void:
 	var st := _st()

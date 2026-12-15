@@ -271,8 +271,9 @@ static func dev_test(E: Encounters) -> void:
 	var g: LootGoblin = E.ev["g"][0]; g.global_position = T.global_position + T.facing() * 1.3
 	T.combat._hits = {}; T.combat._connected = false; T.combat._strike(2.4, 1.1, 1.0, {})
 	await E.get_tree().create_timer(.2).timeout
-	print("GOBLIN next one hit by a swing: out=%s lira=%d owed=%d" % [g.out, Shops.lira(), D["goblin_owed"]])
-	bad += int(not g.out or Shops.lira() <= 500 or int(D["goblin_owed"]) != 0)
+	var gout := (not is_instance_valid(g)) or g.out           # 10.7: a swing that knocks him out can free him inside the .2 s: that's a hit too
+	print("GOBLIN next one hit by a swing: out=%s lira=%d owed=%d" % [gout, Shops.lira(), D["goblin_owed"]])
+	bad += int(not gout or Shops.lira() <= 500 or int(D["goblin_owed"]) != 0)
 	E._end(); print("GOBLIN bad=%d" % bad)
 	E.get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
 

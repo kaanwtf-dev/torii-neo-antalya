@@ -96,6 +96,49 @@
      ]
     },
     {
+     "t": "pick",
+     "pz": true,
+     "x": 60.7,
+     "z": -56.3,
+     "look": "word",
+     "lab": "Ask for avocados, Turkish style ✍🥑",
+     "who": "REYON GÖREVLİSİ 🛒",
+     "say": [
+      "The avocado shelf is EMPTY. 😱 Ask the clerk: <b>Is there any avocado?</b> Touch the word tiles in Turkish order with <b>E</b>.",
+      "Unit 1 magic: <i>var</i> = there is, <i>yok</i> = there isn't, and <i>mı?</i> makes it a question. It always goes LAST. One tile is a trap!"
+     ],
+     "spots": [
+      [
+       56.2,
+       -56.3,
+       "mı?"
+      ],
+      [
+       58.5,
+       -55.4,
+       "Avokado"
+      ],
+      [
+       61.5,
+       -55.4,
+       "yok"
+      ],
+      [
+       65.2,
+       -56.3,
+       "var"
+      ]
+     ],
+     "order": [
+      1,
+      3,
+      0
+     ],
+     "clue": "Is there any avocado?",
+     "en": "Avokado var mı? (avocado · there is · ?)",
+     "mean": "Is there any avocado? 🥑 <i>Var, var! Üç tane kaldı.</i> (Yes there is! Three left.)"
+    },
+    {
      "t": "collect",
      "x": 60,
      "z": -52,
@@ -489,6 +532,54 @@
      ]
     },
     {
+     "t": "pick",
+     "pz": true,
+     "x": 19.2,
+     "z": 60.2,
+     "look": "box",
+     "lab": "Find the pick in the right box 📦🎸",
+     "who": "MELODİ MÜZİK 🎸",
+     "say": [
+      "The roadies threw EVERYTHING into the boxes! 📦 Read what the owner says and look in the right box with <b>E</b>.",
+      "<i>-iyor</i> = is ...ing: <i>duruyor</i> (is sitting), <i>bekliyor</i> (is waiting). <i>-da / -de</i> = in."
+     ],
+     "spots": [
+      [
+       14.1,
+       60.6,
+       "🎸 GİTAR"
+      ],
+      [
+       18.5,
+       60.1,
+       "🥁 DAVUL"
+      ],
+      [
+       21.5,
+       60.1,
+       "🎹 PİYANO"
+      ],
+      [
+       23.7,
+       60.2,
+       "🎻 KEMAN"
+      ]
+     ],
+     "order": [
+      3,
+      2
+     ],
+     "clues": [
+      "Sahibi: \"Teller keman kutusunda duruyor.\" 🎻",
+      "\"Pena da piyano kutusunda bekliyor!\" 🎹"
+     ],
+     "ens": [
+      "The owner: \"The strings are sitting in the violin box.\"",
+      "\"And the pick is waiting in the piano box!\""
+     ],
+     "found": "<i>Pena burada!</i> (The pick is here!) 🎸"
+    },
+    {
      "t": "collect",
      "x": 20,
      "z": 57,
@@ -564,6 +655,53 @@
      "x": 20,
      "z": -60,
      "lab": "Walk Bandit to the park 🐶🌳"
+    },
+    {
+     "t": "pick",
+     "pz": true,
+     "x": 20,
+     "z": -64,
+     "look": "sign",
+     "lab": "Follow Bandit around the park 🐶",
+     "who": "BANDİT 🐶",
+     "say": [
+      "Bandit took off! 🐶💨 Read where he's going and choose the right sign with <b>E</b>.",
+      "<i>-e / -ye</i> = to (<i>çeşme<b>ye</b></i>), <i>altında</i> = under. <i>-iyor</i> = is ...ing."
+     ],
+     "spots": [
+      [
+       15.5,
+       -64,
+       "⛲ ÇEŞME"
+      ],
+      [
+       18.5,
+       -62.4,
+       "🌳 AĞAÇ"
+      ],
+      [
+       21.5,
+       -62.4,
+       "🪑 BANK"
+      ],
+      [
+       24.5,
+       -64,
+       "🌸 ÇİÇEKLER"
+      ]
+     ],
+     "order": [
+      0,
+      2
+     ],
+     "clues": [
+      "Bandit çeşmeye koşuyor! 🐶",
+      "Şimdi topu bankın altında arıyor. 🎾"
+     ],
+     "ens": [
+      "Bandit is running to the fountain!",
+      "Now he's looking for the ball under the bench."
+     ]
     },
     {
      "t": "zone",
@@ -665,6 +803,48 @@
      "x": -31,
      "z": 10,
      "lab": "Approach the Filthy Cruze 🚗💩"
+    },
+    {
+     "t": "pick",
+     "pz": true,
+     "x": -31,
+     "z": 15,
+     "look": "lamp",
+     "lab": "Start the car wash machine 🚿",
+     "who": "OTO YIKAMA 🚗",
+     "say": [
+      "The car wash has four buttons, and Kaan texts you how to use them. 📱 Light them in the right order with <b>E</b>.",
+      "<i>-dı / -di</i> = past: <i>yaptım</i> = I did. One wrong button and the machine starts over!"
+     ],
+     "spots": [
+      [
+       -35.5,
+       15,
+       "💧 SU"
+      ],
+      [
+       -32.5,
+       16.6,
+       "🫧 KÖPÜK"
+      ],
+      [
+       -29.5,
+       16.6,
+       "🧹 FIRÇA"
+      ],
+      [
+       -26.5,
+       15,
+       "🌬 HAVA"
+      ]
+     ],
+     "order": [
+      0,
+      1,
+      2
+     ],
+     "clue": "Kaan: \"Geçen sefer yanlış yaptım! Önce SU, sonra KÖPÜK, en son FIRÇA.\"",
+     "en": "Kaan: \"Last time I did it wrong! First WATER, then FOAM, last the BRUSH.\""
     },
     {
      "t": "boss",
@@ -784,6 +964,53 @@
        "en": "I am a lemonade.",
        "r": "Then you're very refreshing. 🍋"
       }
+     ]
+    },
+    {
+     "t": "pick",
+     "pz": true,
+     "x": 120,
+     "z": 11,
+     "look": "sign",
+     "lab": "Pick the right umbrellas ⛱",
+     "who": "BARMEN DENİZ 🍹",
+     "say": [
+      "Deniz has a plan for your beach day. ☀ Read it and choose the right umbrellas with <b>E</b>.",
+      "<i>-ecek / -acak</i> = will: <i>koyacaksın</i> = you'll put, <i>içeceksin</i> = you'll drink."
+     ],
+     "spots": [
+      [
+       115.5,
+       11,
+       "🔴 KIRMIZI"
+      ],
+      [
+       118.5,
+       12.6,
+       "🔵 MAVİ"
+      ],
+      [
+       121.5,
+       12.6,
+       "🟡 SARI"
+      ],
+      [
+       124.5,
+       11,
+       "🟢 YEŞİL"
+      ]
+     ],
+     "order": [
+      2,
+      1
+     ],
+     "clues": [
+      "Önce havlunu sarı şemsiyenin altına koyacaksın. 🏖",
+      "Sonra mavi şemsiyenin altında kokteylini içeceksin! 🍹"
+     ],
+     "ens": [
+      "First you'll put your towel under the yellow umbrella.",
+      "Then you'll drink your cocktail under the blue umbrella!"
      ]
     },
     {
@@ -1522,6 +1749,53 @@
      "lab": "March to Hellspace Wealth 🏢"
     },
     {
+     "t": "pick",
+     "pz": true,
+     "x": -99.3,
+     "z": -95.3,
+     "look": "sign",
+     "lab": "Take the elevator to the right floors 🛗",
+     "who": "RESEPSİYON 🏢",
+     "say": [
+      "Hellspace Wealth. The elevator has four buttons and the receptionist is smiling WAY too much. 😬 Choose the floors with <b>E</b>.",
+      "Unit 12: <i>aradığınız kişi</i> = the person you are looking for. <i>-üncü / -ıncı</i> makes ordinals: <i>üç</i> → <i>üçüncü</i> (third)."
+     ],
+     "spots": [
+      [
+       -103.8,
+       -95.3,
+       "🛗 3"
+      ],
+      [
+       -101.5,
+       -94.4,
+       "🛗 12"
+      ],
+      [
+       -98.5,
+       -94.4,
+       "🛗 13"
+      ],
+      [
+       -94.8,
+       -95.3,
+       "🛗 30"
+      ]
+     ],
+     "order": [
+      0,
+      2
+     ],
+     "clues": [
+      "Resepsiyon: \"Önce kartınızı ÜÇÜNCÜ katta alın.\"",
+      "\"Aradığınız kişi ON ÜÇÜNCÜ katta. İyi şanslar...\" 😈"
+     ],
+     "ens": [
+      "Reception: \"First get your badge on the THIRD floor.\"",
+      "\"The person you're looking for is on the THIRTEENTH floor. Good luck...\""
+     ]
+    },
+    {
      "t": "boss",
      "boss": "karen",
      "x": -100,
@@ -1721,6 +1995,53 @@
      "lab": "Haggle with the traders 💬 (stay in the market)"
     },
     {
+     "t": "pick",
+     "pz": true,
+     "x": -140.0,
+     "z": 54.5,
+     "look": "sign",
+     "lab": "Kaan's shopping list 📱🧿",
+     "who": "📱 KAAN",
+     "say": [
+      "Kaan texts you a shopping list. 📱 Find the right stalls with <b>E</b>.",
+      "Unit 13: <i>istediği</i> = (that) he wants, <i>sattığı</i> = (that) he sells. The person comes first with <i>-ın</i>: <i>Kaan'ın istediği</i>."
+     ],
+     "spots": [
+      [
+       -144.5,
+       54.5,
+       "🧶 HALILAR"
+      ],
+      [
+       -141.1,
+       54.5,
+       "🌶 BAHARATLAR"
+      ],
+      [
+       -138.9,
+       54.5,
+       "🫖 ÇAYLAR"
+      ],
+      [
+       -135.5,
+       54.5,
+       "🧿 BONCUKLAR"
+      ]
+     ],
+     "order": [
+      1,
+      0
+     ],
+     "clues": [
+      "Kaan'ın istediği baharatları bul. 🌶",
+      "Sonra Ahmet'in sattığı halılara bak. 🧶"
+     ],
+     "ens": [
+      "Find the spices Kaan wants.",
+      "Then look at the carpets Ahmet sells."
+     ]
+    },
+    {
      "t": "choice",
      "x": -140,
      "z": 58,
@@ -1834,6 +2155,53 @@
      "lab": "Ride down to the Marina ⚓"
     },
     {
+     "t": "pick",
+     "pz": true,
+     "x": -182,
+     "z": 94,
+     "look": "sign",
+     "lab": "Find Kaan's boat ⛵",
+     "who": "KAPTAN ⚓",
+     "say": [
+      "Kaan booked you a sunset boat! ⛵ But this marina is huge. Find the right piers with <b>E</b>.",
+      "<i>söylediği</i> = (that) he said, <i>ayırttığı</i> = (that) he booked. <i>on dört</i> = 14, <i>kırk</i> = 40."
+     ],
+     "spots": [
+      [
+       -186.5,
+       94,
+       "⚓ 4"
+      ],
+      [
+       -183.5,
+       95.6,
+       "⚓ 14"
+      ],
+      [
+       -180.5,
+       95.6,
+       "⚓ 40"
+      ],
+      [
+       -177.5,
+       94,
+       "⚓ 44"
+      ]
+     ],
+     "order": [
+      1,
+      2
+     ],
+     "clues": [
+      "Önce kaptanın söylediği iskele: ON DÖRT. ⚓",
+      "Sonra Kaan'ın ayırttığı tekne: KIRK numarada! ⛵"
+     ],
+     "ens": [
+      "First the pier the captain told you: FOURTEEN.",
+      "Then the boat Kaan booked: at number FORTY!"
+     ]
+    },
+    {
      "t": "photo",
      "n": 3,
      "mob": "ghost",
@@ -1914,6 +2282,49 @@
      "x": -180,
      "z": -20,
      "lab": "Enter the Zeybek Arena ⚔️"
+    },
+    {
+     "t": "pick",
+     "pz": true,
+     "x": -180,
+     "z": -20,
+     "look": "word",
+     "lab": "Yell at the announcer ✍📢",
+     "who": "SUNUCU 🎤",
+     "say": [
+      "The tournament should have started ages ago and the crowd is booing. 😤 Yell: <b>The referee is making me wait!</b> Touch the word tiles in Turkish order with <b>E</b>.",
+      "Unit 14: <i>-t / -dır</i> turns a verb into 'make someone do it': <i>bekle</i> (wait) → <i>beklet</i> (make wait). One tile is a trap!"
+     ],
+     "spots": [
+      [
+       -184.5,
+       -20,
+       "bekletiyor!"
+      ],
+      [
+       -181.5,
+       -18.4,
+       "Hakem"
+      ],
+      [
+       -178.5,
+       -18.4,
+       "bekliyor"
+      ],
+      [
+       -175.5,
+       -20,
+       "beni"
+      ]
+     ],
+     "order": [
+      1,
+      3,
+      0
+     ],
+     "clue": "The referee is making me wait!",
+     "en": "Hakem beni bekletiyor! (the referee · me · is making wait)",
+     "mean": "The referee is making me wait! 😤 <i>bekle</i> = wait → <i>beklet</i> = make someone wait."
     },
     {
      "t": "kill",
@@ -2040,6 +2451,48 @@
      "x": 101,
      "z": -24,
      "lab": "Get to the DJ booth at Club Holo 🎧"
+    },
+    {
+     "t": "pick",
+     "pz": true,
+     "x": 100.8,
+     "z": -19.5,
+     "look": "lamp",
+     "lab": "Switch the club on 🎛",
+     "who": "SES TEKNİSYENİ 🎛",
+     "say": [
+      "The decks are dead and the sound tech is panicking! 🎛 Switch the machines on in the right order with <b>E</b>.",
+      "Unit 14: <i>çalış</i> = work → <i>çalıştır</i> = make it work, switch it on. One wrong switch and they all go dark!"
+     ],
+     "spots": [
+      [
+       98.5,
+       -20.0,
+       "🔊 BAS"
+      ],
+      [
+       99.5,
+       -17.4,
+       "💡 IŞIKLAR"
+      ],
+      [
+       102.9,
+       -18.0,
+       "🌫 DUMAN"
+      ],
+      [
+       105.5,
+       -20,
+       "🎤 MİKROFON"
+      ]
+     ],
+     "order": [
+      0,
+      1,
+      2
+     ],
+     "clue": "Teknisyen: \"Önce bası, sonra ışıkları, en son dumanı çalıştır!\"",
+     "en": "The tech: \"Switch on the bass first, then the lights, the smoke last!\""
     },
     {
      "t": "zone",

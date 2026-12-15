@@ -26,7 +26,7 @@ const PINK := Color("ff5fa2")
 const CYAN := Color("7bf7ff")
 const GOLD := Color("ffd66b")
 const PURP := Color("b06bff")
-var GAME_VER := "ALPHA 10.6 · PEKİŞTİR"
+var GAME_VER := "ALPHA 10.7 · BULMACA"
 var PATCHES: Array = []
 var _gpatches := 0                     # how many of PATCHES are Godot notes (shown in full)
 var torii: CharacterBody3D
@@ -563,7 +563,7 @@ func _guide_list() -> Array:
 		"[b]🧩 Puzzles:[/b] read the Turkish clue on the gold quest line, walk to the right lamp, sign or box and press [b]E[/b]. Lamps go in order; a wrong lamp turns them all off again. After two misses the English shows too.",
 		"[b]✍ Word tiles:[/b] glowing tiles with one word each. Touch them with [b]E[/b] in [b]Turkish word order[/b] (verb last, [i]mi?[/i] last of all) and the sentence builds up on the quest line.",
 		"[b]🚪 Doors:[/b] read the Turkish house number and knock with [b]E[/b] on the right door. A wrong door only gets a grumpy neighbour.",
-		"[b]🎬 In the story too:[/b] some main missions now have a puzzle step (word tiles, menu boards, doors) in that mission's Turkish.",
+		"[b]🎬 In the story too:[/b] 15 of the 20 main missions have a puzzle step (word tiles, signs, boxes, lamps, doors) in that mission's unit's Turkish. Only the flights abroad and the gods don't.",
 		"[b]💬 Talk and deliver:[/b] ask people things, bargain, carry things from one person to another. Pick the right Turkish sentence with [b]1-4[/b]; a wrong one just gets a funny answer."]})
 	out.append({"id": "replay", "ic": "🔁", "n": "Replays", "tip": "replay", "x": ["You can replay [b]%d[/b] missions right now." % Missions.me.replayable().size()] if Missions.me else []})
 	out.append({"id": "bag2", "ic": "🎒", "n": "Your bag", "tip": "inventory"})

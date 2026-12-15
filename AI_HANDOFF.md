@@ -6,7 +6,21 @@ Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on to
 
 ## Current state (2026-12-14)
 
-- **ALPHA 10.6 · PEKİŞTİR is the newest release** (batch F). New `godot/scripts/pekistir.gd` (class Pekistir) holds it all.
+- **ALPHA 10.7 · BULMACA is the newest release** (batch F, last item). Ten more main missions got a puzzle step
+  (`tools/quests/mission_puzzles.py tools/quests/snap2.json`, rerun-safe, steps carry `"pz": true`): avo (word: Avokado var mı?,
+  trap tile yok), pena (boxes, -iyor + -da), park (signs, follow Bandit: çeşmeye / bankın altında), cruze (lamps = car wash
+  buttons, Kaan's past-tense text), plaj (umbrella signs, -ecek), karen (elevator signs, aradığınız kişi + ordinals),
+  bazaar (stall signs, -dığı: Kaan'ın istediği / Ahmet'in sattığı), marina (pier signs, söylediği / ayırttığı + numbers),
+  arena (word: Hakem beni bekletiyor!, trap tile bekliyor; placed BEFORE round 1, inside the arena it was unreachable),
+  djset (lamps, causative çalıştır). 15 of 20 missions have one; cam/az/liv/kismet/gods don't. Only `mid` is saved, so a
+  save made mid-mission restarts that mission at step 0 (checked: --autoplay=1 from saves with mid park / plaj / djset).
+  Fix: missions.gd `_mpick_start` ran the `say` lines through Rich.to_bb (raw <b>/<i> showed in the phone box since 10.4).
+  quest_play.gd bot: fights bosses too, hops to the far west when the planner has no way (arena), helps a kill step that
+  stalls 20 s (archers behind the arena rail), takes photos (marina), replay limit 900 s; `--cfplay=mshots --shotdir=DIR`
+  (windowed, scratch save: it jumps the story) shoots 7 of the new puzzles. loot_goblin dev_test: a goblin freed by the
+  swing counts as hit (the test crashed on the freed node). NOTE: run --teachcheck WITHOUT --fixed-fps (its no-auto-advance
+  check uses real-time guards; with --fixed-fps 60 it fails even on 10.6).
+- **ALPHA 10.6 · PEKİŞTİR (previous release)** (batch F). New `godot/scripts/pekistir.gd` (class Pekistir) holds it all.
   (a) Old saved misses: `Pekistir.refresh_missed(save)` runs at the end of `SaveBridge.migrate()` (every load / import):
   each `missed[].q` is matched by its plain text (plus `ALIAS` for the 5 texts 10.5 renamed) against turkish.json
   (UNITS qs, POOLS, GQ) and gets today's kind/opts/a/answer/expl/words/tr/en/why/pic/split; `k` is rebuilt; `ok`/`d` kept;
@@ -419,6 +433,8 @@ Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on to
 - Never put Torii's real photo (`assets/screenshots/torii face.jpg`) in git — it's ignored on purpose.
 
 ## Log
+
+- 2026-12-14 Claude (10.7 builder): BULMACA — 10 more mission puzzle steps (15/20). --cfplay full + m_<id> for every changed mission, spots bad=0, teachcheck bad=0 (real time), goblintest, boot close/reload clean, mid-mission saves park/plaj/djset finish.
 
 - 2026-12-14 Claude (10.6 builder): PEKİŞTİR — old misses migrate, reachable drops, contrast drills, ı/i ü/u pairs, on-time XP, diary, 31 personal sentences. teachcheck bad=0, goblintest bad=0, full --cfplay x2, boot close/reload clean.
 - 2026-12-14 Claude (10.5.1 builder): MERT — quizzes wait for NEXT/E, Mert replaces Yıldız, NPC_LIST.md for Kaan's names/lore. teachcheck (incl. no auto-advance) bad=0, goblintest, --cfplay=units + full --cfplay, boot close/reload clean.

@@ -23,6 +23,8 @@ static var dist := 0.0; static var clock := 0.0; static var stuck: Array = []; s
 static var _cache := {}
 static var _blocked := {}
 static var _dbg_t := -99.0
+static var _kl := -1                                  # 10.7: kills_left last seen, and when it last changed
+static var _kl_t := 0.0
 
 static func run(main: Node, pl: CharacterBody3D, h: Hud, arg: String) -> void:
 	m = main; p = pl; hud = h; tr = m.get_tree()
@@ -34,6 +36,7 @@ static func run(main: Node, pl: CharacterBody3D, h: Hud, arg: String) -> void:
 	_box = PhysicsShapeQueryParameters3D.new(); var sh := BoxShape3D.new(); sh.size = Vector3(.7, 1.3, .7); _box.shape = sh
 	_box.collision_mask = p.collision_mask; _box.exclude = [p.get_rid()]
 	if arg == "shots": await _shots(); tr.root.propagate_notification(Node.NOTIFICATION_WM_CLOSE_REQUEST); return
+	if arg == "mshots": await _mshots(); tr.root.propagate_notification(Node.NOTIFICATION_WM_CLOSE_REQUEST); return
 	if arg == "mert": await _mert_shots(); tr.root.propagate_notification(Node.NOTIFICATION_WM_CLOSE_REQUEST); return
 	if arg == "spots": _spots(); print("CFPLAY done bad=%d" % bad); tr.root.propagate_notification(Node.NOTIFICATION_WM_CLOSE_REQUEST); return
 	var ids: Array = (ALL + UNITS()) if arg == "" else (UNITS() if arg == "units" else Array(arg.split(",")))
@@ -146,6 +149,37 @@ static func _shots() -> void:
 	Missions.me.replay_menu(); await _snapshot("replay_menu")
 	hud._pick_choice(-1); Overlay.reset()
 	Q.toggle_log(); await _snapshot("questlog")
+
+# --cfplay=mshots --shotdir=DIR (windowed, 10.7): the main missions' new puzzle steps (scratch save only: it jumps the story)
+static func _mshots() -> void:
+	var M := Missions.me
+	SaveBridge.data["lvl"] = maxi(9, SaveBridge.get_i("lvl", 1))
+	if not M.began:                                          # (as _replay: her story's opening scene would hold the camera)
+		M.begin()
+		for i in 900:
+			if Cutscene.busy() and Cutscene.me: Cutscene.me.end(true)
+			if Overlay.any(): hud.skip_say()
+			await tr.physics_frame
+			if M.step >= 0 and not Cutscene.busy() and not Overlay.any(): break
+	for id in ["avo", "pena", "cruze", "plaj", "bazaar", "arena", "djset"]:
+		for i in M.M.size():
+			if str(M.M[i]["id"]) != id: continue
+			M._end_step(); M.idx = i; M.m = (M.M[i] as Dictionary).duplicate(true)
+			var k := 0
+			for j in M.m["steps"].size(): if M.m["steps"][j].get("pz"): k = j
+			M.step = k - 1; M._advance()
+		for i in 20: await tr.physics_frame
+		quiet(); hud.skip_say(); Overlay.reset()
+		var st := M._st(); var c := Vector3(st["x"], 0, st["z"])
+		var at := c + Vector3(0, 0, -7.5)
+		for d in [Vector3(0, 0, -7.5), Vector3(0, 0, 7.5), Vector3(7.5, 0, 0), Vector3(-7.5, 0, 0)]:
+			if _ok_at(c.x + d.x, c.z + d.z) and _ok_at(c.x + d.x * 1.4, c.z + d.z * 1.4): at = c + d; break
+		_stand(at, c)
+		for i in 30:
+			await tr.physics_frame
+			quiet(); hud.skip_say(); Overlay.reset()
+		if st["look"] in ["word", "lamp", "sign"]: M._mpick(int(st["order"][0]))
+		quiet(); await _snapshot("m_" + id)
 
 # --cfplay=mert --shotdir=DIR (windowed, 10.5.1): Mert up close (moustache, cigarette, pack), mid-fart, at game
 # distance, and his replay menu
@@ -563,7 +597,7 @@ static func _replay(want := "") -> void:
 	if M.rp.is_empty(): _say("replay: Mert never started one (block: '%s', list %s)" % [M.replay_block(), str(M.replayable())]); bad += 1; return
 	var rid := str(M.m["id"]); var t0 := clock; dist = 0.0; var cur := -1; var tstep := clock
 	_say("replay  %s started (story was %s)" % [rid, story_id])
-	while not M.rp.is_empty() and clock - t0 < 600.0:
+	while not M.rp.is_empty() and clock - t0 < 1200.0:      # (10.7: the arena is 2 fights + a boss)
 		if hud._choice and M._st().get("t") == "choice": _pick_right(M._st()); await step(false); continue
 		if Overlay.any(): quiet(); hud.skip_say(); await step(false); continue
 		var st := M._st()
@@ -571,13 +605,17 @@ static func _replay(want := "") -> void:
 			if cur >= 0: _say("replay  step %d done %.1f s" % [cur, clock - tstep])
 			cur = M.step; tstep = clock; _say("replay  step %d: %s%s" % [cur, st.get("t", "?"), (" ×%d" % int(st["n"])) if st.has("n") else ""])
 		match str(st.get("t", "")):
-			"kill":
+			"kill", "boss":                                 # 10.7: bosses too (cruze, karen, arena): the boss, or whatever it called in when closer
 				var foe: Node3D = null; var fd := 999.0
-				for e in M.mobs:
+				for e in M.mobs + ([M.boss] if st["t"] == "boss" and is_instance_valid(M.boss) else []):
 					if is_instance_valid(e) and e.is_alive():
 						var d := flat(p.global_position, e.global_position)
 						if d < fd: fd = d; foe = e
+				if clock - _dbg_t > 20.0: _dbg_t = clock; _say("  fight: %d left, %d up, nearest %s %.1f m (dy %.1f), she at %s" % [M.kills_left, M.mobs.filter(func(e): return is_instance_valid(e) and e.is_alive()).size(), foe.name if foe else "-", fd, (foe.global_position.y - p.global_position.y) if foe else 0.0, _v(p.global_position)])
 				if foe == null: await step(false); continue
+				if M.kills_left != _kl: _kl = M.kills_left; _kl_t = clock
+				elif clock - _kl_t > 20.0 and st["t"] == "kill":      # 10.7: an archer behind the arena rail she can't path to: the bot helps (the step's flow is what's tested)
+					_say("  assist: no kill for 20 s, %s at %.1f m goes down" % [foe.name, fd]); foe.hit(9999); _kl_t = clock; await step(false); continue
 				if fd < 2.2: face(foe.global_position); Input.action_press("attack"); await step(false); Input.action_release("attack"); await step(false); await step(false)
 				elif _clear(foe.global_position) and fd < 12.0: face(foe.global_position); await step(true)
 				else: await go_to(foe.global_position, 2.0, NAN, 3.0, Callable(), 3000)
@@ -591,6 +629,15 @@ static func _replay(want := "") -> void:
 				await key(KEY_E)
 				for i in 10: await step(false)
 				if M.step == s1 and int(M.pz.get("i", 0)) == i1: _say("  E at mission spot %d did nothing (%.1f m, prompt '%s', dy %.1f)" % [k, flat(p.global_position, g.global_position), M.prompt(p), g.global_position.y - p.global_position.y])
+			"photo":                                        # 10.7: get a ghost on screen from ~10 m, look at it, press the shutter (T)
+				var tg = M._target()
+				if not (tg is Vector3): await step(false); continue
+				if flat(p.global_position, tg) > 12.0: await go_to(tg, 10.0, NAN, 20.0); continue
+				face(tg); p.set("pitch", .05)
+				if p.has_method("snap_camera"): p.call("snap_camera")
+				for i in 6: await step(false)
+				M._shutter(); M._snap()
+				for i in 20: await step(false)
 			"collect":
 				var best = null; var bd := 999.0
 				for pk in M.pickups:
@@ -601,7 +648,12 @@ static func _replay(want := "") -> void:
 				await go_to(best, 1.2, NAN, 30.0)
 			_:
 				var tg = M._target()
-				if tg is Vector3: await go_to(tg, 3.0, NAN, 60.0)
+				if tg is Vector3:
+					var ok := await go_to(tg, 3.0, NAN, 60.0)
+					if not ok and st.get("t") == "goto" and flat(p.global_position, tg) > 30.0:      # 10.7: the planner can't cross to the far west (arena): hop there, she rides it in the game
+						var fs: Vector2 = CityMap.free_spot(tg.x + 2.0, tg.z + 2.0)
+						_say("  hop: no way to %s, put her at %s" % [_v(tg), str(fs)])
+						p.global_position = Vector3(fs.x, ground(fs.x, fs.y, 1.0) + .1, fs.y); p.velocity = Vector3.ZERO
 				else: await step(false)
 		await step(false)                                   # 10.3: go_to can return without a frame (already there)
 	stop()
