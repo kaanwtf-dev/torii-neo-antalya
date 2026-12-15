@@ -6,8 +6,28 @@ Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on to
 
 ## Current state (2026-12-14)
 
-- **ALPHA 10.8 · DÜZEN is the newest release** (batch G NPCs + the 10.8 items; the two new mobs, Sniff and the spawn
-  table are 10.9). (1) Plaza "rugs" gone: `tz_inlay` removed from kinds/54_temiz.gd (register + mesh + spots). (2) "ne oldu":
+- **ALPHA 10.9 · CANAVAR is the newest release** (batch G mobs + skill + the spawn table; batch H real weather = 11.0).
+  (1) Spawn tiers: regions.json tables are now `{normal: [], super: [], rare: []}` per day/night; `numbers.tiers`
+  normal 86 / elite 10 / super 3 / rare 1. Spawner.roll throws the tier, then an equal pick among the kinds she's ready
+  for; an empty tier gives its share to normal (`Spawner.shares`). elite = normal pick + gold named leader (spawner
+  `_pack`; gate eleft still 28%). super = the area's miniboss (lory plaj/merkez, vergi ofis/bati, kapici orta/arka/kcad,
+  okto the rest); `minis()` excluded while one is alive and during a mission step or an active quest (an okto in Old Sac slowed the arena replay). from_level lowered: mummy 4, driver/lory/vergi/kapici/okto 5,
+  mishka 2 (her save is lv 5: before, 5 kinds never came). `--spawncheck` (headless, seconds): 4000 throws a region by
+  day/night at lv 20 and 5, counts per kind + tier, bad on a missing kind or a tier off its share or an unequal normal.
+  check_rolls (regioncheck) calls it + the HINTS check. Guide 👹 Monsters = `Spawner.guide()`; tip `tiers` on the first
+  elite/mini kill. MOBS.md regenerated. Before (python sim of the old roll, lv 5): driver/kapici/lory/mummy/vergi 0%,
+  jinn 2.8%; lv 15 minis 0.15-0.22%. After: all 21 kinds at lv 5, normals ~equal (e.g. ofis day zombie 1318 / imp 1309 /
+  thot 1215 of 4000).
+  (2) `okto` Dr. Oktagonaopus (enemy.gd NEW_STATS mini, arch okto, atk tent/grab/junk, floater; `_okto_jitter`,
+  `_okto_throw`, `_tentacles` waves model meta "tents"; mob_models `okto()`), tip `okto`, items.gd extra gear + nazar,
+  teaches bilim. (3) `mishka` Mishka Mushka (gang 3-4, `mishka_hide(lure)` state "hide": one shows meta "lure" (present),
+  others invisible + no collision; `_mishka_pop` at 2.6 m or on a hit; `_mishka_steal` 35% of hits 3-8₺ + state "flee";
+  `stolen*2` back in the purse; `_mishka_poof` 30% teleport behind her, 7 s cd), tip `mishka`, lokum drop, teaches şaka.
+  (4) Sniff: skills.gd SK[2] keeps id "cocktail" (saves/hotbar unchanged), n Sniff 👃; 6 pulls (kb toward her, bosses
+  skip, minis half) then a 6 m push 25 x skill_m + kb 22 + 2.5 s slow; bubble "It sniffs in here" (keep as is); tip
+  `sniff`; guide Skills lists every key. sfx giggle/clank/sniff (audio.gd synth). WORDS + şaka, bilim, koklamak.
+  `--mobshots=DIR` (windowed) shoots okto_idle/windup, mishka_lure/pop, sniff_pull/push.
+- **ALPHA 10.8 · DÜZEN (previous release)** (batch G NPCs + the 10.8 items). (1) Plaza "rugs" gone: `tz_inlay` removed from kinds/54_temiz.gd (register + mesh + spots). (2) "ne oldu":
   the POOLS 13 fill item now carries its sentence (`Could you tell me what happened? = Ne ___ anlatır mısınız?`, tr/en/why/s);
   Pekistir.ALIAS maps the old text so saved misses refresh. `Teach.accepted(q)` = every answer + the answer written out with
   the words round the blank (quiz_ui `_submit_fill` grades against it: "ne oldu" counts); `Teach.answers(q)` feeds the retry
@@ -453,6 +473,7 @@ Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on to
 
 ## Log
 
+- 2026-12-14 Claude (10.9 builder): CANAVAR — spawn tiers + --spawncheck, Dr. Oktagonaopus, Mishka Mushka, Sniff (see Current state). spawncheck bad=0 (21 kinds at lv 5 and 20), regioncheck bad=0 (rcsec 60), balcheck bad=0 (+ okto/mishka/sniff rows), goblintest bad=0, teachcheck bad=0, full --cfplay: everything DONE except the arena replay (bot, 1257 s > 1200 limit, flaky before too: 10.7 had NOT DONE x5, 10.8 777 s); after keeping minibosses out of missions --cfplay=m_arena DONE in 921 s, bad=0. Boot close/reload clean. Shots --mobshots looked at.
 - 2026-12-14 Claude (10.8 builder): DÜZEN — rugs removed, ne oldu fix + teachcheck rule, scene once a day + revisions every 11 kills, Mert on a café chair 18 m from HOME, unit topics + hover panel, batch G names/models. teachcheck bad=0, goblintest bad=0, --cfplay full, boot close/reload clean, mert shots looked at.
 - 2026-12-14 Claude (10.7 builder): BULMACA — 10 more mission puzzle steps (15/20). --cfplay full + m_<id> for every changed mission, spots bad=0, teachcheck bad=0 (real time), goblintest, boot close/reload clean, mid-mission saves park/plaj/djset finish.
 

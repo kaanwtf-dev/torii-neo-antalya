@@ -65,6 +65,7 @@ func setup(w: Node3D, p: CharacterBody3D) -> void:
 	_clock_night()
 	_init_stink()
 	for x in OS.get_cmdline_user_args():
+		if x.begins_with("--mobshots="): _dev_g109.call_deferred(x.substr(11))     # dev (10.9): Dr. Oktagonaopus, Mishka Mushka, Sniff -> DIR/*.png
 		if x.begins_with("--kekoshots="): _dev_keko.call_deferred(x.substr(12))   # dev (8.10): keko crew shots -> DIR/keko_*.png
 
 func add_safe(at: Vector3, r: float) -> void: safe.append([at.x, at.z, r])
@@ -155,24 +156,40 @@ static func _table(reg: int, nt: bool) -> Dictionary:
 	var D: Dictionary = R[reg]
 	return D["night"] if nt and D.has("night") else D["day"]
 
-# one throw of the dice: [kind, band]. The band first (70 / 25 / 5), then a monster in it she is ready for
-static func roll(reg: int, L: int, nt: bool, no := []) -> Array:
+# 10.9 one throw of the dice: [kind, tier]. The tier first (numbers.tiers: normal / elite / super / rare), then a kind
+# of that tier she is ready for, every one the same chance. A tier with nobody ready gives its share to normal.
+const TIERS := ["normal", "elite", "super", "rare"]
+static func _ready_in(T: Dictionary, b: String, L: int, nt: bool, no: Array) -> Array:
+	return (T.get(b, []) as Array).filter(func(k): return L >= from_level(k, nt) and not (k in no))
+
+# the shares this region really gives at level L ({tier: %}), and who is in each
+static func shares(reg: int, L: int, nt: bool, no := []) -> Dictionary:
 	data()
-	var T := _table(reg, nt); var sh: Array = N["share"]
-	var r := randf() * (float(sh[0]) + float(sh[1]) + float(sh[2]))
-	var order := ["home", "wander", "rare"]
-	if r >= float(sh[0]) + float(sh[1]): order = ["rare", "wander", "home"]
-	elif r >= float(sh[0]): order = ["wander", "home", "rare"]
-	for b in order:
-		var tot := 0.0; var ok := []
-		for k in T[b]:
-			if L < from_level(k, nt) or k in no: continue
-			ok.append(k); tot += float(T[b][k])
-		var q := randf() * tot
-		for k in ok:
-			q -= float(T[b][k])
-			if q <= 0.0: return [k, b]
-	return ["imp", "wander"]
+	var T := _table(reg, nt); var tw: Dictionary = N["tiers"]
+	var ls := {"normal": _ready_in(T, "normal", L, nt, no), "super": _ready_in(T, "super", L, nt, no), "rare": _ready_in(T, "rare", L, nt, no)}
+	ls["elite"] = ls["normal"]
+	var w := {}; var lost := 0.0
+	for b in TIERS:
+		if (ls[b] as Array).is_empty(): w[b] = 0.0; lost += float(tw[b])
+		else: w[b] = float(tw[b])
+	if not (ls["normal"] as Array).is_empty(): w["normal"] += lost
+	return {"w": w, "ls": ls}
+
+static func roll(reg: int, L: int, nt: bool, no := []) -> Array:
+	var S := shares(reg, L, nt, no); var w: Dictionary = S["w"]
+	var tot := 0.0
+	for b in TIERS: tot += float(w[b])
+	if tot <= 0.0: return ["imp", "normal"]
+	var r := randf() * tot
+	for b in TIERS:
+		r -= float(w[b])
+		if r <= 0.0 and not (S["ls"][b] as Array).is_empty(): return [(S["ls"][b] as Array).pick_random(), b]
+	for b in TIERS: if not (S["ls"][b] as Array).is_empty(): return [(S["ls"][b] as Array).pick_random(), b]
+	return ["imp", "normal"]
+
+static func minis() -> Array:
+	Enemy._load_data()
+	return Enemy.DATA.keys().filter(func(k): return bool((Enemy.DATA[k] as Dictionary).get("mini", false)))
 
 # ---------------------------------------------------------------- camps
 func _make_camps() -> void:
@@ -233,7 +250,8 @@ func _camp_tick() -> void:
 # a pack of the region's own (or of one kind) at a spot
 func _pack(reg: int, at: Vector3, room: int, only := "") -> Array:
 	var L := _lvl()
-	var k := [only, "wanted"] if only != "" else roll(reg, L, night, ["lory", "vergi", "kapici"] if _mini_alive() else [])
+	var story := (Missions.me != null and Missions.me.step >= 0) or (Quests.me != null and not Quests.me.qa.is_empty())
+	var k := [only, "wanted"] if only != "" else roll(reg, L, night, minis() if _mini_alive() or story else [])   # 10.9: no miniboss camps in the middle of a mission or quest
 	var kind: String = k[0]
 	var tot := 0.0; for x in N["pack"]: tot += float(x[1])
 	var r := randf() * tot; var n := 1
@@ -241,10 +259,12 @@ func _pack(reg: int, at: Vector3, room: int, only := "") -> Array:
 		r -= float(x[1])
 		if r <= 0.0: n = int(x[0]); break
 	if kind in ["keko", "cat"]: n = maxi(2, n)
+	if kind == "mishka": n = randi_range(3, 4)                  # 10.9: they come in a gang, one of them dressed up as a present
 	n = clampi(mini(n, int(J["pack_max"].get(kind, 3))), 1, maxi(1, room))
 	var gate = SaveBridge.data.get("gate")
 	var owed := gate is Dictionary and int(gate.get("eleft", 0)) > 0
-	var elite_ch := .28 if owed else minf(.15, .05 + L * .01) + (.05 if night else 0.0)
+	var elite_ch := .28 if owed else 0.0                     # 10.9: otherwise the tier throw decides (elite = a gold named leader)
+	if k[1] == "elite": elite_ch = 1.0
 	if _is_mini(kind): elite_ch = 0.0
 	_crew_n += 1
 	var out := []; var a0 := randf() * TAU
@@ -256,6 +276,7 @@ func _pack(reg: int, at: Vector3, room: int, only := "") -> Array:
 		var e := Enemy.spawn(world, kind, at + (Vector3(sin(a), 0, cos(a)) * (1.15 if kind == "keko" else 1.6) if n > 1 else Vector3.ZERO), torii, boss, o)
 		e.set_meta("crew", _crew_n); e.set_meta("reg", R[reg]["id"] if reg >= 0 else ""); e.set_meta("band", k[1])
 		e.rotation.y = a + PI
+		if kind == "mishka": e.mishka_hide(i == 0)            # 10.9: hidden round a fake present
 		out.append(e)
 	return out
 
@@ -416,31 +437,75 @@ func _in_water(rects: Array, x: float, z: float) -> bool:
 		if r is Array and r.size() >= 4 and x > float(r[0]) and x < float(r[1]) and z > float(r[2]) and z < float(r[3]): return true
 	return false
 
-# dev check: 6000 throws a region, level and time of day. Returns the number of things wrong
+# dev check (--regioncheck): every kind turns up, every region's tiers come out right, the gossip is true
 func check_rolls() -> int:
-	var bad := 0; var homes := {}; var hits := {}
-	for i in R.size():
-		var out := []
-		for L in [2, 6, 15]:
-			for nt in [false, true]:
-				var h := 0
-				for k in 6000:
-					var x := roll(i, L, nt); hits[x[0]] = true
-					if x[1] == "home": h += 1
-				var pc := h / 60.0; out.append("%d" % roundi(pc))
-				if R[i].has("night") and (pc < 55.0 or pc > 85.0): bad += 1; print("REGION bad: home share ", R[i]["id"], " lv", L, " night ", nt, " ", pc)
-		for nt in [false, true]: for k in _table(i, nt)["home"]: homes[k] = true
-		print("REGION rolls %-8s home %% at lv 2 / 6 / 15 (day night): %s · camps %d" % [R[i]["id"], " ".join(out), camps.filter(func(c): return c["reg"] == i).size()])
-	for k in J["from_level"]:
-		if not hits.has(k): bad += 1; print("REGION bad: never appears: ", k)
-		if not homes.has(k) and not _is_mini(k): bad += 1; print("REGION bad: no home: ", k)
+	var bad := spawncheck()
 	for H in Review.HINTS:
 		var ok := false
 		for D in R:
 			if D["id"] != H[2]: continue
-			for nt in ["day", "night"]: for b in ["home", "rare"]: if D.has(nt) and D[nt][b].has(H[3]): ok = true
+			for nt in ["day", "night"]: for b in ["normal", "super", "rare"]: if D.has(nt) and (D[nt][b] as Array).has(H[3]): ok = true
 		if not ok: bad += 1; print("REGION bad: a hint that isn't true: ", H)
 	return bad
+
+# 10.9 --spawncheck: 4000 throws a region by day and 4000 by night, at level 20 (everybody unlocked) and at
+# level 5. Prints the count per monster and per tier. bad = a kind that never turns up, or a tier off its share
+static func spawncheck() -> int:
+	data()
+	var bad := 0; var all := {}; var tw: Dictionary = N["tiers"]
+	print("SPAWNCHECK tiers: normal %d%% · elite %d%% · super %d%% · rare %d%%" % [tw["normal"], tw["elite"], tw["super"], tw["rare"]])
+	for L in [20, 5]:
+		var seen := {}
+		for i in R.size():
+			for nt in [false, true]:
+				if nt and not R[i].has("night"): continue
+				var S := shares(i, L, nt); var w: Dictionary = S["w"]; var tot := 0.0
+				for b in TIERS: tot += float(w[b])
+				var kc := {}; var tc := {"normal": 0, "elite": 0, "super": 0, "rare": 0}
+				for n in 4000:
+					var x := roll(i, L, nt); kc[x[0]] = int(kc.get(x[0], 0)) + 1; tc[x[1]] += 1; seen[x[0]] = true
+				var parts := []
+				for b in TIERS:
+					var want := 100.0 * float(w[b]) / tot; var got: float = float(tc[b]) / 40.0
+					parts.append("%s %.1f%% (want %.1f)" % [b, got, want])
+					if absf(got - want) > maxf(1.5, want * .25): bad += 1; print("SPAWNCHECK bad: %s %s lv%d %s %.1f%% want %.1f%%" % [R[i]["id"], "night" if nt else "day", L, b, got, want])
+				var ks := kc.keys(); ks.sort_custom(func(a, b): return kc[a] > kc[b])
+				print("SPAWNCHECK lv%-2d %-8s %-5s | %s | %s" % [L, R[i]["id"], "night" if nt else "day", " · ".join(parts), " ".join(ks.map(func(k): return "%s:%d" % [k, kc[k]]))])
+				# normal kinds share the same chance (within a few %)
+				var nl: Array = S["ls"]["normal"]
+				for k in nl:
+					var c := int(kc.get(k, 0))
+					if L == 20 and c < 4000 * (float(w["normal"]) + float(w["elite"])) / tot / nl.size() * .8: bad += 1; print("SPAWNCHECK bad: %s normal %s only %d" % [R[i]["id"], k, c])
+		var missing := []
+		for k in J["from_level"]: if not seen.has(k): missing.append(k)
+		for k in seen: all[k] = true
+		print("SPAWNCHECK lv%d: %d kinds turn up%s" % [L, seen.size(), (" · not yet at this level: " + ", ".join(missing)) if missing else " · every kind"])
+		if L == 20 and missing: bad += missing.size()
+	var G := guide(); print("SPAWNCHECK guide page: %d lines · %s" % [(G["l"] as Array).size(), (G["l"] as Array)[5]])
+	print("SPAWNCHECK done bad=%d" % bad)
+	return bad
+
+# 10.9 the guide's 👹 MONSTERS page: region -> who lives there, tier %
+static func guide() -> Dictionary:
+	data(); Enemy._load_data()
+	var tw: Dictionary = N["tiers"]
+	var nm := func(k): return str((Enemy.DATA.get(k, {}) as Dictionary).get("name", k))
+	var l := ["Every monster has a home. When a pack shows up, the dice pick a tier first: [b]normal %d%%[/b] (one of that area's normal monsters, all with the same chance) · [b]👑 elite %d%%[/b] (the same, but led by a big gold one with a name) · [b]💀 super %d%%[/b] (that area's miniboss) · [b]💎 rare %d%%[/b] (a monster that doesn't belong there)." % [tw["normal"], tw["elite"], tw["super"], tw["rare"]],
+		"Some only come out once you're strong enough, and some only at night 🌙."]
+	for D in R:
+		var row := "[b]📍 %s[/b]: " % D["name"]
+		var day: Dictionary = D["day"]
+		row += " · ".join((day["normal"] as Array).map(nm))
+		if D.has("night"): row += " · 🌙 " + " · ".join((D["night"]["normal"] as Array).map(nm))
+		var sp := {}; var rr := {}
+		for nt in ["day", "night"]:
+			if not D.has(nt): continue
+			for k in D[nt]["super"]: sp[k] = true
+			for k in D[nt]["rare"]: rr[k] = true
+		if sp: row += " · 💀 " + " · ".join(sp.keys().map(nm))
+		if rr: row += " · 💎 " + " · ".join(rr.keys().map(nm))
+		l.append(row)
+	return {"id": "mobs", "ic": "👹", "n": "Monsters", "t": "CANAVARLAR · WHERE MONSTERS LIVE", "l": l}
 
 # ---------------------------------------------------------------- HAZ-01: the stinky Cruze
 func _init_stink() -> void:
@@ -532,4 +597,66 @@ func _dev_keko(dir: String) -> void:
 	for _i in 18: await get_tree().process_frame
 	get_viewport().get_texture().get_image().save_png(dir.path_join("keko_fight.png"))
 	print("KEKOSHOT fight states ", crew.map(func(e): return e.state), " kekos ", get_tree().get_nodes_in_group("enemies").filter(func(e): return e.type == "keko").size())
+	get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
+
+# ---------------------------------------------------------------- dev (10.9): --mobshots=DIR
+func _snap(dir: String, n: String, frames := 40) -> void:
+	for _i in frames:
+		await get_tree().process_frame
+		for o in Overlay._open.keys(): Overlay.close(o)
+	get_viewport().get_texture().get_image().save_png(dir.path_join(n + ".png")); print("MOBSHOT ", n)
+
+func _dev_g109(dir: String) -> void:
+	enabled = false
+	await get_tree().create_timer(4.0).timeout
+	var hs := get_tree().root.find_children("*", "Hud", true, false)
+	if hs.size(): await get_parent().call("_dev_clear", hs[0])
+	for e in get_tree().get_nodes_in_group("enemies"): e.queue_free()
+	if SkyCycle.me: SkyCycle.me._pin_h = 13.0
+	var tp = SaveBridge.data.get("tips"); if not (tp is Dictionary): tp = {}
+	for k in ["mishka", "okto", "sniff", "tiers"]: tp[k] = true
+	SaveBridge.data["tips"] = tp
+	var gd := _ground_at(-62.0, 4.0)
+	if gd != Vector3.INF: torii.global_position = gd + Vector3.UP * .1
+	var p := torii.global_position; var yaw: float = torii.get("yaw")
+	var fw := Vector3(-sin(yaw), 0, -cos(yaw)); var side := Vector3(fw.z, 0, -fw.x)
+	var layers := get_tree().root.find_children("*", "CanvasLayer", true, false)
+	var cam := Camera3D.new(); cam.fov = 55.0; world.add_child(cam)
+	# 1. the doctor, close, mid tentacle sweep
+	var at := p + fw * 10.0
+	var o := Enemy.spawn(world, "okto", at, torii, false, {"lv": 8}); o.dmg = 0; o.camp = false
+	o.rotation.y = atan2(-fw.x, -fw.z)
+	for n in layers: (n as CanvasLayer).visible = false
+	cam.global_position = at - fw * 7.5 + side * 1.0 + Vector3(0, 2.4, 0); cam.look_at(at + Vector3(0, 2.0, 0)); cam.make_current()
+	o.state = "recover"; o.st_t = 99.0; o.st_len = 99.0
+	await _snap(dir, "okto_idle")
+	o._start_attack("tent"); o.st_t = 99.0; o.st_len = 99.0
+	await _snap(dir, "okto_windup", 12)
+	o.queue_free()
+	# 2. the mishka gang: the fake present, then the surprise
+	var crew := _pack(region_at(at.x, at.z), at, 4, "mishka")
+	for e in crew: e.dmg = 0
+	cam.global_position = at - fw * 4.0 + side * 1.2 + Vector3(0, 1.4, 0); cam.look_at(at + Vector3(0, .4, 0))
+	await _snap(dir, "mishka_lure")
+	crew[0]._mishka_pop()
+	for e in crew: e.state = "recover"; e.st_t = 99.0; e.st_len = 99.0; e.rotation.y = atan2(-fw.x, -fw.z)
+	await _snap(dir, "mishka_pop", 25)
+	for e in crew: e.queue_free()
+	cam.queue_free()
+	for n in layers: (n as CanvasLayer).visible = true
+	# 3. Sniff, mid-pull, with the game's own camera
+	var ring := []
+	for i in 6:
+		var a := TAU * i / 6.0
+		var e := Enemy.spawn(world, ["imp", "zombie", "mishka"][i % 3], p + Vector3(sin(a), 0, cos(a)) * 8.5, torii, false, {"lv": 3})
+		e.dmg = 0; e.hp = 9999; e.max_hp = 9999; ring.append(e)
+	torii.set("mana", 999.0); torii.call("snap_camera")
+	for _i in 20: await get_tree().process_frame
+	for o2 in Overlay._open.keys(): Overlay.close(o2)
+	Skills.me.cds[2] = 0.0; Skills.me.use(2)
+	print("MOBSHOT sniff overlay ", Overlay.any(), " cd ", Skills.me.cds[2])
+	await _snap(dir, "sniff_pull", 22)
+	await _snap(dir, "sniff_push", 26)
+	await get_tree().create_timer(1.2).timeout
+	print("MOBSHOT sniff dists after the push ", ring.map(func(e): return snappedf(e.global_position.distance_to(torii.global_position), .1)))
 	get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)

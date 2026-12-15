@@ -58,6 +58,8 @@ static func build(kind: String) -> Node3D:
 		"drone": return drone()
 		"josh": return josh()
 		"keko": return keko()
+		"okto": return okto()
+		"mishka": return mishka()
 	return null
 
 # 7.2 makeOkuz: the ox. Brown hide (lighter than 7.2's so it reads at night), cream horns, red eyes, gold nose ring
@@ -130,6 +132,115 @@ static func jinn() -> Node3D:
 		box(el, Vector3(.13, .32, .13), Vector3(0, -.16, 0), skin)
 		cyl(el, .1, .1, .06, Vector3(0, -.26, 0), gold, Vector3.ZERO, 6, true)
 	ball(g, 1.1, Vector3(0, 1.45, 0), Color("7bf7ff"), true, .08)
+	return g
+
+# 10.9 DR. OKTAGONAOPUS: an original mad scientist (not anybody's comic villain): a skinny old man in a stained lab
+# coat and rubber gloves, wild white hair, huge round green goggles, strapped into a humming brass belt pod from
+# which TEN jointed teal tentacle arms sprout and flail, each ending in a three-fingered claw with a red tip light.
+# He floats on them. Meta "tents" = the arms' segment chains (enemy.gd waves them).
+static func okto() -> Node3D:
+	var g := Node3D.new()
+	var coat := Color("e8ecef"); var stain := Color("b8d86a"); var skin := Color("e0b48e"); var brass := Color("c89a3a")
+	var teal := Color("3f8a8c"); var dark := Color("23393f")
+	var y0 := 1.9                                          # his belt: the tentacles hang from here
+	cyl(g, .55, .42, .5, Vector3(0, y0, 0), brass, Vector3.ZERO, 8)                      # the belt pod
+	cyl(g, .58, .58, .08, Vector3(0, y0 + .2, 0), dark, Vector3.ZERO, 8)
+	for i in 6:
+		var a := TAU * i / 6.0
+		box(g, Vector3(.08, .08, .04), Vector3(sin(a) * .56, y0, cos(a) * .56), Color("7bf7ff") if i % 2 == 0 else Color("ff5f5f"), Vector3(0, a, 0), true)
+	box(g, Vector3(.6, .75, .38), Vector3(0, y0 + .6, 0), coat)                         # lab coat
+	box(g, Vector3(.64, .5, .4), Vector3(0, y0 + .15, -.02), coat)                      # coat tails over the pod
+	box(g, Vector3(.14, .12, .02), Vector3(.14, y0 + .5, .2), stain)                     # a stain
+	box(g, Vector3(.2, .3, .02), Vector3(0, y0 + .72, .2), Color("4a5d7a"))              # shirt + tie
+	box(g, Vector3(.06, .26, .025), Vector3(0, y0 + .68, .21), Color("c0392b"))
+	box(g, Vector3(.08, .12, .02), Vector3(-.18, y0 + .72, .2), Color("3a6fd8"))         # pens in the pocket
+	var hd := joint(g, "head", Vector3(0, y0 + 1.15, 0))
+	box(hd, Vector3(.34, .4, .34), Vector3.ZERO, skin)
+	box(hd, Vector3(.1, .14, .1), Vector3(0, -.06, .2), Color("d29d78"))                # the nose
+	box(hd, Vector3(.22, .04, .02), Vector3(0, -.15, .18), Color("5a2a2a"))              # a crooked grin
+	for s in [-1, 1]:                                   # goggles: brass rims, green glass that glows
+		cyl(hd, .11, .11, .08, Vector3(.09 * s, .06, .18), brass, Vector3(PI / 2, 0, 0), 8)
+		cyl(hd, .085, .085, .09, Vector3(.09 * s, .06, .19), Color("6bff8a"), Vector3(PI / 2, 0, 0), 8, true)
+	box(hd, Vector3(.4, .05, .3), Vector3(0, .06, -.02), Color("3a2a1a"))                # goggle strap
+	for i in 9:                                         # wild white hair, every which way
+		var a := -1.2 + 2.4 * i / 8.0
+		var pr := PrismMesh.new(); pr.size = Vector3(.12, .26, .08)
+		_put(hd, pr, Vector3(sin(a) * .17, .24 + absf(cos(a)) * .04, -.05 + cos(a) * .02), Color("f4f4f0"), Vector3(randf_range(-.5, .3), 0, -a * .9))
+	for s in [0, 1]:                                    # his own skinny arms (rubber gloves)
+		var sx := -1.0 if s == 0 else 1.0
+		var a := joint(g, "arm_%d" % s, Vector3(.38 * sx, y0 + .9, 0))
+		var el := joint(a, "el_%d" % s, Vector3(0, -.32, 0))
+		box(a, Vector3(.14, .34, .14), Vector3(0, -.16, 0), coat)
+		box(el, Vector3(.12, .3, .12), Vector3(0, -.14, 0), coat)
+		box(el, Vector3(.13, .14, .13), Vector3(0, -.34, 0), Color("ffd84a"))
+	var tents := []
+	for i in 10:                                        # ten arms: 7 round the pod, 3 up over his shoulders
+		var up := i >= 7
+		var a: float = [.45, -.45, 1.4, -1.4, 2.3, -2.3, PI, 1.1, -1.1, PI][i]
+		var root := joint(g, "tent_%d" % i, Vector3(sin(a) * .5, y0 + (.35 if up else -.15), cos(a) * .5))
+		root.rotation = Vector3(-2.4 if up else 0.0, a, 0)          # the top three reach up and over his shoulders
+		var segs := []; var p := root
+		var n := 4 if up else 6
+		for j in n:
+			var sg := joint(p, "tseg_%d_%d" % [i, j], Vector3(0, 0 if j == 0 else -.4, 0))
+			var r := .12 - .013 * j
+			cyl(sg, r, r * .85, .42, Vector3(0, -.2, 0), teal if j % 2 == 0 else Color("4fa0a0"), Vector3.ZERO, 6)
+			ball(sg, r * 1.05, Vector3.ZERO, Color("9aa4b0"))                                  # the joints
+			segs.append(sg); p = sg
+		var claw := joint(p, "claw_%d" % i, Vector3(0, -.42, 0))
+		for c in 3:
+			var ca := TAU * c / 3.0
+			var pr := PrismMesh.new(); pr.size = Vector3(.07, .2, .05)
+			_put(claw, pr, Vector3(sin(ca) * .06, -.08, cos(ca) * .06), Color("c8ced4"), Vector3(PI + cos(ca) * .5, 0, sin(ca) * .5))
+		box(claw, Vector3(.05, .05, .05), Vector3(0, -.02, 0), Color("ff3b3b"), Vector3.ZERO, true)
+		tents.append(segs)
+	g.set_meta("tents", tents)
+	return g
+
+# 10.9 MISHKA MUSHKA: knee-high tricksters, dusty fur in a pastel, a too-big head, long droopy ears, mismatched
+# glowing eyes (one big, one small) and a wide stitched grin. Meta "body" = everything you see; meta "lure" = the
+# fake present one of the gang hides as (a pink box with a gold bow) — enemy.gd swaps them.
+static func mishka() -> Node3D:
+	var g := Node3D.new()
+	var furs := [Color("b9a2d8"), Color("9fd2c0"), Color("e3a9c2"), Color("c8c2a8")]
+	var fur: Color = furs.pick_random(); var dk := fur.darkened(.3)
+	var b := joint(g, "body", Vector3.ZERO)
+	ball(b, .3, Vector3(0, .5, 0), fur)
+	ball(b, .2, Vector3(0, .5, .14), fur.lightened(.25))                                  # pale belly
+	var hd := joint(b, "head", Vector3(0, .92, 0))
+	ball(hd, .33, Vector3.ZERO, fur)
+	box(hd, Vector3(.34, .05, .04), Vector3(0, -.12, .29), Color("2a1830"))               # the grin
+	for i in 5: box(hd, Vector3(.035, .05, .03), Vector3(-.12 + i * .06, -.1, .31), Color("fff6e6"))   # little teeth
+	for i in 4: box(hd, Vector3(.01, .09, .01), Vector3(-.13 + i * .087, -.12, .315), Color("4a2a40"))   # stitches
+	box(hd, Vector3(.13, .13, .03), Vector3(-.12, .06, .3), Color("ffe85a"), Vector3.ZERO, true)    # a big eye
+	box(hd, Vector3(.07, .07, .03), Vector3(.13, .09, .3), Color("ffe85a"), Vector3.ZERO, true)     # a small eye
+	box(hd, Vector3(.04, .07, .02), Vector3(-.12, .06, .318), Color("1a0a10"))                    # slit pupils
+	box(hd, Vector3(.025, .045, .02), Vector3(.13, .09, .318), Color("1a0a10"))
+	for s in [-1, 1]:                                   # long droopy ears
+		var ear := joint(hd, "ear_%d" % (0 if s < 0 else 1), Vector3(.2 * s, .22, 0))
+		box(ear, Vector3(.1, .42, .06), Vector3(.06 * s, .12, 0), fur, Vector3(0, 0, -.7 * s))
+		box(ear, Vector3(.06, .3, .02), Vector3(.06 * s, .12, .035), Color("f0b8d0"), Vector3(0, 0, -.7 * s))
+	for s in [0, 1]:
+		var sx := -1.0 if s == 0 else 1.0
+		var a := joint(b, "arm_%d" % s, Vector3(.27 * sx, .62, 0))
+		var el := joint(a, "el_%d" % s, Vector3(0, -.16, 0))
+		box(a, Vector3(.08, .18, .08), Vector3(0, -.08, 0), fur)
+		box(el, Vector3(.07, .16, .07), Vector3(0, -.08, 0), dk)
+		var l := joint(b, "leg_%d" % s, Vector3(.13 * sx, .26, 0))
+		var kn := joint(l, "kn_%d" % s, Vector3(0, -.12, 0))
+		box(l, Vector3(.1, .13, .1), Vector3(0, -.06, 0), fur)
+		box(kn, Vector3(.11, .13, .16), Vector3(0, -.08, .03), dk)
+	var tl := joint(b, "tail", Vector3(0, .45, -.28))
+	box(tl, Vector3(.06, .06, .3), Vector3(0, .08, -.12), fur, Vector3(-.9, 0, 0))
+	ball(tl, .07, Vector3(0, .2, -.22), fur.lightened(.3))
+	var lu := joint(g, "lure", Vector3.ZERO)              # the fake present
+	box(lu, Vector3(.55, .45, .55), Vector3(0, .23, 0), Color("ff7ac0"))
+	box(lu, Vector3(.58, .47, .1), Vector3(0, .23, 0), Color("ffd66b"), Vector3.ZERO, true)
+	box(lu, Vector3(.1, .47, .58), Vector3(0, .23, 0), Color("ffd66b"), Vector3.ZERO, true)
+	for s in [-1, 1]: box(lu, Vector3(.2, .12, .06), Vector3(.1 * s, .5, 0), Color("ffd66b"), Vector3(0, 0, .5 * s), true)
+	ball(lu, .5, Vector3(0, .3, 0), Color("ffe9a0"), true, .12)                          # a little come-hither glow
+	lu.visible = false
+	g.set_meta("body", b); g.set_meta("lure", lu)
 	return g
 
 # ---------------------------------------------------------------- people-shaped (NPC sheet bases)

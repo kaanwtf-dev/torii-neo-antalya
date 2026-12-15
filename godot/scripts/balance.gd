@@ -77,4 +77,14 @@ static func check() -> void:
 			w["hp"], w["hits"], w["ttk"], w["htd"], w["dance"] * 100, w["kpl"], w["mpl"], w["xpm"]])
 		# fair at every level: a plain monster at her level is a 2-4 hit fight she survives 8+ of its hits in
 		if c[2] == "" and c[1] == 0 and (w["hits"] < 2 or w["hits"] > 4 or w["htd"] < 8 or w["htd"] > 20 or w["dance"] < .3): bad += 1
+	# 10.9: the two new ones (Dr. Oktagonaopus is a miniboss: a long fight; Mishka Mushka die fast but come in 3-4s)
+	# and Sniff, which took Cocktail Splash's slot with the same 25 x skill_m damage (+ the pull and push)
+	for k in ["okto", "mishka"]:
+		var st: Dictionary = Enemy.NEW_STATS[k]
+		for L in [5, 10, 20, 39]:
+			var w := _row(L, 0, true, st)
+			var sn: float = 25.0 * _build(L)["dm"] * skill_m(L) / w["hp"]
+			print("BALCHECK new %-6s lv%2d | HP %6.0f hits %3d ttk %5.1fs toDie %3d | sniff %3.0f%% of its HP" % [k, L, w["hp"], w["hits"], w["ttk"], w["htd"], sn * 100])
+			if k == "mishka" and (w["hits"] > 3 or w["htd"] < 15): bad += 1
+			if k == "okto" and (w["hits"] < 8 or w["hits"] > 30 or w["htd"] < 6): bad += 1
 	print("BALCHECK bad=%d" % bad)

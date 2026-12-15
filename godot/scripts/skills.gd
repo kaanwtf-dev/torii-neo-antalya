@@ -21,7 +21,7 @@ static var me: Skills
 const SK := [
 	{"id": "dance", "n": "Dance Blast", "ic": "💃", "mana": 30, "cd": 8.0},
 	{"id": "bandit", "n": "Bandit Strike", "ic": "🐶", "mana": 20, "cd": 25.0},
-	{"id": "cocktail", "n": "Cocktail Splash", "ic": "🍹", "mana": 35, "cd": 14.0},
+	{"id": "cocktail", "n": "Sniff", "ic": "👃", "mana": 35, "cd": 14.0},     # 10.9: Sniff took Cocktail Splash's key and slot (the id stays for old saves)
 	{"id": "bass", "n": "Bass Drop", "ic": "🎸", "mana": 60, "cd": 40.0, "need": "bass"},
 	{"id": "cry", "n": "Battle Cry", "ic": "🗣️", "mana": 45, "cd": 60.0},
 	{"id": "nazar", "n": "Nazar Kalkanı", "ic": "🧿", "mana": 50, "cd": 45.0, "lv": 10},
@@ -262,12 +262,33 @@ func _end_strike() -> void:
 	_strike = null
 	if bandit and is_instance_valid(bandit): bandit.set_physics_process(true)
 
+# 10.9 SNIFF (Kaan's pick, replaces Cocktail Splash on key 3): a huge sniff drags every monster within 10 m into
+# the middle, then she huffs them all back out: damage like the old splash (Balance.skill_m), knockback, a short slow
 func _s_cocktail() -> void:
-	_sfx("heal"); _sfx("whoosh"); _dance(.8)
-	_toast("🍹 [b]COCKTAIL SPLASH![/b] Sticky enemies are slow enemies")
-	if Fx.me: Fx.me.puff(_at(1.4), Color("ff5fa2"), 26, 4.0, 2.6, 1.0)
-	_wave(Color("ff8fc0"), 8.0, .45)
-	for e in _enemies_in(8.0): _hit(e, round(25.0 * Balance.skill_m(_lvl())), {"status": "slow", "status_t": 4.0})
+	_cast(.75); _sfx("sniff")
+	_toast("👃 [b]SNIFF![/b] In they come... and out they go! [i]koklamak[/i] = to sniff")
+	_teach("koklamak")
+	if Fx.me:
+		Fx.me.label(_at(2.5), "\"It sniffs in here\"", Color("fff3c4"), 2.6, true)
+		Fx.me.ring(_feet(), 10.0, .6, Color("c9f7a0"))
+	for k in 6: _after(k * .1, _sniff_pull)
+	_after(.65, func():
+		_sfx("whoosh"); _sfx("bassHit")
+		if Fx.me:
+			Fx.me.puff(_at(1.0), [Color("c9f7a0"), Color("fff3c4")], 26, 4.0, 2.6, .9); Fx.me.shake(.15)
+		_wave(Color("c9f7a0"), 6.0, .45)
+		for e in _enemies_in(6.0): _hit(e, round(25.0 * Balance.skill_m(_lvl())), {"kb": 22.0, "heavy": true, "stagger": .5, "status": "slow", "status_t": 2.5}))
+
+func _sniff_pull() -> void:                        # a little tug every tenth of a second, harder the further out
+	var c := torii.global_position
+	for e in _enemies_in(10.0):
+		if not ("kb" in e) or (e.has_method("is_boss") and e.is_boss()): continue
+		var to: Vector3 = c - e.global_position; to.y = 0
+		var d := to.length()
+		if d < 1.6: continue
+		var m := .5 if ("flags" in e and e.flags.has("mini")) else 1.0
+		e.kb = to / d * minf(18.0, d * 3.2) * m
+		if Fx.me and randf() < .5: Fx.me.puff(e.global_position + Vector3(0, 1.0, 0), Color("e8ffd0"), 1, .5, .8, .35)
 
 # wind-up: she lifts the bass, a cyan ring marks the blast, then the drop lands
 func _s_bass() -> void:

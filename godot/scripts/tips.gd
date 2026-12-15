@@ -42,6 +42,8 @@ func setup(p: Node3D) -> void:
 	Bus.on("level_up", func(_d): tip("skills"))
 	Bus.on("weapon_new", func(_d): tip("wheel"))
 	Bus.on("pickup", func(_d): tip("inventory"))
+	Bus.on("skill_used", func(d): if str(d.get("id", "")) == "cocktail": tip("sniff"))       # 10.9
+	Bus.on("enemy_died", func(d): if d.get("elite", false) or d.get("mini", false): tip("tiers"))
 
 func _register() -> void:
 	if _added or LevelUp.me == null: return

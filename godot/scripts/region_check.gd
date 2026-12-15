@@ -69,7 +69,7 @@ static func run(main: Node, p: CharacterBody3D, hud: Hud) -> void:
 							D["kinds"][e.type] = int(D["kinds"].get(e.type, 0)) + 1
 							if e.has_meta("reg") and e.get_meta("reg") == R["id"]:
 								D["n"] += 1
-								if e.get_meta("band") == "home": D["home"] += 1
+								if e.get_meta("band") in ["home", "normal", "elite"]: D["home"] += 1
 							if isnew and e.has_meta("camp") and Vector2(e.global_position.x - p.global_position.x, e.global_position.z - p.global_position.z).length() < 23.0: bad += 1; print("REGION bad: spawned close ", e.type, " ", R["id"])
 						var far: float = e.global_position.distance_to(p.global_position)
 						if far < 40.0: near += 1

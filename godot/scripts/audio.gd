@@ -53,6 +53,7 @@ const VOICE := {
 	"cruze": [.7, .25, .75], "karen": [1.3, 1.45, .85], "spirit": [.7, .85, .5], "scorpion": [1.55, 1.7, .5],
 	"wisp": [.65, 1.25, .4], "alien": [1.5, 1.85, .6], "drone": [1.7, .6, .55], "kaan": [1.02, .86, .9], "okuz": [.42, .24, .85],
 	"lory": [1.15, 1.5, .6], "vergi": [1.3, 1.3, .75], "kapici": [.8, .5, .7], "aga": [.75, .4, .8], "keko": [.8, .34, .85],
+	"okto": [1.25, .55, .8], "mishka": [1.8, 1.9, .45],
 }
 # each monster's own 7.2 sound (ENEMY[k].snd) and how high its grunts sit
 const ARCH := {
@@ -60,6 +61,7 @@ const ARCH := {
 	"lory": ["sass", 1.35], "vergi": ["karen", 1.2], "kapici": ["groan", .7], "zombie": ["groan", .65], "thot": ["sass", 1.3],
 	"ghost": ["boo", .8], "cruze": ["rev", .55], "karen": ["karen", 1.2], "spirit": ["boo", .85], "scorpion": ["sting", 1.5],
 	"wisp": ["woosh2", 1.1], "okuz": ["groan", .5], "aga": ["karen", .6], "keko": ["groan", .78],
+	"okto": ["clank", .8], "mishka": ["giggle", 1.4],
 }
 # everything in the bank. 7.2's fx names first (exact), then the Godot build's
 const NAMES := ["chuckle", "bark", "ding", "whoosh", "stab", "bassHit", "groan", "chitter", "fanfare", "yes", "no", "hurt",
@@ -71,7 +73,7 @@ const NAMES := ["chuckle", "bark", "ding", "whoosh", "stab", "bassHit", "groan",
 	"mission_done", "menu_move", "menu_select", "menu_back", "ui_open", "ui_close", "ui_toast", "eat", "drink", "chest_open",
 	"pedal", "crash", "empty_click", "winded", "lock_on", "lock_off", "door", "splash", "heartbeat", "cast", "cast_fire",
 	"cast_ice", "cast_shock", "cast_heal", "cast_buff", "cast_dash", "cast_nova", "photo", "gear_drop", "break", "climb", "grab",
-	"dodge", "drift", "guard_break", "shield", "charge_full", "dash", "slam", "enemy_notice", "enemy_swing", "meow", "fart", "zippo", "buhah", "combo_end"]
+	"dodge", "drift", "guard_break", "shield", "charge_full", "dash", "slam", "enemy_notice", "enemy_swing", "meow", "fart", "zippo", "buhah", "combo_end", "giggle", "clank", "sniff"]
 const VARIANTS := {"step": 3, "step_sand": 2, "step_grass": 2, "hit": 3, "swing_light": 3, "enemy_hurt": 2, "chitter": 2, "blah": 2, "bark": 2}
 const ALIAS := {"woosh": "whoosh", "levelUp": "level_up", "select": "menu_select", "move": "menu_move", "back": "menu_back",
 	"toast": "ui_toast", "chest": "chest_open", "travel": "woosh2", "bell": "ding", "skill": "cast", "fireball": "cast_fire",
@@ -740,6 +742,13 @@ func _recipe(s: Syn, name: String) -> void:
 		"fart": s.tone(96, .42, "sawtooth", .2, 0, 62); s.tone(118, .16, "square", .09, .04, 84); s.tone(84, .22, "sawtooth", .12, .3, 140); s.nz(.34, .1, 190)
 		"zippo": s.nz(.025, .28, 3400); s.tone(2700, .025, "square", .07, 0, 1900); s.nz(.03, .2, 2500, .07)
 		"buhah": s.tone(190, .11, "sawtooth", .13, 0, 160); s.nz(.08, .07, 700); s.tone(230, .2, "sawtooth", .14, .15, 140); s.nz(.16, .06, 650, .15)
+		# 10.9: the Mishka Mushka giggle, Dr. Oktagonaopus's clanking arms, Torii's big Sniff
+		"giggle":
+			for i in 5: s.tone(1150.0 + i * 70.0, .07, "triangle", .08, i * .085, 1500.0 + i * 40.0)
+		"clank": s.nz(.06, .3, 2200); s.tone(320, .12, "square", .08, 0, 180); s.tone(900, .1, "triangle", .05, .06, 700); s.nz(.05, .2, 3000, .1)
+		"sniff":
+			for i in 3: s.nz(.12, .2, 1600.0 + i * 450.0, i * .16)
+			s.nz(.35, .25, 600, .55); s.tone(140, .3, "sine", .12, .55, 70)
 		"firework":
 			s.tone(300, .45, "sine", .07, 0, 1500); s.nz(.28, .3, 1600, .45); s.nz(.2, .18, 700, .5)
 			for i in 5: s.tone(s.r(900, 2200), .1, "triangle", .05, .48 + i * .05, s.r(400, 900))

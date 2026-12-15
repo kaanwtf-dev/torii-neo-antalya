@@ -26,7 +26,7 @@ const PINK := Color("ff5fa2")
 const CYAN := Color("7bf7ff")
 const GOLD := Color("ffd66b")
 const PURP := Color("b06bff")
-var GAME_VER := "ALPHA 10.8 · DÜZEN"
+var GAME_VER := "ALPHA 10.9 · CANAVAR"
 var PATCHES: Array = []
 var _gpatches := 0                     # how many of PATCHES are Godot notes (shown in full)
 var torii: CharacterBody3D
@@ -521,7 +521,12 @@ func _guide_list() -> Array:
 	out.append({"id": "learn", "ic": "🧠", "n": "How you learn", "tip": "learn"})       # 10.5 ÖĞRET
 	out.append({"id": "fight", "ic": "⚔️", "n": "Fighting", "t": "DÖVÜŞ · FIGHTING", "sub": ["combo", "roll", "block", "lockon"]})
 	var mana := "You: [b]%d / %d[/b] mana right now." % [int(torii.get("mana")), int(torii.get("max_mana"))] if torii else ""
-	out.append({"id": "skills", "ic": "✨", "n": "Skills", "tip": "skills", "x": [mana] if mana != "" else []})
+	var skl := []                                   # 10.9: every skill and its key (3 is Sniff now)
+	for i in Skills.SK.size():
+		var K: Dictionary = Skills.SK[i]
+		skl.append("[b]%s[/b] %s %s%s" % [Skills.KEYS[i], K["ic"], K["n"], (" (level %d)" % int(K["lv"])) if K.has("lv") else ""])
+	out.append({"id": "skills", "ic": "✨", "n": "Skills", "tip": "skills", "x": ([mana] if mana != "" else []) + [" · ".join(skl)]})
+	out.append({"id": "sniff", "ic": "👃", "n": "Sniff", "tip": "sniff"})
 	var weap = SaveBridge.data.get("weap", [])
 	out.append({"id": "wheel", "ic": "🗡", "n": "Weapons", "tip": "wheel", "x": ["You own [b]%d[/b] weapons." % (weap.size() if weap is Array else 0)]})
 	out.append({"id": "levels", "ic": "⭐", "n": "Levels", "tip": "levels",
@@ -543,6 +548,9 @@ func _guide_list() -> Array:
 	ml.append("After level 30: every 5 levels gives [b]+50 max HP[/b] and [b]+5% damage[/b], with no end.")
 	out.append({"id": "miles", "ic": "🏆", "n": "Every 5th level", "t": "HER 5 SEVİYEDE · EVERY 5TH LEVEL", "l": ml})
 	out.append({"id": "moblv", "ic": "🎯", "n": "Monster levels", "tip": "moblv"})
+	out.append(Spawner.guide())           # 👹 who lives where + tier % (10.9)
+	out.append({"id": "tiers", "ic": "👑", "n": "Monster tiers", "tip": "tiers"})
+	out.append({"id": "newmobs", "ic": "🐙", "n": "Tricksters & Dr. O", "t": "YENİ CANAVARLAR · NEW MONSTERS", "sub": ["mishka", "okto"]})
 	out.append({"id": "phases", "ic": "⚠️", "n": "Boss phases", "tip": "phases"})
 	var gx := []
 	var RAR: Array = D.get("RAR", [])

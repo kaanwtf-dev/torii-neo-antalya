@@ -22,6 +22,9 @@ const NEW_STATS := {   # NEW kinds: 7.2-style stat rows
 	"thug": {"hp": 55, "sp": 4.2, "dmg": 11, "xp": 24, "snd": "honk", "name": "Scooter Thug"},
 	"jinn": {"hp": 80, "sp": 3.0, "dmg": 14, "xp": 40, "snd": "woosh2", "name": "Neon Cin", "ghost": true},
 	"keko": {"hp": 40, "sp": 4.6, "dmg": 8, "xp": 18, "snd": "groan", "name": "Keko"},
+	# 10.9 batch G: a flying mad scientist on ten mechanical tentacles (a miniboss), and the little tricksters
+	"okto": {"hp": 330, "sp": 4.4, "dmg": 21, "xp": 260, "snd": "clank", "name": "DR. OKTAGONAOPUS", "mini": true},
+	"mishka": {"hp": 30, "sp": 5.4, "dmg": 4, "xp": 9, "snd": "giggle", "name": "Mishka Mushka"},
 }
 # kind -> archetype, attack list, gait, Lv tag height (7.2 MOBH), body radius
 const KIND := {
@@ -47,6 +50,8 @@ const KIND := {
 	"thug": {"arch": "lobber", "atk": ["lob", "jab"], "gait": "walk", "h": 2.4, "r": .4},
 	"jinn": {"arch": "caster", "atk": ["orb3", "curse"], "gait": "float", "h": 2.6, "r": .45},
 	"keko": {"arch": "skirm", "atk": ["jab", "whip", "whip"], "gait": "keko", "h": 2.35, "r": .4},
+	"okto": {"arch": "okto", "atk": ["tent", "tent", "grab", "junk"], "gait": "okto", "h": 3.6, "r": .7},
+	"mishka": {"arch": "swarm", "atk": ["pounce", "jab"], "gait": "hop", "h": 1.15, "r": .3},
 }
 const ARCH := {
 	"skirm": {"poise": 10.0, "orbit": 3.4, "turn": 10.0},
@@ -57,6 +62,7 @@ const ARCH := {
 	"charger": {"poise": 50.0, "armor": true, "turn": 4.0},
 	"ghost": {"poise": 14.0, "turn": 6.0},
 	"swarm": {"poise": 0.0, "orbit": 2.6, "turn": 12.0},
+	"okto": {"poise": 30.0, "orbit": 4.6, "turn": 7.0},
 }
 # rng: starts from this far; wind: tell time; act: active frames; rec: recovery (the window to punish);
 # mult: x its damage; reach/arc: the hit; lunge: forward m/s while striking; kind: what her block sees
@@ -76,6 +82,9 @@ const ATK := {
 	"lob": {"rng": 18.0, "min": 4.0, "wind": .55, "rec": .5, "mult": 1.1, "pose": "throw", "cd": 2.6, "shot": "lob"},
 	"curse": {"rng": 22.0, "min": 0.0, "wind": .4, "rec": .6, "mult": 1.3, "pose": "cast", "cd": 7.0, "shot": "curse"},
 	"whip": {"rng": 3.0, "wind": .45, "act": .16, "rec": .6, "mult": 1.15, "reach": 3.0, "arc": 1.7, "lunge": 2.5, "pose": "whip", "cd": 2.6},   # 8.10 keko's tespih
+	"tent": {"rng": 4.4, "wind": .5, "act": .2, "rec": .55, "mult": 1.0, "reach": 4.7, "arc": 2.8, "lunge": 2.0, "pose": "tent", "cd": 1.7, "kb": 5.0},   # 10.9 okto: a wide tentacle sweep
+	"grab": {"rng": 6.5, "min": 2.0, "wind": .75, "act": .25, "rec": .9, "mult": .8, "reach": 6.8, "arc": 1.1, "lunge": 0.0, "pose": "tent", "cd": 6.5, "tell": "!", "grab": true},   # grabs her and throws her
+	"junk": {"rng": 18.0, "min": 4.0, "wind": .5, "rec": .45, "mult": .9, "pose": "tent", "cd": 3.0, "shot": "lob"},   # throws lab junk
 	"bslam": {"rng": 4.5, "wind": 1.1, "act": .15, "rec": 1.2, "mult": 1.8, "pose": "slam", "cd": 6.0, "shot": "bslam", "tell": "⚠"},
 }
 # 7.2 MOBTALK (Turkish + English gloss) — and lines for the ones 7.2 had none for
@@ -101,6 +110,10 @@ const TALK := {
 	"cat": [["Miyav!", "Meow!"], ["Mama ver!", "Give me food!"], ["Hıhh!", "Hiss!"]],
 	"thug": [["Kaç!", "Run!"], ["Yol ver!", "Make way!"], ["Bu sokak bizim!", "This street is ours!"]],
 	"jinn": [["Dilek tut!", "Make a wish!"], ["Lamba benim!", "The lamp is mine!"], ["Üç dilek...", "Three wishes..."]],
+	"okto": [["Bilim için!", "For science!"], ["Deney başlasın!", "Let the experiment begin!"], ["Kaçamazsın!", "You can't run away!"],
+		["Her şey kontrol altında!", "Everything is under control!"], ["Kollarım nereye gidiyor?!", "Where are my arms going?!"], ["On kol, sıfır sabır!", "Ten arms, zero patience!"]],
+	"mishka": [["Hihihi!", "Hee hee hee!"], ["Yakala beni!", "Catch me!"], ["Buradayım!", "I'm over here!"], ["Benim şimdi!", "It's mine now!"],
+		["Şaka yaptık!", "We were joking!"], ["Saklambaç!", "Hide and seek!"]],
 }
 const LAYER := 4                 # physics layer 3: monsters (they collide with the city = layer 1 only)
 const GRAV := 22.0
@@ -236,7 +249,7 @@ func setup(kind_: String, target: CharacterBody3D, is_elite: bool, opts := {}) -
 	info = KIND.get(type, KIND["imp"]); arch = info["arch"]; attacks = (info["atk"] as Array).duplicate()
 	for f in ["caster", "archer", "ghost", "boss", "charger", "mini", "steals", "sum", "rare"]:
 		if s.get(f, false): flags[f] = true
-	floater = flags.has("ghost")
+	floater = flags.has("ghost") or type == "okto"
 	if flags.has("boss") and not attacks.has("bslam"): attacks.append("bslam")   # every boss gets the ring slam
 	snd = str(s.get("snd", "chitter")); mname = str(s.get("name", type))
 	if str(opts.get("name", "")) != "": mname = str(opts["name"])
@@ -384,6 +397,7 @@ func say(txt: String, col := Color("ffd6e8"), life := 2.6) -> void:
 
 func _plate_update() -> void:
 	if not plate or not Fx.me or not Fx.me.cam: return
+	if state == "hide": plate.visible = false; return
 	var cam: Camera3D = Fx.me.cam
 	var top := global_position + Vector3(0, tag_h * base_scale + .25, 0)
 	var far := 75.0 if flags.has("boss") else 30.0
@@ -420,6 +434,7 @@ func _mini_appears() -> void:
 		hud.banner("💀 %s APPEARED\n[font_size=16]A rare one. Turkish: [i]nadir[/i] = rare[/font_size]" % mname)
 		hud.toast("💀 [b]%s[/b] — a rare miniboss has found you. Big XP if you can take it." % mname, 7.0)
 	if Lessons.me: Lessons.me.teach("nadir")
+	if type == "okto": Tips.tip("okto")
 	sfx("rev", position)
 	if Fx.me: Fx.me.shake(.4)
 
@@ -456,6 +471,8 @@ func apply_status(id: String, sec := 3.0) -> void:
 func hit(d: float, from_dir := Vector3.ZERO, opts := {}) -> void:
 	if type == "keko" and is_alive(): _keko_hit()
 	if not is_alive(): return
+	if state == "hide": _mishka_pop()
+	elif type == "mishka" and _mishka_poof(d): return
 	if phase_t > 0:                                   # a ghost that's phased out: the hit goes through it
 		if Fx.me: Fx.me.label(global_position + Vector3(0, tag_h, 0), "✧ boş", Color("cfc0e8"), .7)
 		return
@@ -547,6 +564,7 @@ func _die() -> void:
 			"ghost": Lessons.me.teach("hayalet")
 			"karen": Lessons.me.teach("patron")
 			"scorpion": Lessons.me.teach("akrep")
+			"okto": Lessons.me.teach("bilim")
 	if type == "keko": Sehir.teach("tespih" if randf() < .5 else "keko", global_position)
 	var p := global_position
 	sfx(snd, p); sfx("enemy_die", p)
@@ -574,6 +592,9 @@ func _die() -> void:
 		if hud: hud.banner("💥 %s DEFEATED!\n[font_size=16]Boss down![/font_size]" % mname)
 		if Fx.me: Fx.me.puff(p + Vector3(0, 1.5, 0), Fx.CONF, 30, 3.5, 3.5, 1.3)
 	var purse := int(round((randi_range(40, 60) if elite else randi_range(6, 18)) * mult * lira_mul * Balance.lira_m(level)))   # lira scales with the streak too
+	if stolen > 0:                                     # 10.9 mishka: she gets back what it took, twice over
+		purse += stolen * 2
+		if Fx.me: Fx.me.label(p + Vector3(0, tag_h + 1.2, 0), "+%d₺ geri! (back!)" % (stolen * 2), Color("ffd66b"), 1.8)
 	died.emit(self)
 	Bus.emit_ev("enemy_died", {"enemy": self, "pos": p, "kind": type, "elite": elite, "xp": xp, "boss": flags.has("boss"),
 		"mini": flags.has("mini"), "level": level, "lira": purse, "roam": has_meta("roam"), "xp_paid": paid, "mult": mult, "src": last_src})
@@ -616,6 +637,7 @@ func _physics_process(dt: float) -> void:
 	match state:
 		"idle":
 			move = _wander(dt, spd)
+			if type == "okto": move += _okto_jitter(dt, spd) * .4
 			if d < _see() and not her_down and (not street or Spawner.slot()):
 				_notice()
 				if camp: _pull()
@@ -646,6 +668,7 @@ func _physics_process(dt: float) -> void:
 			elif her_down or (d > aggro * 1.6 and not flags.has("boss")): noticed = false; _set_state("idle")
 			else:
 				move = _chase(dir, d, spd, dt)
+				if type == "okto": move += _okto_jitter(dt, spd)
 				if not status.has("fear"): _think(d, dir, dt)
 				_imp_quip(dt * .03)                    # 8.6: and now and then, just because
 		"windup":
@@ -662,6 +685,11 @@ func _physics_process(dt: float) -> void:
 				_set_state("recover", float(atk.get("rec", .5)))
 		"recover", "flinch", "stagger", "stun":
 			st_t -= dt
+			if st_t <= 0: _set_state("chase")
+		"hide":                                        # 10.9 mishka: hidden round a fake present till she's right on it
+			if _lure and d < 2.6 and not her_down: _mishka_pop()
+		"flee":                                        # 10.9 mishka: runs off with her lira, giggling, then comes back to taunt
+			st_t -= dt; _face(-dir, dt, 2.0); move = -dir * spd * 1.25
 			if st_t <= 0: _set_state("chase")
 		"cwind", "crun", "daze":
 			move = _charge(dt, dir, d)
@@ -866,12 +894,14 @@ func _land_hit(dir: Vector3) -> void:
 	if res.get("blocked", false):
 		kb = -fwd() * 3.0                              # bounced off her guard
 		_imp_quip(.5); return
-	if atk.has("kb") and torii.has_method("knockback"): torii.knockback(dir, float(atk["kb"]))
+	if atk.has("grab"): _okto_throw(dir)
+	elif atk.has("kb") and torii.has_method("knockback"): torii.knockback(dir, float(atk["kb"]))
 	if atk.has("status") and torii.has_method("set_status"): torii.set_status(str(atk["status"]), 3.0)
 	_landed()
 
 # 7.2 mobAttack: 55% of hits say something; Vergi takes lira; 1% Josh crashes in with backup
 func _landed() -> void:
+	if type == "mishka": _mishka_steal()
 	_talk(.55)
 	if flags.has("steals"):
 		var lira := SaveBridge.get_i("lira")
@@ -1005,6 +1035,101 @@ func _talk(chance: float) -> void:
 	if voice_on and str(ln[1]) != "" and now - _voice_ms > 2600 and global_position.distance_to(torii.global_position) < 20.0:
 		_voice_ms = now; Tts.say(str(ln[0]))
 
+# ---------------------------------------------------------------- 10.9 DR. OKTAGONAOPUS: chaos on ten arms
+var _jit := Vector3.ZERO
+var _jit_t := 0.0
+func _okto_jitter(dt: float, spd: float) -> Vector3:   # never flies straight: lurches off somewhere new every half second
+	_jit_t -= dt
+	if _jit_t <= 0:
+		_jit_t = randf_range(.3, .85)
+		var a := randf() * TAU
+		_jit = Vector3(sin(a), 0, cos(a)) * spd * randf_range(.5, 1.5)
+		if randf() < .12: _talk(.6)
+		if Fx.me and randf() < .4: Fx.me.puff(global_position + Vector3(0, 1.0, 0), [Color("7bf7ff"), Color("9aa4b0")], 3, 1.2, 1.4, .5)
+	return _jit
+
+func _okto_throw(dir: Vector3) -> void:             # the grab: lifts her and flings her off sideways
+	var side := Vector3(-dir.z, 0, dir.x) * (1.0 if randf() < .5 else -1.0)
+	if torii.has_method("knockback"): torii.knockback((side * .8 + dir * .6).normalized(), 15.0)
+	if "velocity" in torii: torii.velocity.y = maxf(torii.velocity.y, 7.0)
+	sfx("grab", global_position)
+	if Fx.me:
+		Fx.me.label(torii.global_position + Vector3(0, 2.6, 0), "\"FIRLAT!\" (Throw!)", Color("7bf7ff"), 1.6)
+		Fx.me.shake(.3)
+
+func _tentacles(pz: String) -> void:               # every arm waves on its own; the front ones curl back and lash out
+	var T: Array = model.get_meta("tents")
+	var hit_k := 0.0
+	if pz == "tent" and state in ["windup", "strike"]: hit_k = 1.0 if state == "strike" else -1.0
+	for i in T.size():
+		var segs: Array = T[i]
+		var front := i < 2 or (i == 2 and atk_id == "grab")
+		for j in segs.size():
+			var sg: Node3D = segs[j]
+			var base := -.45 if j == 0 else 0.0
+			var wave := sin(t * 2.6 + i * .9 + j * .7) * (.28 + .06 * j)
+			if front and hit_k > 0: sg.rotation = Vector3(-1.2 if j == 0 else -.08, 0, 0)
+			elif front and hit_k < 0: sg.rotation = Vector3(base + .5, 0, sin(t * 20 + j) * .1)
+			else: sg.rotation = Vector3(base + wave, 0, cos(t * 2.1 + i * 1.3 + j * .5) * .22)
+
+# ---------------------------------------------------------------- 10.9 MISHKA MUSHKA: the little tricksters
+var stolen := 0                    # lira it ran off with: she gets twice that back when it drops
+var _lure := false
+var _poof_cd := 0.0
+func mishka_hide(lure: bool) -> void:              # spawner.gd: a gang hides round one dressed up as a present
+	_lure = lure; _set_state("hide"); noticed = false
+	collision_layer = 0
+	var L = model.get_meta("lure") if model.has_meta("lure") else null
+	var B = model.get_meta("body") if model.has_meta("body") else null
+	if L: L.visible = lure
+	if B: B.visible = not lure
+
+func _mishka_pop() -> void:                        # surprise! the present was one of them, and the others jump out
+	var all := [self] + _crew().filter(func(e): return e.state == "hide")
+	for e in all:
+		if e.state != "hide": continue
+		e._lure = false; e.collision_layer = 0 if e.floater else LAYER
+		var L = e.model.get_meta("lure") if e.model.has_meta("lure") else null
+		var B = e.model.get_meta("body") if e.model.has_meta("body") else null
+		if L: L.visible = false
+		if B: B.visible = true
+		e.vis.visible = true
+		if not e.street or Spawner.slot(): e.noticed = true; e._set_state("notice", randf_range(.3, .6))
+		else: e._set_state("idle")                       # no free slot: it waits its turn like everyone else
+		if Fx.me: Fx.me.puff(e.global_position + Vector3(0, .6, 0), [Color("c9a8ff"), Color("ffd6f0")], 10, 1.6, 2.0, .6)
+	sfx("giggle", global_position)
+	say("\"Hihihi! Şaka!\" (Hee hee! Just kidding!)", Color("e8d0ff"), 2.4)
+	var first := not Tips.seen("mishka")
+	Tips.tip("mishka")
+	var hud := _hud()
+	if hud and not first: hud.toast("🎁 [b]Şaka![/b] Another fake present: Mishka Mushka!", 3.5)
+	if Lessons.me: Lessons.me.teach("şaka")
+
+func _mishka_steal() -> void:                      # a hit sometimes grabs a few lira: it runs off giggling. Catch it!
+	if state == "flee" or randf() > .35: return
+	var lira := SaveBridge.get_i("lira")
+	if lira <= 0: return
+	var n := mini(lira, randi_range(3, 8))
+	SaveBridge.data["lira"] = lira - n; Bus.emit_ev("lira", {"delta": -n}); stolen += n
+	sfx("giggle", global_position); sfx("coin", global_position)
+	if Fx.me: Fx.me.label(global_position + Vector3(0, tag_h + .5, 0), "−%d₺ \"Benim şimdi!\" (Mine now!)" % n, Color("e8a0ff"), 1.8)
+	var hud := _hud()
+	if hud: hud.toast("🐾 A Mishka Mushka took [b]%d₺[/b] and ran! Catch it: you get it back twice over." % n, 4.0)
+	_set_state("flee", randf_range(2.6, 3.6))
+
+func _mishka_poof(d: float) -> bool:              # sometimes a hit lands on a puff of smoke: it pops up behind her
+	if Time.get_ticks_msec() < _poof_cd or hp - d <= 0 or randf() > .3: return false
+	_poof_cd = Time.get_ticks_msec() + 7000.0
+	var f := torii.global_position - global_position; f.y = 0
+	var at := torii.global_position + (f.normalized() if f.length() > .1 else Vector3.FORWARD) * randf_range(3.5, 5.0)
+	if Fx.me:
+		Fx.me.puff(global_position + Vector3(0, .6, 0), [Color("c9a8ff"), Color("f2f0ff")], 12, 1.8, 1.6, .6)
+		Fx.me.label(global_position + Vector3(0, 1.4, 0), "puf! 💨", Color("e8d0ff"), 1.0)
+	global_position = Vector3(at.x, global_position.y, at.z); _snap = true
+	say("\"Buradayım!\" (I'm over here!)", Color("e8d0ff"), 2.0)
+	sfx("giggle", global_position)
+	return true
+
 # ---------------------------------------------------------------- 8.10 keko: the crew
 func _crew() -> Array:
 	var out := []
@@ -1062,6 +1187,7 @@ func _process(dt: float) -> void:
 	elif enraged and fmod(t, .5) < .1: ov = _tell_red
 	_set_ov(ov)
 	vis.visible = not (phase_t > 0 and fmod(t, .1) < .05)
+	if state == "hide" and not _lure: vis.visible = false   # 10.9 mishka: hidden ones are unseen; the lure sits there as a present
 	if hitstop <= 0: _animate(dt)
 	if crown: crown.rotation.y += dt * 2.0
 	if tespih: tespih.rotation.x += dt * (16.0 if state in ["windup", "strike"] else 9.0)
@@ -1099,6 +1225,9 @@ func _animate(dt: float) -> void:
 			hx = sin(gp) * .08 * mv
 		"lory": hop = absf(sw) * .07 * mv; ry = sw * .05 * mv; rz = sw * .03; amp = .5
 		"keko": hop = absf(sw) * .06 * mv; rz = sw * .12 * mv; ry = sw * .1 * mv; amp = .5   # the swagger
+		"okto":                                     # 10.9: never still, bobbing and lurching on its tentacles
+			hop = .9 + sin(t * 3.1 + ph) * .4 + sin(t * 7.7 + ph) * .12; rz = sin(t * 2.3 + ph) * .22 + sin(t * 5.9) * .06
+			rx = sin(t * 1.7 + ph) * .14 + mv * .15; ry = sin(t * 1.1 + ph) * .25
 		_: hop = absf(sw) * .05 * mv; rz = sw * .08 * mv; amp = .5
 	if pose and pose.has_clips() and not floater: hop = 0.0; rz *= .25; ry = 0.0; rx = 0.0     # the clips carry the body themselves
 	if amp > 0:                                       # 7.2 walkPerson
@@ -1146,6 +1275,7 @@ func _animate(dt: float) -> void:
 				"throw":
 					if striking: A1 = -.6 * k; E1 = 0.0; rx = .25 * k
 					else: A1 = -2.9 * k; E1 = -1.2 * k; rx = -.2 * k
+				"tent": rx = (.3 if striking else -.25) * k; ry = (-.6 if striking else .5) * k
 				"whip":                               # the tespih over the shoulder, then a backhand crack
 					if striking: A1 = -1.5 * k; S1 = -.9 * k; E1 = 0.0; ry = -.7 * k; rx = .15 * k
 					else: A1 = -2.6 * k; S1 = .9 * k; E1 = -1.3 * k; ry = .45 * k
@@ -1191,6 +1321,8 @@ func _animate(dt: float) -> void:
 			elif state == "cwind" and i == 0: q.rotation.x = sin(t * 24) * .5
 			else: q.rotation.x = sin(gp * (2.0 if type == "cat" else 1.0) + (PI if i in [1, 2] else 0.0)) * .55 * mv
 	if tail: tail.rotation.y = sin(t * 6 + ph) * .5
+	if model.has_meta("tents"): _tentacles(pz)
+	if state == "hide" and _lure: vis.position.y = 0.0; vis.rotation = Vector3.ZERO
 
 # 9.0: the people-shaped ones on motion clips: their own walk (zombie shuffle, kekos with their chest out), real
 # punches and swings timed so the hit lands with the strike, a real flinch
