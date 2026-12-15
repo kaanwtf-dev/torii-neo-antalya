@@ -44,7 +44,7 @@ Tick an item `[x]` with the version that did it. Queue order: easy and quick fir
 - [x] Replace Öğretmen Yıldız (the replay NPC by HOME) with **MERT**: a guy who smokes cigarettes, sometimes farts and laughs "Buhah", flips his zippo, talks about cinema, Tarantino and tarantulas, etc. Keep his replay job. (10.5.1) (done in 10.5.1)
 - [x] MERT's look: a real model with a moustache and a cigarette ("camel soft" — a soft pack). (10.5.1) (done in 10.5.1: plain tan soft pack, no brand)
 - [x] Quizzes: after a right or wrong answer it moves on to the next question by itself, so she can't read the feedback at the bottom (seen in the LEARN TEST typing quiz: "Not yet — one more try! The ending copies the last vowel..."). Never auto-advance: she moves on herself (E / Enter / a NEXT button), in every quiz kind. (10.5.1) (done in 10.5.1)
-- [ ] After MERT: make Kaan a list of ALL NPCs (name, where, role, current lore). He'll send new names and lore; then rewrite each NPC's lore from what he says while keeping what's already built.
+- [ ] After MERT: make Kaan a list of ALL NPCs (name, where, role, current lore). He'll send new names and lore; then rewrite each NPC's lore from what he says while keeping what's already built. (list made in 10.5.1: NPC_LIST.md, 106 numbered entries; waiting for Kaan's names/lore)
 
 ### Standing rules from this day
 - Near the usage limit: pause the run and restart it automatically after the reset.
