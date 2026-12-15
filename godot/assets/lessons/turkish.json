@@ -5248,15 +5248,16 @@
 "p": "👂"
 },
 {
-"f": "what happened = ne ___",
+"f": "Could you tell me what happened? = Ne ___ anlatır mısınız?",
 "a": [
 "olduğunu",
 "oldu"
 ],
-"x": "olmak = to happen",
-"tr": "ne olduğunu",
-"en": "what happened",
-"y": "[b]ne olduğunu[/b] = what happened.",
+"x": "olmak = to happen; ne olduğunu = what happened (as the object of anlatmak)",
+"tr": "Ne olduğunu anlatır mısınız?",
+"en": "Could you tell me what happened?",
+"y": "On its own, what happened? is [b]Ne oldu?[/b]. Inside a longer sentence it becomes the object: [b]ne ol·duğ·u·nu[/b] + anlatır mısınız.",
+"s": "ol·duğ·u·nu",
 "p": "❓"
 },
 {

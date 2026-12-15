@@ -3,6 +3,7 @@
 # Built on the normal man base (NpcLook.roll hint "MERT" = his clothes); this adds what's his, on his bones:
 # a thick moustache, a lit cigarette in the corner of his mouth (glowing tip, a thin smoke trail), a soft tan
 # cigarette pack in his shirt pocket (plain colours, no brand), and a lighter in his right hand that flips open.
+# 10.8: he sits on a white plastic café chair with a little table and a tulip glass of çay (sit_cafe), a bit away from HOME.
 # Idle life (only while she's around): a drag now and then (the tip flares, then he blows smoke), the lighter
 # click-click, and every so often a fart: a green puff behind him, a silly sound, and a "Buhah!" bubble.
 class_name Mert
@@ -27,6 +28,23 @@ var _blow := 0.0
 
 static func dress(npc: Npc) -> Mert:
 	var m := Mert.new(); m.name = "Mert"; npc.add_child(m); m.n = npc; m._build(); return m
+
+# 10.8: a plain takeaway coffee in a man's right hand (Driver Anderson): white cup, a brown card sleeve, a white lid
+static func coffee(npc: Npc) -> void:
+	var sks := npc.find_children("*", "Skeleton3D", true, false)
+	if sks.is_empty(): return
+	var sk: Skeleton3D = sks[0]
+	if sk.find_bone("elb_m") < 0: return
+	var ba := BoneAttachment3D.new(); ba.bone_name = "elb_m"; sk.add_child(ba)
+	var h := Node3D.new(); h.transform = sk.get_bone_global_rest(sk.find_bone("elb_m")).affine_inverse(); ba.add_child(h)
+	var cup := Node3D.new(); h.add_child(cup); cup.position = Vector3(-.47, 1.0, .07); cup.rotation = Vector3(0, 0, -.43)
+	var mk := func(r0: float, r1: float, hh: float, y: float, c: Color):
+		var mi := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = r1; cm.bottom_radius = r0; cm.height = hh; cm.radial_segments = 10
+		mi.mesh = cm; mi.position.y = y; var m := StandardMaterial3D.new(); m.albedo_color = c; m.roughness = 1.0; mi.material_override = m
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; cup.add_child(mi)
+	mk.call(.032, .04, .13, 0.0, Color("f4f1ea"))           # the cup
+	mk.call(.035, .04, .05, .0, Color("a8743e"))             # the card sleeve
+	mk.call(.042, .042, .018, .072, Color("f8f8f4"))         # the lid
 
 func _mat(c: Color, glow := 0.0, metal := false) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new(); m.albedo_color = c; m.roughness = .35 if metal else 1.0
@@ -106,6 +124,54 @@ func _build() -> void:
 		q.material_override = m; q.visible = false; q.top_level = true; q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(q); _smoke.append({"m": q, "v": Vector3.ZERO, "life": 0.0, "max": 1.0})
 	_t = randf() * 3.0
+
+# 10.8: Kaan: "make him sit on a plastic chair with turkish tea". A white plastic café chair, a small round
+# plastic table in front of him, and a tulip glass of çay on a red-rimmed saucer. Built once beside him in the world.
+const SEAT := .46
+var cay: Node3D
+func sit_cafe() -> void:
+	var g := n.base_y
+	n.mode = "sit"
+	n.position.y = g + SEAT + .07 - float(Npc._hips.get(n.scene_kind, 1.0)) * n.scale.y
+	butt.position = Vector3(0, float(Npc._hips.get(n.scene_kind, 1.0)) * .95, -.3)
+	var f := Node3D.new(); f.name = "MertCafe"; n.get_parent().add_child(f)
+	f.position = Vector3(n.position.x, g, n.position.z); f.rotation.y = n.rotation.y
+	var white := _mat(Color("f2f0ea")); var leg := _mat(Color("e4e1d8"))
+	# the chair: seat, four splayed legs, a slatted back behind him (-z)
+	var c := Node3D.new(); f.add_child(c); c.position = Vector3(0, 0, -.05)
+	_box(c, Vector3(.46, .045, .44), Vector3(0, SEAT - .02, 0), white)
+	for sx in [-1, 1]:
+		for sz in [-1, 1]:
+			_box(c, Vector3(.04, SEAT, .04), Vector3(sx * .2, SEAT * .5 - .02, sz * .19), leg, Vector3(sz * -.08, 0, sx * .08))
+	for k in 3: _box(c, Vector3(.44, .07, .03), Vector3(0, SEAT + .14 + k * .13, -.23 - k * .012), white, Vector3(-.12, 0, 0))
+	for sx in [-1, 1]: _box(c, Vector3(.04, .42, .035), Vector3(sx * .21, SEAT + .2, -.235), white, Vector3(-.12, 0, 0))
+	for sx in [-1, 1]: _box(c, Vector3(.04, .04, .36), Vector3(sx * .23, SEAT + .2, -.04), white)          # the armrests
+	# the little table in front of him, at his right hand
+	var t := Node3D.new(); f.add_child(t); t.position = Vector3(-.3, 0, .62)
+	var top := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = .3; cm.bottom_radius = .29; cm.height = .035; cm.radial_segments = 16
+	top.mesh = cm; top.material_override = white; top.position.y = .7; t.add_child(top)
+	_box(t, Vector3(.05, .7, .05), Vector3(0, .35, 0), leg)
+	for k in 4: _box(t, Vector3(.42, .03, .05), Vector3(0, .015, 0), leg, Vector3(0, k * PI / 4.0, 0))
+	# çay: a saucer, the tulip glass (narrow waist), tea the colour of rabbit's blood, a sugar cube and a spoon
+	cay = Node3D.new(); t.add_child(cay); cay.position = Vector3(.05, .72, 0)
+	var cyl := func(r0: float, r1: float, h: float, y: float, m: Material) -> MeshInstance3D:
+		var mi := MeshInstance3D.new(); var q := CylinderMesh.new(); q.top_radius = r1; q.bottom_radius = r0; q.height = h; q.radial_segments = 12
+		mi.mesh = q; mi.material_override = m; mi.position.y = y; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; cay.add_child(mi); return mi
+	cyl.call(.07, .075, .012, .006, _mat(Color("f6f4ee")))                  # the saucer
+	cyl.call(.074, .076, .004, .013, _mat(Color("c0392b")))                 # its red rim
+	var glass := StandardMaterial3D.new(); glass.albedo_color = Color(.95, .97, 1.0, .35); glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass.roughness = .1; glass.metallic_specular = .9
+	var tea := _mat(Color("a8361a")); tea.emission_enabled = true; tea.emission = Color("6a1a08"); tea.emission_energy_multiplier = .25
+	cyl.call(.026, .02, .045, .036, tea)                                    # the tea, lower bulb
+	cyl.call(.02, .027, .035, .075, tea)                                    # up to the waist and out again
+	cyl.call(.03, .022, .05, .037, glass)                                   # the glass round it
+	cyl.call(.022, .032, .055, .089, glass)
+	_box(cay, Vector3(.014, .014, .014), Vector3(.05, .02, .02), white)                    # a sugar cube
+	_box(cay, Vector3(.006, .004, .09), Vector3(-.045, .016, .0), _mat(Color("c9ced6"), 0.0, true), Vector3(0, .5, 0))   # the spoon
+	# bump into them, don't walk through
+	var sb := StaticBody3D.new(); f.add_child(sb)
+	for b in [[Vector3(.5, .9, .5), Vector3(0, .45, -.05)], [Vector3(.6, .72, .6), Vector3(-.3, .36, .62)]]:
+		var cs := CollisionShape3D.new(); var bx := BoxShape3D.new(); bx.size = b[0]; cs.shape = bx; cs.position = b[1]; sb.add_child(cs)
 
 func _puff(at: Vector3, v: Vector3, life: float, sz := 1.0) -> void:
 	for p in _smoke:

@@ -205,7 +205,28 @@ static func _mert_shots() -> void:
 	M.drag(); for i in 90: await tr.physics_frame
 	await _snapshot("mert_game_distance")
 	Missions.me.replay_menu(0, Q._giver("tekrar")["name"], Q._bb(str(Q._giver("tekrar").get("offer", "")))); await _snapshot("mert_replay_menu")
+	if LevelUp.me: LevelUp.me.close_tip()
+	hud._detail_show(Teach.unit_detail(2, 1)); await _snapshot("mert_replay_hover")          # 10.8: pointing at a row
 	hud._pick_choice(-1); Overlay.reset()
+	# 10.8: his café corner from the side, then the batch G people
+	var cam2 := Camera3D.new(); cam2.fov = 50.0; cam2.near = .05; p.get_parent().add_child(cam2)
+	cam2.global_position = n.global_position + fwd * 2.6 + side * 2.2 + Vector3(0, 1.7, 0); cam2.look_at(n.global_position + Vector3(0, .8, 0)); cam2.current = true
+	if LevelUp.me: LevelUp.me.close_tip()
+	await _snapshot("mert_cafe")
+	Q._spawn_nermin()
+	for nm in ["DRIVER ANDERSON", "KATIE", "DR. AHMED KAAN", "AUNT REMY", "LITTLE COUSINS", "THE LITTLE COUSINS", "SAİME TEYZE"]:
+		for x in Npc.all:
+			if not (is_instance_valid(x) and str(x.npc_name).begins_with(nm)): continue
+			var f2: Vector3 = x.global_transform.basis.z.normalized()
+			_stand(x.global_position + f2 * 5.0, x.global_position)
+			cam2.global_position = x.global_position + f2 * 3.2 + Vector3(0, 2.3, 0); cam2.look_at(x.global_position + Vector3(0, 1.1, 0))
+			for i in 30: await tr.physics_frame
+			if LevelUp.me: LevelUp.me.close_tip()
+			await _snapshot("npc_" + nm.replace(" ", "_").replace(".", ""))
+			cam2.global_position = x.global_position - f2 * 3.2 + Vector3(0, 2.3, 0); cam2.look_at(x.global_position + Vector3(0, 1.1, 0))
+			await _snapshot("npc_" + nm.replace(" ", "_").replace(".", "") + "_b"); break
+	cam2.current = false; cam2.queue_free()
+	if p.has_method("snap_camera"): p.call("snap_camera")
 	var qz: QuizUI = Lessons.me.quiz                          # 10.5.1: a typed answer's feedback stays up until she moves on
 	var ty: Dictionary = (Teach.drill(1, 0)["hard"] as Dictionary).duplicate()
 	qz.run([ty, Teach.drill(1, 1)], func(_s): pass, "📖 LEARN TEST")

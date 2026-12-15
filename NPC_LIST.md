@@ -17,8 +17,8 @@ Ids in `backticks` are what the code/saves use — those stay the same even if t
     - now: Torii's evil twin from the Hellspace.
 5. **JOSH 🛸** — Stockton (x -53.5, z -164.9) · conspiracy guy, summons allies · interactables.gd JOSH_LINES, ally.gd
     - now: Rants about the moon landing and time travelers (costs a little HP), sometimes appears and summons a fighter for her.
-6. **NERMİN HANIM 💌** — Kaptan Rıza's story · side-quest character · quests.json `riza` chat
-    - now: Has çay with Kaptan Rıza every evening now (a love story).
+6. **SAİME TEYZE 💌** (10.8, was Nermin Hanım) — Kaptan Rıza's story, outside Five Sips (x 26, z 16) · side-quest character · quests.json `riza` chat, quests.gd `_spawn_nermin`
+    - now: Burak's mum (Burak = Kaan's best friend). Kaptan Rıza's 40-year-late letter goes to her; they have çay every evening now. Model: an older Turkish auntie, headscarf, long skirt, glasses, handbag.
 7. **HOCA 🧙 (the goblin teacher)** — pops up after a wrong answer · grammar teacher · hoca.gd
     - now: A little goblin in a round hat who offers a mini-lesson after a miss; says 'Aferin!'.
 8. **HIRSIZ GOBLİN 💰 (thief goblins)** — street events · lira thieves you chase · loot_goblin.gd, encounters.gd
@@ -42,8 +42,8 @@ Ids in `backticks` are what the code/saves use — those stay the same even if t
     - now: Only a role name so far (no own personality).
 16. **PARKTAKİ ÇOCUK 👦** — mission spot · mission step (MISSION 5 · WALK THE GOOD BOY) · missions.json `park`
     - now: Only a role name so far (no own personality).
-17. **BARMEN DENİZ 🍹** — mission spot · mission step (MISSION 7 · BEACH DAY) · missions.json `plaj`
-    - now: Only a role name so far (no own personality).
+17. **BARMEN MÜŞREFA 🍹** (10.8, was Barmen Deniz) — mission spot · mission step (MISSION 7 · BEACH DAY) · missions.json `plaj`
+    - now: the beach bartender (a woman); takes the lemonade order and plans the umbrella puzzle. Name only, no model of her own.
 18. **GÜVENLİK 🧍** — mission spot · mission step (MISSION 8 · DAWN OF THE TOTES) · missions.json `totes`
     - now: Only a role name so far (no own personality).
 19. **ANNE 👩** — mission spot · mission step (MISSION 9 · STOCKTON: MOM'S HOUSE) · missions.json `anne`
@@ -55,8 +55,8 @@ Ids in `backticks` are what the code/saves use — those stay the same even if t
 
 ## Old Soul café terrace: the 16 unit tutors (one per textbook unit)
 
-22. **AYŞE TEYZE** — downtown, by Old Soul café terrace (x -31, z -55.5) · unit 1 tutor (lesson + practice quiz) · tutors.json SOUL `ayse`
-    - now: the çay auntie — refills your glass before it is empty
+22. **AUNT REMY** (10.8, was Ayşe Teyze) — downtown, by Old Soul café terrace (x -31, z -55.5) · unit 1 tutor (lesson + practice quiz) · tutors.json SOUL `ayse`
+    - now: Torii's aunt. warm, generous, does things her own way (her çay comes with cinnamon... and pepper. Trust her.) Kept kind and subtle.
 23. **JOANNA** — downtown, by Old Soul café terrace (x -26.6, z -55.5) · unit 2 tutor (lesson + practice quiz) · tutors.json SOUL `joanna`
     - now: Torii's best friend — knows every one of her secrets
 24. **BARISTA SAM** — downtown, by Old Soul café terrace (x -22.2, z -55.5) · unit 3 tutor (lesson + practice quiz) · tutors.json SOUL `sam`
@@ -77,14 +77,14 @@ Ids in `backticks` are what the code/saves use — those stay the same even if t
     - now: they speak in the plural. they are one guy.
 32. **CLEO** — downtown, by Old Soul café terrace (x -13.4, z -50.9) · unit 11 tutor (lesson + practice quiz) · tutors.json SOUL `cleo`
     - now: Josh's cat. she has seen things in that garage.
-33. **ŞAHİN THE DRIVER** — downtown, by Old Soul café terrace (x -9, z -50.9) · unit 12 tutor (lesson + practice quiz) · tutors.json SOUL `sahin`
-    - now: knows every street. has opinions about all of them.
+33. **DRIVER ANDERSON ☕** (10.8, was Şahin the Driver) — downtown, by Old Soul café terrace (x -9, z -50.9) · unit 12 tutor (lesson + practice quiz) · tutors.json SOUL `sahin`
+    - now: sharp navy suit, smooth talker, charms everyone who asks for directions, never without his takeaway coffee (plain white cup, brown sleeve, no logo; mert.gd `Mert.coffee`).
 34. **THE LITTLE COUSINS** — downtown, by Old Soul café terrace (x -31, z -46.3) · unit 13 tutor (lesson + practice quiz) · tutors.json SOUL `cousins2`
-    - now: blonde, small, extremely loud, know everything about everyone
+    - now: small, extremely loud, know everything about everyone. (10.8: the word 'blonde' is gone; every cousin model is blonde via the COUSIN look hint.)
 35. **NOEL BABA** — downtown, by Old Soul café terrace (x -26.6, z -46.3) · unit 14 tutor (lesson + practice quiz) · tutors.json SOUL `noel`
     - now: yes, that one. he summers in Antalya. he is from here, actually.
-36. **DR. ECE** — downtown, by Old Soul café terrace (x -22.2, z -46.3) · unit 15 tutor (lesson + practice quiz) · tutors.json SOUL `ece`
-    - now: linguist. will explain a suffix until the sun goes down.
+36. **DR. AHMED KAAN** (10.8, was Dr. Ece) — downtown, by Old Soul café terrace (x -22.2, z -46.3) · unit 15 tutor (lesson + practice quiz) · tutors.json SOUL `ece`
+    - now: linguist. will explain a suffix until the sun goes down. Model: a man in a white doctor's coat, blue shirt, glasses, moustache.
 37. **KUŞUM 🐦** — downtown, by Old Soul café terrace (x -17.8, z -46.3) · unit 16 tutor (lesson + practice quiz) · tutors.json SOUL `kusum`
     - now: a green budgie on a brass perch. has listened to this family for sixteen years.
 
@@ -96,16 +96,16 @@ Ids in `backticks` are what the code/saves use — those stay the same even if t
     - now: Miyav. 🐱 I am DJ Cool Cat. I ask the important questions...
 40. **BANDIT'S FRIEND 🦴** — park, ~50 m from Old Soul café terrace (x 24, z -66) · grammar tutor (poss) · tutors.json NPCS `banditfriend`
     - now: Hav hav! 🐶 (Woof woof — but you knew that.)
-41. **LITTLE BLONDE COUSINS 👧👦** — downtown, by HOME (Kaan's balcony) (x -16, z -4) · grammar tutor (plural) · tutors.json NPCS `cousins`
+41. **LITTLE COUSINS 👧👦** (10.8, was Little Blonde Cousins) — downtown, by HOME (Kaan's balcony) (x -16, z -4) · grammar tutor (plural) · tutors.json NPCS `cousins`
     - now: Torii abla! Torii abla! 👋 (Big sis Torii!)
 42. **DİNOZOR EFENDİ 🦖** — downtown, ~40 m from HOME (Kaan's balcony) (x -67, z -26) · grammar tutor (vowel) · tutors.json NPCS `dino`
     - now: *adjusts fez* Merhaba. Evet, I am a dinosaur in Turkish clothes. 🦖🧿
 43. **FIVE SIPS OWNER ☕** — downtown, by Five Sips café (x 20, z 16) · grammar tutor (loc) · tutors.json NPCS `fivesips`
     - now: Hoş geldin kızım. ☕ (Welcome, my girl.) Five sips — that's all a proper Turkish coffee needs.
-44. **BAHÇIVAN NURİ 🌱** — suburbs, ~50 m from the airfield (x -96, z 214) · grammar tutor (ecek) · tutors.json NPCS `bahci`
+44. **BAHÇIVAN DIZZO 🌱** (10.8, was Bahçıvan Nuri) — suburbs, ~50 m from the airfield (x -96, z 214) · grammar tutor (ecek) · tutors.json NPCS `bahci`
     - now: Kolay gelsin! 🌱 (May it come easy — what you say to someone working.)
-45. **DEFNE (7) 🪁** — suburbs, ~40 m from the north hill houses (x 15.6, z 302) · grammar tutor (mi) · tutors.json NPCS `cocuk`
-    - now: Abla! Abla! 🪁 (Big sister! — what a kid calls any older girl.)
+45. **KATIE 🪁** (10.8, was Defne (7)) — suburbs, ~40 m from the north hill houses (x 15.6, z 302) · grammar tutor (mi) · tutors.json NPCS `cocuk`
+    - now: Torii's friend from college, lives in San Francisco, visiting. An adult woman now (pink top, long brown hair, shoulder bag). Her kite is stuck in a tree; teaches the question word mi.
 46. **BAKKAL HÜSEYİN 🥖** — downtown, ~40 m from the airfield (x -52, z 203) · grammar tutor (di) · tutors.json NPCS `bakkal`
     - now: Hoş geldin komşu! 🥖 (Welcome, neighbour!) I have run this shop for thirty years.
 47. **MERAKLI TEYZE 👀** — suburbs, ~90 m from the north hill houses (x 86, z 296) · grammar tutor (meli) · tutors.json NPCS `komsu`
@@ -173,7 +173,7 @@ Ids in `backticks` are what the code/saves use — those stay the same even if t
     - now: Tarih her yerde! History is everywhere! 🏛
 77. **ŞEF MURAT 👨‍🍳** — downtown, ~50 m from the bazaar (Çarşı) (x -170, z 104) · quest: PAHALI BALIK · THE EXPENSIVE FISH `u16_murat` · quests.json QGIVERS `murat`
     - now: Afiyet olsun! 👨‍🍳
-78. **MERT 🔁** — downtown, by HOME (Kaan's balcony) (x -17, z -13) · 🔁 replays (Mert) · quests.json QGIVERS `tekrar`
+78. **MERT 🔁** — downtown, a short walk from HOME (x -8.4, z -17, about 18 m; moved in 10.8, sits on a white plastic café chair with a table and a tulip glass of çay) · 🔁 replays (Mert) · quests.json QGIVERS `tekrar`
     - now: NEW in 10.5.1 (was Öğretmen Yıldız): moustache, cigarette, soft pack, lighter, movie nut (Tarantino / 'tarantula'), farts and laughs 'Buhah'. NOTE: the story already has a Mert (unit 9 tutor, chain-smoking + moustache) and MERT 📓 below — same guy or not? Your call.
 79. **MİNİK ELA 👧** — downtown, ~90 m from the airfield (x -36, z 92) · quest: BU NE? · WHAT IS THIS? `u01_ela` · quests.json QGIVERS `ela`
     - now: Bu ne? Bu ne? Bu ne? What's this? 👧

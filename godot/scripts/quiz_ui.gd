@@ -399,7 +399,7 @@ func _pick(i: int) -> void:
 func _submit_fill() -> void:
 	if lock or not fill.visible: return
 	if fill.text.strip_edges() == "": feed.text = "Type something first!"; return
-	var acc: Array = cur["answer"] if cur["answer"] is Array else [cur["answer"]]
+	var acc: Array = Teach.accepted(cur)           # 10.8: every right answer, also typed out with the words round the blank
 	var g := grade(fill.text, acc)
 	if g == 0 and not cur.get("_try", false):              # 10.5: a nudge and one more try before the answer shows
 		cur["_try"] = true; _used += 1
@@ -410,7 +410,8 @@ func _submit_fill() -> void:
 		var best: String = acc[0]
 		for a in acc: if norm(str(a)) == norm(fill.text): best = str(a); break
 		cur["_typed"] = fill.text; cur["_best"] = best
-	_finish(g > 0, acc[0]); fill.editable = false
+	var al := Teach.answers(cur)
+	_finish(g > 0, str(al[0]) + ((" (also right: %s)" % ", ".join(al.slice(1))) if al.size() > 1 and g == 0 else "")); fill.editable = false
 
 func _submit_order() -> void:
 	if lock: return
@@ -450,6 +451,8 @@ func _finish(ok: bool, correct: String) -> void:
 		# 8.7: learning is never punished — no red flash, no damage; it says why
 		feed.text = "[color=#ffb86b]Not quite[/color] — it's [b]%s[/b]  [color=#9a94a8](no harm done)[/color]" % correct
 	feed.text += mean
+	# 10.8: the same line never twice (a why that only repeats "Turkish = English")
+	if why != "" and mean != "" and _plainline(why) == _plainline("%s = %s" % [te[0], te[1]]): why = ""
 	if why != "": feed.text += "\n[color=#8ff2ff]💡 %s[/color]" % why
 	if not ok and trick != "" and not _hsec.has("trick"): feed.text += "\n[color=#ffb3e6]🤪 To remember it: %s[/color]" % trick
 	cont.visible = false; nextb.text = "NEXT ▶  (E)" if not queue.is_empty() else "DONE ▶  (E)"; nextb.visible = true
@@ -457,6 +460,9 @@ func _finish(ok: bool, correct: String) -> void:
 	_t_fb = Time.get_ticks_msec()
 	answered.emit(ok, cur)
 	# 10.5.1: no timer here any more: she reads the feedback, then E / Enter / Space / NEXT moves on
+
+static func _plainline(s: String) -> String:
+	return exact(Teach._strip(s)).replace("(as object)", "").replace(" ", "")
 
 func fb_ready() -> bool: return open and lock and Time.get_ticks_msec() - _t_fb >= FB_GUARD_MS
 
@@ -548,6 +554,8 @@ func _apply_hint(free: bool) -> void:
 		"letters":
 			_hn += 1
 			_hsec["letters"] = "🔤 [b]%s[/b]" % Teach.letters(ans, _hn)
+			if cur.get("kind", "") == "fill" and Teach.answers(cur).size() > 1:      # 10.8: every right answer's letters
+				_hsec["letters"] = "🔤 " + "   [color=#9a94a8]or[/color]   ".join(Teach.answers(cur).map(func(x): return "[b]%s[/b]" % Teach.letters(str(x), _hn)))
 			if _hn >= Teach.letter_count(ans) - 1: _hstep += 1
 		"elim":
 			var a := int(cur["a"])

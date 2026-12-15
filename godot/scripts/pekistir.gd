@@ -21,6 +21,7 @@ const ALIAS := {
 	"\"She said she was coming\" =": "\"She said she had come\" =",
 	"I am going to Cameroon = Kamerun ___ gidiyorum": "I am going to Cameroon = Kamerun'___ gidiyorum",
 	"müzik + -ci =": "kitap + -çı =",
+	"what happened = ne ___": "Could you tell me what happened? = Ne ___ anlatır mısınız?",       # 10.8: context
 }
 const FIELDS := ["kind", "opts", "a", "expl", "answer", "words", "tr", "en", "why", "pic", "split"]
 static var _idx := {}

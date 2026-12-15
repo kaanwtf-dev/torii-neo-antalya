@@ -246,7 +246,7 @@
    "id": "cousins",
    "x": -16,
    "z": -4,
-   "name": "LITTLE BLONDE COUSINS 👧👦",
+   "name": "LITTLE COUSINS 👧👦",
    "lesson": "plural",
    "body": "people",
    "task": {
@@ -372,7 +372,7 @@
    "id": "bahci",
    "x": -96,
    "z": 214,
-   "name": "BAHÇIVAN NURİ 🌱",
+   "name": "BAHÇIVAN DIZZO 🌱",
    "lesson": "ecek",
    "body": "male",
    "task": {
@@ -400,14 +400,14 @@
    "id": "cocuk",
    "x": 15.6,
    "z": 302,
-   "name": "DEFNE (7) 🪁",
+   "name": "KATIE 🪁",
    "lesson": "mi",
    "body": "female",
    "task": {
     "kind": "collect",
     "item": "cocktail",
     "n": 2,
-    "desc": "Defne lost her kite — bring her 2 bright things to trade",
+    "desc": "Katie's kite is stuck in a tree — bring her 2 bright things to trade",
     "spots": [
      [
       20,
@@ -430,15 +430,15 @@
    "reward": {
     "lira": 90,
     "xp": 120,
-    "msg": "🪁 <b>Defne is delighted.</b> \"Teşekkürler abla!\" <i>(Thanks big sister!)</i>"
+    "msg": "🪁 <b>Katie is delighted.</b> \"Teşekkürler Torii! Seni özlemişim.\" <i>(Thanks Torii! I really missed you.)</i>"
    },
    "greet": [
-    "Abla! Abla! 🪁 <i>(Big sister! — what a kid calls any older girl.)</i>",
-    "Uçurtmam ağaca takıldı. My kite is stuck in the tree. Do you have anything shiny to trade? I know a question trick I can teach you — the little word <b>mi</b>!"
+    "TORİİ! Oh my god, hi! 🪁 It's me, Katie — from college! I flew in from San Francisco. <i>Sürpriz!</i> (Surprise!)",
+    "Uçurtmam ağaca takıldı. My kite is stuck in the tree. Do you have anything shiny to trade? I've been learning Turkish too — I can teach you the little question word <b>mi</b>!"
    ],
    "chat": [
     "Oynuyor musun? <i>(Are you playing?)</i>",
-    "Annem çağırıyor! <i>(Mum is calling!)</i>"
+    "San Francisco'yu özledin mi? <i>(Do you miss San Francisco?)</i>"
    ]
   },
   {
@@ -545,10 +545,10 @@
   {
    "u": 1,
    "id": "ayse",
-   "n": "AYŞE TEYZE",
-   "d": "the çay auntie — refills your glass before it is empty",
+   "n": "AUNT REMY",
+   "d": "Torii's aunt. warm, generous, and does things her own way",
    "hi": [
-    "Gel gel, otur kızım! Çayın hazır. ☕",
+    "Gel gel, otur canım! Çayın hazır. ☕ <i>(Come, sit, dear! Your tea is ready.)</i> I put a little cinnamon in it. And a little pepper. Trust me.",
     "Merhaba demeyi bilmeyen adam olmaz. Unit 1 benden."
    ],
    "x": -31.0,
@@ -695,11 +695,11 @@
   {
    "u": 12,
    "id": "sahin",
-   "n": "ŞAHİN THE DRIVER",
-   "d": "knows every street. has opinions about all of them.",
+   "n": "DRIVER ANDERSON ☕",
+   "d": "sharp suit, smooth talker, never without his coffee-chain latte",
    "hi": [
-    "Nereye abla? 🚕",
-    "\"The street THAT...\" \"The guy WHO...\" Relative clauses. Unit 12. My whole job is describing places."
+    "Nereye abla? 🚕 Bir dakika, kahvemi alayım. ☕ <i>(Where to? One minute, let me grab my coffee.)</i>",
+    "\"The street THAT...\" \"The guy WHO...\" Relative clauses. Unit 12. My whole job is describing places — and charming everyone who asks for directions. 😏"
    ],
    "x": -9.0,
    "z": -50.9,
@@ -709,7 +709,7 @@
    "u": 13,
    "id": "cousins2",
    "n": "THE LITTLE COUSINS",
-   "d": "blonde, small, extremely loud, know everything about everyone",
+   "d": "small, extremely loud, know everything about everyone",
    "hi": [
     "TORİİ ABLA! TORİİ ABLA!",
     "Duyduk ki— <i>(We heard that—)</i> the -miş tense! Unit 13! Everything we know is a rumour!"
@@ -734,7 +734,7 @@
   {
    "u": 15,
    "id": "ece",
-   "n": "DR. ECE",
+   "n": "DR. AHMED KAAN",
    "d": "linguist. will explain a suffix until the sun goes down.",
    "hi": [
     "Ah! A learner! Sit, sit. 📚",

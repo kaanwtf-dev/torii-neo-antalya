@@ -66,9 +66,22 @@ func xp(n: int) -> void:
 # ---- every 5 kills (lessonTick) ----
 func lesson_tick() -> void:
 	SaveBridge.data["lk"] = _gi("lk") + 1
-	if _gi("lk") >= 5:
+	if _gi("lk") >= kills_needed():
 		SaveBridge.data["lk"] = 0; pend = true
 		hud.toast("📖 New Turkish lesson ready — or press [K] to test out of it with 3 questions", 6.0)
+
+# 10.8: 5 kills while she still has new lessons in her unit; once all three are done the revisions come every 11
+const REV_KILLS := 11
+func kills_needed() -> int:
+	return REV_KILLS if _gi("ul") >= unit_lessons(unit()).size() and unit_lessons(unit()).size() > 0 else 5
+
+# 10.8: a unit's scene replays at most once a day (save scd {unit: date}, default {})
+static func scene_today(u: int) -> bool:
+	var d = SaveBridge.data.get("scd")
+	return d is Dictionary and str((d as Dictionary).get(str(u), "")) == Time.get_date_string_from_system()
+static func scene_seen(u: int) -> void:
+	if not (SaveBridge.data.get("scd") is Dictionary): SaveBridge.data["scd"] = {}
+	SaveBridge.data["scd"][str(u)] = Time.get_date_string_from_system()
 
 func safe() -> bool:
 	if Overlay.any() or torii.hp <= 0: return false
@@ -98,7 +111,7 @@ func next_lesson() -> void:
 	var ul := _gi("ul")
 	if ul >= ls.size():
 		var L2: Dictionary = ls.pick_random()
-		hud.toast("📖 Unit %d pratiği — you've had all three lessons, so this is revision." % unit(), 6.0)
+		hud.toast("📖 Unit %d pratiği (%s) — you've had all three lessons, so this is revision." % [unit(), Teach.topic(unit())], 6.0)
 		var rev := func():
 			var rq: Array = Sehir.mix(build_session(L2).slice(0, 6))      # Sehir.mix: a city word she learned leads it
 			var cq := Pekistir.due_q(unit(), int(Time.get_unix_time_from_system()))     # 10.6: + a contrast drill when one is due
@@ -110,14 +123,14 @@ func next_lesson() -> void:
 				hud.toast("✍️ Revision done — +20 XP · Unit %d %s %d%%. Finish Kaan's mission to reach Unit %d." % [unit(), Teach.bar(Teach.mastery(unit())), Teach.mastery(unit()), unit() + 1], 7.0),
 				"✍️ UNIT %d REVISION" % unit(), true)
 		var dl := Teach.dialogue(unit())
-		if dl.is_empty() or randf() < .5: rev.call()          # 8.7: half the revisions replay the unit's scene first
-		else: quiz.show_dialogue(dl, rev)
+		if dl.is_empty() or scene_today(unit()): rev.call()          # 10.8: the scene replays once a day per unit (was: half the revisions)
+		else: scene_seen(unit()); quiz.show_dialogue(dl, rev)
 		return
 	var L: Dictionary = ls[ul]
 	SaveBridge.data["ul"] = ul + 1
 	SaveBridge.data["lesson"] = max(_gi("lesson"), course.find(L) + 1)
 	cur_lesson = L; active = true
-	hud.banner("📖 UNIT %d · part %d/3\n[font_size=18]\"%s\" — %d/3 of this unit[/font_size]" % [L["u"], L["part"], L["t"], L["part"]])
+	hud.banner("📖 UNIT %d · part %d/3\n[font_size=18]\"%s\" — %d/3 of this unit[/font_size]\n[font_size=14]%s[/font_size]" % [L["u"], L["part"], L["t"], L["part"], Teach.topic(int(L["u"]))])
 	Bus.emit_ev("sfx", {"name": "ding"})
 	_lesson_body(L)
 
@@ -134,7 +147,7 @@ func _lesson_body(L: Dictionary) -> void:
 			"📖 UNIT %d · PART %d/3" % [L["u"], L["part"]])
 	var dl := Teach.dialogue(L["u"])
 	quiz.show_lesson("📖 UNIT %d (%d/3) — %s" % [L["u"], L["part"], L["ut"]], lines, func():
-		if L["part"] == 1 and not dl.is_empty(): quiz.show_dialogue(dl, go)     # 8.7: the unit's scene, then the quiz
+		if L["part"] == 1 and not dl.is_empty(): scene_seen(int(L["u"])); quiz.show_dialogue(dl, go)     # 8.7: the unit's scene, then the quiz
 		else: go.call())
 
 func _finish_lesson() -> void:
@@ -543,6 +556,11 @@ func data_check() -> int:
 			var m := RegEx.create_from_string("(\\S+)___").search(f)
 			for a in (q["a"] if q["a"] is Array else [q["a"]]):
 				if m and Sehir.lower(m.get_string(1) + str(a)) in BAD_FORMS: bad += 1; print("TEACHCHECK BAD wrong form accepted u", u, " ", m.get_string(1) + str(a))
+			# 10.8: a blank whose answer only works inside a longer sentence (ne olduğunu, gideceğini) must show that sentence
+			var tside := f.substr(f.find(" = ") + 3) if f.contains(" = ") else f
+			for a in (q["a"] if q["a"] is Array else [q["a"]]):
+				if tside.split(" ", false).size() < 3 and RegEx.create_from_string("(d|t)[ıiuü]ğ|[ae]c[ae]ğ[ıiuü](n|$)").search(Sehir.lower(str(a))):
+					bad += 1; print("TEACHCHECK BAD cut-out answer without its sentence u", u, " ", f)
 			var sp := RegEx.create_from_string("(\\S+) ___").search(f)
 			if sp and tr.contains(Sehir.lower(sp.get_string(1)) + "'"): bad += 1; print("TEACHCHECK BAD blank hides an apostrophe u", u, " ", f)
 		if q.has("o"):
@@ -554,6 +572,12 @@ func data_check() -> int:
 			if u < int(r[1]) and (r[0] as RegEx).search(tr): bad += 1; print("TEACHCHECK BAD unit %d uses unit %d grammar: %s" % [u, r[1], q.get("tr")])
 	for c in [["yim", ["yım"], 1], ["yım", ["yım"], 2], ["yam", ["yım"], 0], ["Allahim", ["Allahım"], 1], ["  Gunaydin!", ["günaydın"], 1], ["GÜNAYDIN", ["günaydın"], 2]]:
 		if QuizUI.grade(c[0], c[1]) != c[2]: bad += 1; print("TEACHCHECK BAD grade ", c)
+	# 10.8: the "ne oldu" item takes every right answer, typed alone or with the words round the blank
+	var nq := {"kind": "fill", "text": "Could you tell me what happened? = Ne ___ anlatır mısınız?", "answer": ["olduğunu", "oldu"]}
+	for c in [["oldu", 2], ["olduğunu", 2], ["ne oldu", 2], ["Ne olduğunu anlatır mısınız?", 2], ["olduk", 0]]:
+		if QuizUI.grade(c[0], Teach.accepted(nq)) != c[1]: bad += 1; print("TEACHCHECK BAD accepted ", c)
+	if not Teach.retry_nudge(nq, "x").contains("4 letters") or not Teach.retry_nudge(nq, "x").contains("8 letters"): bad += 1; print("TEACHCHECK BAD nudge keeps one answer: ", Teach.retry_nudge(nq, "x"))
+	print("TEACHCHECK ne oldu: accepted %s | nudge %s" % [Teach.accepted(nq), Rich.plain(Teach.retry_nudge(nq, "x"))])
 	if Review.WAIT.size() != Review.TOP or Review.stars(7) != "★★★★★✦✦": bad += 1; print("TEACHCHECK BAD long boxes")
 	var tq := Teach.drill(1, 0)
 	if not (tq.get("tiles") is Dictionary) or "".join(tq["tiles"]["words"]) != str(tq["hard"]["answer"][0]): bad += 1; print("TEACHCHECK BAD tiles ", tq.get("tiles"))

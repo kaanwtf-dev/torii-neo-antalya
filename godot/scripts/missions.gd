@@ -900,16 +900,18 @@ func replay_menu(page := 0, who := REPLAY_WHO, offer := "") -> void:
 	Tips.tip("replay")
 	var pages := ceili(L.size() / 6.0); page = page % maxi(1, pages)
 	var sl := L.slice(page * 6, page * 6 + 6)
-	var labels := []
+	var labels := []; var details := []
 	for i in sl:
 		var n := _rp_count(str(M[i]["id"]))
-		labels.append("%s · Unit %d%s" % [str(M[i]["title"]).replace("MISSION ", "M"), int(M[i]["unit"]), (" · 🔁×%d" % n) if n > 0 else ""])
+		var u := int(M[i]["unit"])          # 10.8: each row says what its unit teaches; pointing at it shows the details
+		labels.append("%s · Unit %d: %s%s" % [str(M[i]["title"]).replace("MISSION ", "M"), u, Teach.topic(u), (" · 🔁×%d" % n) if n > 0 else ""])
+		details.append(Teach.unit_detail(u, n))
 	if pages > 1: labels.append("▶ more (%d/%d)" % [page + 1, pages])
 	labels.append("✕ Sonra (later)")
 	hud.choose(who, offer + "\n🔁 [b]Tekrar yapmak ister misin?[/b] [i](Do you want to do one again?)[/i]\nHarder monsters, a tighter clock, and a quiz of that unit's words you missed. [color=#bfb0e0](Less XP and lira than the first time.)[/color]", labels,
 		func(k):
 			if k >= 0 and k < sl.size(): start_replay(int(sl[k]))
-			elif pages > 1 and k == sl.size(): replay_menu(page + 1, who, offer))
+			elif pages > 1 and k == sl.size(): replay_menu(page + 1, who, offer), details)
 
 func start_replay(i: int) -> void:
 	if replay_block() != "" or i < 0 or i >= M.size(): return

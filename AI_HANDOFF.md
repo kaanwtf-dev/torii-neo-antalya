@@ -6,7 +6,26 @@ Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on to
 
 ## Current state (2026-12-14)
 
-- **ALPHA 10.7 · BULMACA is the newest release** (batch F, last item). Ten more main missions got a puzzle step
+- **ALPHA 10.8 · DÜZEN is the newest release** (batch G NPCs + the 10.8 items; the two new mobs, Sniff and the spawn
+  table are 10.9). (1) Plaza "rugs" gone: `tz_inlay` removed from kinds/54_temiz.gd (register + mesh + spots). (2) "ne oldu":
+  the POOLS 13 fill item now carries its sentence (`Could you tell me what happened? = Ne ___ anlatır mısınız?`, tr/en/why/s);
+  Pekistir.ALIAS maps the old text so saved misses refresh. `Teach.accepted(q)` = every answer + the answer written out with
+  the words round the blank (quiz_ui `_submit_fill` grades against it: "ne oldu" counts); `Teach.answers(q)` feeds the retry
+  nudge ("more than one right answer: o… (8 letters) or o… (4 letters)"), the letters hint (both masks) and the shown
+  answer; hoca `answer_of` lists all; quiz_ui `_finish` drops a why that only repeats "Turkish = English". --teachcheck
+  data_check: BAD for a fill whose Turkish side is < 3 words and whose answer is a -DIK/-(y)AcAK form (needs its sentence);
+  plus a grade/nudge check of the item. Sweep found only this one. (3) lessons.gd: `kills_needed()` = 5 while there are new
+  lessons, `REV_KILLS` 11 after all 3; the unit scene replays at most once a day per unit (save `scd {unit: date}`, default
+  {}; `scene_today/scene_seen`, part-1 lessons mark it too). (4) Mert (QGIVERS `tekrar`) at (-8.4, -17), ry -1.05, 18 m from
+  HOME on open walkable non-road ground (checked); `Mert.sit_cafe()` sits him (mode sit, seat .46) on a white plastic chair
+  with a round table and a tulip çay glass on a saucer (+ static body). (5) `Teach.TOPIC` / `topic(u)` / `unit_detail(u,
+  replays)`; `hud.choose(..., details)` shows a hover panel beside the box (slides the box left to make room);
+  Missions.replay_menu rows say "Unit N: topic"; quest log + lesson banner + revision toast show the topic. Tip `replay`
+  text updated (also the guide). (6) Batch G names: Saime teyze (quests.gd `_spawn_nermin`, ids unchanged), Barmen
+  Müşrefa, Aunt Remy, Driver Anderson (`Mert.coffee` cup), Little Cousins (all blonde via npc_look COUSIN hint), Dr. Ahmed
+  Kaan (identity 50 now male), Bahçıvan Dızzo, Katie (people.json sc 1, adult). npc_look `LOOKS` dict overrides by name.
+  `--cfplay=mert` now also shoots mert_replay_hover, mert_cafe and the batch G people.
+- **ALPHA 10.7 · BULMACA (previous release)** (batch F, last item). Ten more main missions got a puzzle step
   (`tools/quests/mission_puzzles.py tools/quests/snap2.json`, rerun-safe, steps carry `"pz": true`): avo (word: Avokado var mı?,
   trap tile yok), pena (boxes, -iyor + -da), park (signs, follow Bandit: çeşmeye / bankın altında), cruze (lamps = car wash
   buttons, Kaan's past-tense text), plaj (umbrella signs, -ecek), karen (elevator signs, aradığınız kişi + ordinals),
@@ -434,6 +453,7 @@ Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on to
 
 ## Log
 
+- 2026-12-14 Claude (10.8 builder): DÜZEN — rugs removed, ne oldu fix + teachcheck rule, scene once a day + revisions every 11 kills, Mert on a café chair 18 m from HOME, unit topics + hover panel, batch G names/models. teachcheck bad=0, goblintest bad=0, --cfplay full, boot close/reload clean, mert shots looked at.
 - 2026-12-14 Claude (10.7 builder): BULMACA — 10 more mission puzzle steps (15/20). --cfplay full + m_<id> for every changed mission, spots bad=0, teachcheck bad=0 (real time), goblintest, boot close/reload clean, mid-mission saves park/plaj/djset finish.
 
 - 2026-12-14 Claude (10.6 builder): PEKİŞTİR — old misses migrate, reachable drops, contrast drills, ı/i ü/u pairs, on-time XP, diary, 31 personal sentences. teachcheck bad=0, goblintest bad=0, full --cfplay x2, boot close/reload clean.

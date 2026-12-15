@@ -26,7 +26,7 @@
    "x": -186,
    "z": 90,
    "chat": [
-    "Nermin and I have çay every evening now. ⚓💌",
+    "Saime and I have çay every evening now. ⚓💌 Burak still doesn't know. Shh.",
     "The sea is calm today. <i>Deniz sakin.</i>"
    ]
   },
@@ -461,14 +461,14 @@
   {
    "id": "tekrar",
    "name": "MERT 🔁",
-   "x": -17.0,
-   "z": -13.0,
+   "x": -8.4,
+   "z": -17.0,
    "y": 0.05,
    "replay": true,
    "npc": {
     "kind": "male",
     "img": 2,
-    "ry": 3.6,
+    "ry": -1.05,
     "look": 1010,
     "hint": "MERT",
     "mert": true
@@ -868,7 +868,7 @@
      "xp": 260,
      "intro": [
       "To thank everyone who looked for Pamuk, I made <b>lokum</b>. 🍬",
-      "Take a box to Nuri, Hüseyin and Selim — quickly, before it goes sticky in the sun! <b>Two and a half minutes.</b>"
+      "Take a box to Dızzo, Hüseyin and Selim — quickly, before it goes sticky in the sun! <b>Two and a half minutes.</b>"
      ],
      "steps": [
       {
@@ -881,7 +881,7 @@
         [
          -96,
          214,
-         "Nuri: \"Eline sağlık!\" (Bless your hands!)"
+         "Dızzo: \"Eline sağlık!\" (Bless your hands!)"
         ],
         [
          -52,
@@ -1316,7 +1316,7 @@
      "xp": 380,
      "intro": [
       "One more thing, and it is the hardest. 💌",
-      "Forty years ago I wrote a letter to <b>Nermin</b>. I never sent it. She drinks her çay outside Five Sips every evening.",
+      "Forty years ago I wrote a letter to <b>Saime</b>. I never sent it. Yes — Saime teyze, Burak's mum. Burak, Kaan's best friend. She drinks her çay outside Five Sips every evening.",
       "Take it to her — quickly, before I lose my nerve and call you back!"
      ],
      "steps": [
@@ -1332,7 +1332,7 @@
        ],
        "time": 80,
        "bn": "KAPTANIN MEKTUBU",
-       "lab": "Get the letter to Nermin Hanım at Five Sips — fast! 💌⏱",
+       "lab": "Get the letter to Saime teyze at Five Sips — fast! 💌⏱",
        "nermin": true
       },
       {

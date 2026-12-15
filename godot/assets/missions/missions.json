@@ -938,10 +938,10 @@
      "q10": true,
      "x": 120,
      "z": 6,
-     "who": "BARMEN DENİZ 🍹",
-     "whoShort": "the barman",
+     "who": "BARMEN MÜŞREFA 🍹",
+     "whoShort": "Müşrefa the bartender",
      "lab": "Order at the beach bar 🍹",
-     "q": "The barman: \"[b]Ne içersiniz?[/b]\" [i](What will you drink?)[/i] You want a cold lemonade, no ice.",
+     "q": "Müşrefa the bartender: \"[b]Ne içersiniz?[/b]\" [i](What will you drink?)[/i] You want a cold lemonade, no ice.",
      "opts": [
       {
        "t": "Bir soğuk limonata, buzsuz lütfen.",
@@ -973,9 +973,9 @@
      "z": 11,
      "look": "sign",
      "lab": "Pick the right umbrellas ⛱",
-     "who": "BARMEN DENİZ 🍹",
+     "who": "BARMEN MÜŞREFA 🍹",
      "say": [
-      "Deniz has a plan for your beach day. ☀ Read it and choose the right umbrellas with <b>E</b>.",
+      "Müşrefa has a plan for your beach day. ☀ Read it and choose the right umbrellas with <b>E</b>.",
       "<i>-ecek / -acak</i> = will: <i>koyacaksın</i> = you'll put, <i>içeceksin</i> = you'll drink."
      ],
      "spots": [

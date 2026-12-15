@@ -153,7 +153,7 @@ func _done(_score: Array) -> void:
 # ---------------------------------------------------------------- what to teach
 static func answer_of(q: Dictionary) -> String:
 	match q.get("kind", "mc"):
-		"fill": return str((q.get("answer", [""]) as Array)[0])
+		"fill": return " / ".join(Teach.answers(q)) if Teach.answers(q).size() else ""      # 10.8: every right answer
 		"order": return " ".join(q.get("words", []))
 		_:
 			var o: Array = q.get("opts", [])

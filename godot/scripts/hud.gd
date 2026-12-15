@@ -372,9 +372,11 @@ var _choice: PanelContainer
 var _choice_cb: Callable
 var _choice_n := 0
 var _choice_frame := -1                # the frame it opened in: that frame's key press isn't an answer
-func choose(who_: String, text_: String, opts: Array, cb: Callable) -> void:
+var _detail: PanelContainer            # 10.8: the hover panel beside a choice (Mert's units)
+func choose(who_: String, text_: String, opts: Array, cb: Callable, details := []) -> void:
 	_choice_frame = Engine.get_process_frames()
 	if _choice: _choice.queue_free()
+	_detail_hide()
 	_choice = PanelContainer.new(); _choice.position = Vector2(140 + Screen.dx(), 200 + Screen.dy()); _choice.size = Vector2(680, 0)
 	var sb := StyleBoxFlat.new(); sb.bg_color = Color(.07, .04, .13, 1); sb.border_color = Color("ffd66b")
 	sb.set_border_width_all(2); sb.set_corner_radius_all(12); sb.set_content_margin_all(18)
@@ -386,7 +388,9 @@ func choose(who_: String, text_: String, opts: Array, cb: Callable) -> void:
 	for i in opts.size():
 		var b := Button.new(); b.text = "%d. %s" % [i + 1, Rich.plain(str(opts[i]))]; b.add_theme_font_size_override("font_size", 17)
 		b.focus_mode = Control.FOCUS_NONE; b.pressed.connect(_pick_choice.bind(i)); v.add_child(b)
-	var h := Label.new(); h.text = "[1-%d] choose  ·  [E] close" % opts.size(); h.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		if i < details.size() and str(details[i]) != "":
+			b.mouse_entered.connect(_detail_show.bind(str(details[i]))); b.mouse_exited.connect(_detail_hide)
+	var h := Label.new(); h.text = "[1-%d] choose  ·  [E] close" % opts.size() + ("  ·  🖱 point at one for details" if details.size() else ""); h.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	h.add_theme_color_override("font_color", Color("7bf7ff")); h.add_theme_font_size_override("font_size", 13); v.add_child(h)
 	UiScale.apply(_choice)
 	if UiScale.k() > 1.0:                                    # bigger text: long answers wrap inside the box
@@ -394,7 +398,35 @@ func choose(who_: String, text_: String, opts: Array, cb: Callable) -> void:
 	_choice_cb = cb; _choice_n = opts.size()
 	Overlay.open("choice")
 
+func _detail_show(t: String) -> void:
+	_detail_hide()
+	if not _choice: return
+	_detail = PanelContainer.new()
+	var sb := StyleBoxFlat.new(); sb.bg_color = Color(.05, .03, .1, .97); sb.border_color = Color("8ff2ff")
+	sb.set_border_width_all(2); sb.set_corner_radius_all(10); sb.set_content_margin_all(14)
+	_detail.add_theme_stylebox_override("panel", sb); add_child(_detail)
+	var r := RichTextLabel.new(); r.bbcode_enabled = true; r.fit_content = true; r.scroll_active = false; r.text = t
+	r.custom_minimum_size = Vector2(380, 0); _sizes(r, 15); _detail.add_child(r)
+	UiScale.apply(_detail)
+	# beside the choice box when there's room, else under it (else above it): never on top of the rows
+	var vs := get_viewport().get_visible_rect().size
+	var w := 410.0 * UiScale.k()
+	var cr := Rect2(_choice.position, _choice.size * _choice.scale)
+	if cr.end.x + 12.0 + w > vs.x and cr.size.x + 12.0 + w + 16.0 <= vs.x:          # slide the choice box left to make room
+		_choice.position.x = maxf(8.0, vs.x - 8.0 - w - 12.0 - cr.size.x); cr.position.x = _choice.position.x
+	if cr.end.x + 12.0 + w <= vs.x: _detail.position = Vector2(cr.end.x + 12.0, cr.position.y)
+	elif cr.position.x - 12.0 - w >= 0.0: _detail.position = Vector2(cr.position.x - 12.0 - w, cr.position.y)
+	else:
+		_detail.reset_size()
+		var h := _detail.size.y * _detail.scale.y
+		var y := cr.end.y + 8.0 if cr.end.y + 8.0 + h <= vs.y else maxf(4.0, cr.position.y - 8.0 - h)
+		_detail.position = Vector2(cr.position.x, y)
+
+func _detail_hide() -> void:
+	if _detail: _detail.queue_free(); _detail = null
+
 func _pick_choice(i: int) -> void:
+	_detail_hide()
 	if not _choice: return
 	_choice.queue_free(); _choice = null; Overlay.close("choice")
 	var cb := _choice_cb; _choice_cb = Callable()

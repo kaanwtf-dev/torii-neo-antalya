@@ -100,7 +100,9 @@ func _body(G: Dictionary) -> void:
 		var c := Node3D.new(); c.position = n.position + Vector3(.15, 0, 1.25); c.rotation.y = n.rotation.y; world.add_child(c)
 		var mi := MeshInstance3D.new(); mi.mesh = load("res://scripts/life/life_look.gd").cart_mesh(d["cart"], Sehir.sign("simitci")); mi.visibility_range_end = 90.0; c.add_child(mi)
 		var sb := StaticBody3D.new(); var cs := CollisionShape3D.new(); var cy := CylinderShape3D.new(); cy.radius = .55; cy.height = 1.0; cs.shape = cy; cs.position.y = .5; sb.add_child(cs); c.add_child(sb)
-	if d.get("mert", false): mert = Mert.dress(n)          # 10.5.1: moustache, cigarette, pack, lighter, his habits
+	if d.get("mert", false):
+		mert = Mert.dress(n)          # 10.5.1: moustache, cigarette, pack, lighter, his habits
+		if mert.tip != null: mert.sit_cafe()          # 10.8: on his plastic chair with a çay
 	if d.get("ghost", false):
 		for mi in n.find_children("*", "MeshInstance3D", true, false):
 			var m = (mi as MeshInstance3D).material_override
@@ -311,7 +313,7 @@ func log_bbcode() -> String:
 		h += "▶ ACTIVE · [b][color=#3dff9e]%s[/color][/b] — %s\n\n" % [Q["parts"][qa["part"]]["n"], _bb(cur_step().get("lab", ""))]
 	for Q in D["QUESTS"]:
 		var G := _giver(Q["giver"]); var done := _done(Q["id"])
-		h += "%s[b][color=#ffd66b]%s[/color][/b]  [color=#bfb0e0]%s[/color]\n" % [("[color=#8ff2ff]📖 Unit %d[/color] · " % int(Q["u"])) if Q.has("u") else "", Q["t"], G["name"]]
+		h += "%s[b][color=#ffd66b]%s[/color][/b]  [color=#bfb0e0]%s[/color]\n" % [("[color=#8ff2ff]📖 Unit %d (%s)[/color] · " % [int(Q["u"]), Teach.topic(int(Q["u"]))]) if Q.has("u") else "", Q["t"], G["name"]]
 		for i in Q["parts"].size():
 			var P: Dictionary = Q["parts"][i]
 			var s := "✅" if i < done else ("▶" if (not qa.is_empty() and qa["id"] == Q["id"] and qa["part"] == i) else \
@@ -1011,12 +1013,12 @@ func _pick_spot(k: int) -> void:
 	if pick_apply(st, r, k, hud): next_step(); return
 	_hud_line()
 
-# Nermin Hanım, waiting outside Five Sips for a letter forty years late
+# Saime teyze (10.8, was Nermin Hanım): Burak's mum, waiting outside Five Sips for a letter forty years late
 func _spawn_nermin() -> void:
 	if is_instance_valid(nermin): return
-	var n := Npc.new(); world.add_child(n); n.setup("female", "res://assets/npc/female_3.png", 1.0, torii)
-	n.global_position = Vector3(26, Shops.ground_y(26, 16), 16); n.rotation.y = PI; n.npc_name = "NERMİN HANIM 💌"
-	var s := Shops.sign3d("NERMİN HANIM 💌", Color("ff9ecf"), 40); s.position.y = 2.9; n.add_child(s)
+	var n := Npc.new(); world.add_child(n); n.setup("female", "res://assets/npc/female_3.png", 1.0, torii, 1014, "SAİME TEYZE")
+	n.global_position = Vector3(26, Shops.ground_y(26, 16), 16); n.rotation.y = PI; n.npc_name = "SAİME TEYZE 💌"
+	var s := Shops.sign3d("SAİME TEYZE 💌", Color("ff9ecf"), 40); s.position.y = 2.9; n.add_child(s)
 	nermin = n
 
 func _process(dt: float) -> void:

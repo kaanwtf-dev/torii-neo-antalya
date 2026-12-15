@@ -201,6 +201,38 @@ static func recall_q(w: Dictionary) -> Dictionary:
 	return {"kind": "fill", "vis": str(w.get("e", "✍️")), "answer": [str(w["tr"])], "srs": str(w["tr"]),
 		"text": "Say it in Turkish (type it): [b]%s[/b]" % w["en"], "expl": "%s = %s" % [w["tr"], w["en"]]}
 
+# ---------------------------------------------------------------- 10.8: what each unit is about
+const TOPIC := ["", "hello, var / yok, mi?", "to be: -im / -sin, where from, 1–20", "ordering food, commands, directions",
+	"-iyor: happening now, whose is it", "past -di, the time, introductions", "future -ecek, let's -elim, where things are",
+	"polite requests, wanting, telling a story", "can -ebil, comparing, exclamations", "must -meli, likes, advice",
+	"if -se, what you need, how long -dir", "complaints, they said, politeness", "which / that -dığı, -ip, announcements",
+	"was doing -iyordu, hearsay -miş, the past", "used to -erdi, make someone do it, surprise", "passive -il, word building -ci / -lik",
+	"unreal if -seydi, regrets, everything"]
+static func topic(u: int) -> String: return TOPIC[u] if u > 0 and u < TOPIC.size() else ""
+
+# the hover panel: the unit's title line, its grammar points, a few key words, her mastery, misses and replays
+static func unit_detail(u: int, replays := -1) -> String:
+	if Lessons.me == null: return ""
+	var U := {}
+	for x in (Lessons.me.data.get("UNITS", []) as Array): if int(x["n"]) == u: U = x
+	if U.is_empty(): return ""
+	var t := "[b][color=#ffd66b]📖 Unit %d · %s[/color][/b]\n[i]%s[/i]\n\n[color=#8ff2ff]Grammar:[/color]" % [u, topic(u), str(U.get("tt", ""))]
+	var words := []
+	for L in U["ls"]:
+		t += "\n• [b]%s[/b]" % str(L["t"])
+		for q in L.get("qs", []):
+			var tr := str(q.get("tr", "")); var en := str(q.get("en", ""))
+			var nt := tr.split(" ", false).size()
+			if tr != "" and en != "" and nt <= 2 and en.split(" ", false).size() <= nt + 2 and words.size() < 5 and not tr.contains("___"): words.append("%s = %s" % [tr, en])
+	if words.size(): t += "\n\n[color=#8ff2ff]Key words:[/color] " + " · ".join(words)
+	var miss := 0
+	if SaveBridge.data.get("missed") is Array:
+		for m in SaveBridge.data["missed"]:
+			if m is Dictionary and m.get("q") is Dictionary and int(m["q"].get("u", 0)) == u: miss += 1
+	t += "\n\n[color=#9dff9e]Mastery %s %d%%[/color] · ❌ %d missed word%s to fix" % [bar(mastery(u)), mastery(u), miss, "" if miss == 1 else "s"]
+	if replays >= 0: t += " · 🔁 replayed %d×" % replays
+	return t
+
 # ---------------------------------------------------------------- mastery per unit (save: um)
 static func _um() -> Dictionary:
 	if not (SaveBridge.data.get("um") is Dictionary): SaveBridge.data["um"] = {}
@@ -351,6 +383,11 @@ static func retry_nudge(q: Dictionary, typed: String) -> String:
 	if q.get("drill", false) and q.get("stem") is String:
 		return "Start with [b]%s[/b], then the ending: the last vowel is %s." % [q["stem"], vowel_name(_last_vowel(Sehir.lower(str(q["stem"]))))]
 	var t := "It starts with [b]%s[/b] and has %d letters." % [ans.left(1), letter_count(ans)]
+	var al := answers(q)
+	if al.size() > 1 and str(q.get("kind", "")) == "fill":          # 10.8: more than one right answer: say so, never just the first one's length
+		var parts := []
+		for x in al: parts.append("[b]%s…[/b] (%d letters)" % [str(x).left(1), letter_count(str(x))])
+		t = "There's more than one right answer: %s." % " or ".join(parts)
 	var tr := Mnemo.for_q(q)
 	if tr != "" and Mnemo.fresh(q): t += "\n[color=#ffb3e6]🤪 %s[/color]" % _mask(tr, [ans] + Array(ans.split(" ", false)))
 	return t
@@ -439,6 +476,29 @@ static func letters(ans: String, n: int) -> String:
 		if ".,!?".contains(ch): out += ch; continue
 		out += (ch if k < n else "_") + " "; k += 1
 	return out.strip_edges()
+
+# 10.8: every answer a typed item takes, plus the same answers written out with the words around the blank
+# ("ne oldu", "Ne olduğunu anlatır mısınız") so typing the whole phrase counts too
+static func accepted(q: Dictionary) -> Array:
+	var a = q.get("answer", [])
+	var acc: Array = (a as Array).duplicate() if a is Array else [a]
+	var txt := _strip(str(q.get("text", "")))
+	var i := txt.find(" = ")
+	var tpl := txt.substr(i + 3) if i > 0 else ""
+	if tpl.contains("___"):
+		var pre := tpl.substr(0, tpl.find("___"))
+		for x in acc.duplicate():
+			for full in [tpl.replace("___", str(x)), pre + str(x)]:
+				if str(full).strip_edges() != str(x) and not acc.has(str(full).strip_edges()): acc.append(str(full).strip_edges())
+	return acc
+
+# 10.8: the answers she could type, as hints see them (only the blank's own answers, first one first)
+static func answers(q: Dictionary) -> Array:
+	var a = q.get("answer", [])
+	var out := []
+	for x in (a if a is Array else [a]):
+		if not out.has(str(x)): out.append(str(x))
+	return out
 
 static func letter_count(ans: String) -> int:
 	var k := 0

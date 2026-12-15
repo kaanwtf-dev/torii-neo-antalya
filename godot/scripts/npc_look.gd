@@ -41,7 +41,7 @@ static func roll(kind: String, look: int, sc: float, hint := "") -> Dictionary:
 	var hair_c: String = HAIR[r.randi() % HAIR.size()]
 	if age == "old": hair_c = GREY[r.randi() % GREY.size()]
 	elif age == "adult" and r.randf() < .12: hair_c = GREY[r.randi() % 2]
-	if hint.contains("BLONDE"): hair_c = "e0c478"
+	if hint.contains("BLONDE") or hint.contains("COUSIN"): hair_c = "e0c478"          # 10.8: every cousin is blonde (the word is gone from their names)
 	# hair: short long bun ponytail curly bald scarf
 	var hs := "short"
 	if man:
@@ -87,7 +87,23 @@ static func roll(kind: String, look: int, sc: float, hint := "") -> Dictionary:
 	L.stoop = r.randf_range(.18, .3) if age == "old" else 0.0
 	L.slow = r.randf_range(.72, .85) if age == "old" else (1.08 if age == "young" else 1.0)
 	if hint == "MERT": L.merge(MERT, true)
+	for k in LOOKS: if hint.contains(k): L.merge(LOOKS[k], true)        # 10.8: batch G people whose name says who they are
 	return L
+
+# 10.8 (Kaan's batch G): ANDERSON a sharp navy suit (his coffee cup: Npc.from_people), DR. AHMED KAAN a man in a
+# white doctor's coat with glasses, SAİME TEYZE an older Turkish auntie in a headscarf and a long skirt, KATIE an adult
+# woman (Torii's college friend), long hair, a shoulder bag
+const LOOKS := {
+	"ANDERSON": {"age": "adult", "build": 1, "coat": "jacket", "body_c": "26324a", "arms_c": "26324a", "shirt": "e8e0cc", "legs_c": "26324a",
+		"hair": "short", "hair_c": "3a2a1e", "hat": "", "glasses": "", "beard": "", "bag": "", "skirt": "", "stoop": 0.0, "slow": 1.0},
+	"AHMED KAAN": {"age": "adult", "coat": "jacket", "body_c": "f2f2ee", "arms_c": "f2f2ee", "shirt": "8fb3d8", "legs_c": "2a2c34",
+		"hair": "short", "hair_c": "2a221c", "hat": "", "glasses": "glasses", "beard": "stache", "bag": "", "skirt": ""},
+	"SAİME": {"age": "old", "hair": "scarf", "scarf_c": "8a5a8a", "hat": "", "coat": "", "body_c": "5c4630", "arms_c": "5c4630",
+		"skirt": "7c7e84", "long": true, "glasses": "glasses", "bag": "bag", "bag_c": "2a2a30"},
+	"KATIE": {"age": "young", "hair": "long", "hair_c": "8a5a34", "hat": "", "coat": "", "body_c": "e88aa8", "arms_c": "e88aa8",
+		"legs_c": "3c5a86", "skirt": "", "glasses": "sun", "bag": "bag", "bag_c": "c8a040", "stoop": 0.0, "slow": 1.0},
+}
+
 
 # apply a look to a freshly built person. model = the base's instance, tex = its outfit texture.
 static func dress(n: Node3D, model: Node3D, sk: Skeleton3D, kind: String, tex: Texture2D, L: Dictionary) -> ShaderMaterial:

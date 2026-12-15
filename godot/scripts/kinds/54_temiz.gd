@@ -7,7 +7,7 @@
 #   tz_bay      white parking-bay lines along the lot's north edge, next to the city
 #   tz_planter  the wide grey downtown plazas (HOME, the riverside blocks, ...): stone planters with a shrub and
 #               flowers, half of them with a wooden bench on one side
-#   tz_inlay    a cream and terracotta paving medallion where a plaza has 3 m of open ground
+#   (tz_inlay, the plaza paving medallions, removed in 10.8: they overlapped props)
 #   tz_walk     the suburb streets get a kerb and a pale sidewalk on both sides (short flat pieces that follow the slope)
 # The lot keeps a 16 m lane free at x = 6 (the road into Yeşiltepe starts there) and keeps off the airfield fence.
 extends RefCounted
@@ -46,10 +46,6 @@ static func register() -> void:
 		"build": _planter_meshes, "place": _planter_spots,
 		"r": 1.6, "free_r": 1.6, "free_h": 1.6, "wall": 2.2, "dist": 110.0, "density": [1.0, .9, .75], "regions": ["downtown"],
 		"collider": {"box": Vector3(2.6, .55, 2.6)}})
-	Props.register("tz_inlay", {
-		"build": _inlay_mesh, "place": _inlay_spots,
-		"r": 3.0, "decal": true, "free": true, "free_r": 3.0, "free_h": .9, "lift": .028, "dist": 110.0,
-		"density": [1.0, 1.0, 1.0], "regions": ["downtown"]})
 	Props.register("tz_walk", {
 		"build": _walk_mesh, "place": _walk_spots,
 		"r": 1.0, "decal": true, "lift": .03, "dist": 90.0, "density": [1.0, 1.0, 1.0], "regions": ["suburbs"]})
@@ -172,28 +168,6 @@ static func _planter_spots(rect: Rect2, _rng: RandomNumberGenerator, _cell: Vect
 			var p: Vector2 = c + o
 			if not rect.has_point(p) or CityMap.roll(p.x, p.y, "tz_pl") > .55: continue
 			out.append(Props.at(p, 0.0, int(CityMap.roll(p.x, p.y, "tz_pv") * 4.0)))
-	return out
-
-static func _inlay_mesh() -> Array:
-	Kit.tile("tz_inlay", 48, 48, func(i: Image):
-		i.fill(Color("ebe3cf"))
-		Kit.p_rect(i, 2, 2, 44, 3, Color("cf8f66")); Kit.p_rect(i, 2, 43, 44, 3, Color("cf8f66"))
-		Kit.p_rect(i, 2, 2, 3, 44, Color("cf8f66")); Kit.p_rect(i, 43, 2, 3, 44, Color("cf8f66"))
-		for y in 48:                                                     # a soft diamond in the middle
-			var w := 16 - absi(y - 24)
-			if w > 0: Kit.p_rect(i, 24 - w, y, w * 2, 1, Color("e0c39c"))
-		Kit.p_rect(i, 21, 21, 6, 6, Color("cf8f66")))
-	var m := Kit.mesher()
-	m.decal(Vector3.ZERO, 6.0, 6.0, "tz_inlay")
-	return [m.commit()]
-
-static func _inlay_spots(rect: Rect2, _rng: RandomNumberGenerator, _cell: Vector2i) -> Array:
-	var out := []
-	for c: Vector2 in _plots_in(rect):
-		if CityMap.region_of(c.x, c.y) != "downtown" or Midtown.has(c.x, c.y): continue
-		for o in [Vector2.ZERO, Vector2(0, 7.0), Vector2(0, -7.0)]:      # the middle, else a bit north or south of it
-			var p: Vector2 = c + o
-			if rect.has_point(p) and CityMap.is_free(p.x, p.y, 3.0, 1.0): out.append(Props.at(p, 0.0)); break
 	return out
 
 # ================================================================ the suburb kerbs + sidewalks

@@ -324,7 +324,7 @@ static func critter_anim(g: Node3D, t: float, moving: bool) -> void:
 # ---- one people.json entry → a person (main.gd's _people() loop body, now with who-is-who) ----
 # i0 = the entry's 0-based index. Returns null for spots someone else builds (tavla opponents, Kaan at his
 # tavla table — Tavla builds those). Names come up as a small neon tag over named people.
-const WOMEN_NAMES := ["TEYZE", "DEFNE"]
+const WOMEN_NAMES := ["TEYZE", "DEFNE", "KATIE", "REMY", "MÜŞREFA"]
 static func from_people(world: Node3D, d: Dictionary, i0: int, who: Node3D) -> Npc:
 	var idn := identity(i0)
 	if idn.get("skip", false): return null
@@ -342,6 +342,7 @@ static func from_people(world: Node3D, d: Dictionary, i0: int, who: Node3D) -> N
 	var fixed: bool = d.get("kind") == "kaan" or idn.get("outfit") == "base"
 	n.setup(kind, outfit, float(d.get("sc", 1.0)), who, -1 if fixed else i0 * 13 + 5, nm)
 	n.npc_name = nm
+	if nm.contains("ANDERSON"): Mert.coffee(n)          # 10.8: Driver Anderson's takeaway coffee (a plain cup, no logo)
 	n.position = Vector3(float(d["x"]), float(d["y"]), float(d["z"])); n.rotation.y = float(d.get("ry", 0.0)); n.base_y = float(d["y"])
 	# 8.9: only plain unnamed passers-by get E small talk (not story people, givers, vendors or tutors)
 	if nm == "" and d.get("kind") != "kaan" and str(d.get("role", "")) == "": n.set_meta("ambient", true)
