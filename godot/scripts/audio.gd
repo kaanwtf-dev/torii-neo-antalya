@@ -73,7 +73,7 @@ const NAMES := ["chuckle", "bark", "ding", "whoosh", "stab", "bassHit", "groan",
 	"mission_done", "menu_move", "menu_select", "menu_back", "ui_open", "ui_close", "ui_toast", "eat", "drink", "chest_open",
 	"pedal", "crash", "empty_click", "winded", "lock_on", "lock_off", "door", "splash", "heartbeat", "cast", "cast_fire",
 	"cast_ice", "cast_shock", "cast_heal", "cast_buff", "cast_dash", "cast_nova", "photo", "gear_drop", "break", "climb", "grab",
-	"dodge", "drift", "guard_break", "shield", "charge_full", "dash", "slam", "enemy_notice", "enemy_swing", "meow", "fart", "zippo", "buhah", "combo_end", "giggle", "clank", "sniff"]
+	"dodge", "drift", "guard_break", "shield", "charge_full", "dash", "slam", "enemy_notice", "enemy_swing", "meow", "fart", "zippo", "buhah", "combo_end", "giggle", "clank", "sniff", "thunder"]
 const VARIANTS := {"step": 3, "step_sand": 2, "step_grass": 2, "hit": 3, "swing_light": 3, "enemy_hurt": 2, "chitter": 2, "blah": 2, "bark": 2}
 const ALIAS := {"woosh": "whoosh", "levelUp": "level_up", "select": "menu_select", "move": "menu_move", "back": "menu_back",
 	"toast": "ui_toast", "chest": "chest_open", "travel": "woosh2", "bell": "ding", "skill": "cast", "fireball": "cast_fire",
@@ -746,6 +746,8 @@ func _recipe(s: Syn, name: String) -> void:
 		"giggle":
 			for i in 5: s.tone(1150.0 + i * 70.0, .07, "triangle", .08, i * .085, 1500.0 + i * 40.0)
 		"clank": s.nz(.06, .3, 2200); s.tone(320, .12, "square", .08, 0, 180); s.tone(900, .1, "triangle", .05, .06, 700); s.nz(.05, .2, 3000, .1)
+		"thunder":                                   # 11.0: a far rumble after the lightning (real thunderstorms)
+			s.nz(.35, .3, 160, 0, 1); s.nz(1.6, .26, 70, .15, 1); s.nz(1.1, .18, 110, .5, 1); s.tone(48, 1.4, "sine", .14, .1, 36)
 		"sniff":
 			for i in 3: s.nz(.12, .2, 1600.0 + i * 450.0, i * .16)
 			s.nz(.35, .25, 600, .55); s.tone(140, .3, "sine", .12, .55, 70)

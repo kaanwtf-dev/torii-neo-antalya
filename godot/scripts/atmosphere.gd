@@ -20,6 +20,7 @@ extends Node
 
 const FX := preload("res://scripts/atmosphere_fx.gd")
 const SND := preload("res://scripts/atmosphere_sound.gd")
+const RW := preload("res://scripts/real_weather.gd")
 
 static var me: Atmosphere
 
@@ -36,6 +37,12 @@ var wet := 0.0                 # 0..1 the streets (puddles); dries slowly after 
 var star_k := 0.0              # 0..1 the starry night
 var wind := Vector2(1.2, .4)   # the breeze, m/s (leaves, paper, rain slant, steam)
 var gust := 0.0                # 0..1 right now
+var storm := false             # 11.0: thunder and lightning (real thunderstorms, or --weather=storm)
+var real := false              # 11.0: Sacramento's real weather is steering this right now (RealWeather.live())
+var _flash: ColorRect          # the lightning flash over the picture
+var _flash_k := 0.0
+var _bolt_t := 6.0
+var _thunder_t := -1.0
 var since := 0.0               # seconds in this state
 var _left := 0.0               # seconds of this state left
 var _pin := ""
@@ -79,6 +86,7 @@ func _ready() -> void:
 	if _pin != "": _set_wx(_pin, true)
 	fx = FX.new(); fx.name = "AtmosphereFx"; add_child(fx)
 	snd = SND.new(); snd.name = "AtmosphereSound"; add_child(snd)
+	add_child(RW.new())
 
 func _exit_tree() -> void:
 	_end_flicker()
@@ -89,7 +97,8 @@ func _exit_tree() -> void:
 
 # ---------------------------------------------------------------- the weather
 func _set_wx(s: String, snap := false) -> void:
-	if s == "stars": state = "clear"; stars = true
+	if s == "storm": state = "rain"; storm = true
+	elif s == "stars": state = "clear"; stars = true
 	else: state = s if s in ["clear", "rain", "fog"] else "clear"
 	since = 0.0; _said.clear()
 	match state:
@@ -128,6 +137,15 @@ func _process(dt: float) -> void:
 		if torii == null or not is_instance_valid(torii): return
 	dt = minf(dt, .1)
 	var held := _held() and _pin == ""
+	var was_real := real
+	real = _pin == "" and not held and RealWeather.live()
+	var R: Dictionary = RealWeather.me.cur if real else {}
+	if real:
+		if state != str(R["state"]): _set_wx(str(R["state"]))
+		storm = bool(R["storm"]); _left = 999.0
+		if not was_real and _t < 4.0:                   # the game just started: it already IS raining / foggy, no slow roll-in
+			cloud = float(R["cloud"]); rain = float(R["rain"]); fog = float(R["fog"]); wet = 1.0 if rain > .3 else 0.0
+	elif was_real: storm = false; _left = _rng.randf_range(240.0, 420.0)     # switched off / went stale: the made-up weather again
 	if held:
 		if not _held_was: _set_wx("clear", true); stars = false
 		rain = 0.0; fog = 0.0; cloud = 0.0; wet = 0.0; star_k = 0.0
@@ -145,7 +163,11 @@ func _process(dt: float) -> void:
 	var cloud_t := 1.0 if state == "rain" else (.35 if state == "fog" else 0.0)
 	var rain_t := 1.0 if state == "rain" and cloud > .7 else 0.0
 	var fog_t := 1.0 if state == "fog" else (.15 if state == "rain" else 0.0)
-	var star_t := 1.0 if stars and night and state == "clear" and cloud < .05 else 0.0
+	if real:                                            # 11.0: the real sky's strengths (a clear sky still greys a bit with its clouds)
+		cloud_t = float(R["cloud"]) if state != "clear" else float(R["cloud"]) * .55
+		rain_t = float(R["rain"]) if cloud > .7 else 0.0
+		fog_t = float(R["fog"])
+	var star_t := 1.0 if stars and night and state == "clear" and cloud < (.12 if real else .05) else 0.0
 	if not held and _pin == "":
 		cloud = move_toward(cloud, cloud_t, dt / 30.0)
 		rain = move_toward(rain, rain_t, dt / (22.0 if rain_t > rain else 14.0))
@@ -157,9 +179,11 @@ func _process(dt: float) -> void:
 	_wa += dt * .02 * sin(_t * .05)
 	gust = clampf(.45 + .55 * sin(_t * .37) * sin(_t * .13 + 1.0) + .25 * sin(_t * 1.7) * sin(_t * .9), 0.0, 1.0)
 	var strength := 1.1 + 1.6 * rain - .8 * fog
+	if real: strength = clampf(.5 + float(R["wind"]) / 3.6 * .45 + rain - .5 * fog, .3, 5.0)       # her km/h, softened
 	if torii.global_position.x > 88.0: strength += 1.4
 	wind = Vector2(cos(_wa), sin(_wa)) * strength
 	_push_sky(dt)
+	_lightning(dt, held)
 	_flicker(dt, night)
 	_shelter(dt)
 	_words(dt, night)
@@ -244,6 +268,25 @@ func _end_flicker() -> void:
 				else: b.albedo_color.a = float(_flick["base"])
 	_flick.clear()
 
+# ---------------------------------------------------------------- 11.0 thunderstorms: a white flash, then the rumble
+func _lightning(dt: float, held: bool) -> void:
+	if _flash_k > 0.0 or (storm and not held and rain > .6):
+		if _flash == null:
+			var cl := CanvasLayer.new(); cl.layer = 1; add_child(cl)
+			_flash = ColorRect.new(); _flash.color = Color(.85, .9, 1.0, 0.0); _flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_flash.set_anchors_preset(Control.PRESET_FULL_RECT); cl.add_child(_flash)
+	if storm and not held and rain > .6 and not (Overlay.any() or Cutscene.busy()):
+		_bolt_t -= dt
+		if _bolt_t <= 0.0:
+			_bolt_t = _rng.randf_range(9.0, 26.0); _flash_k = 1.0; _thunder_t = _rng.randf_range(.6, 2.6)
+	if _thunder_t > 0.0:
+		_thunder_t -= dt
+		if _thunder_t <= 0.0: Audio.sfx("thunder", null, .9, _rng.randf_range(.8, 1.1))
+	if _flash:
+		_flash_k = maxf(0.0, _flash_k - dt * 3.2)
+		var a := _flash_k * (.32 if fmod(_flash_k, .34) > .12 else .1)        # a double flicker as it fades
+		_flash.color.a = a; _flash.visible = a > .005
+
 # ---------------------------------------------------------------- people hurry in the rain
 func _shelter(dt: float) -> void:
 	_shelter_t -= dt
@@ -304,7 +347,7 @@ func _line(who: String) -> void:
 
 # ---------------------------------------------------------------- dev
 func info() -> String:
-	var s := "ATMOS state %s stars %s rain %.2f fog %.2f cloud %.2f wet %.2f wind %.1f slowest %.2f ms" % [state, stars, rain, fog, cloud, wet, wind.length(), max_us / 1000.0]
+	var s := "ATMOS state %s stars %s storm %s real %s rain %.2f fog %.2f cloud %.2f wet %.2f wind %.1f slowest %.2f ms" % [state, stars, storm, real, rain, fog, cloud, wet, wind.length(), max_us / 1000.0]
 	if fx and fx.has_method("info"): s += " | " + fx.info()
 	if snd and snd.has_method("info"): s += " | " + snd.info()
 	return s

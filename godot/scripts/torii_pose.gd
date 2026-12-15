@@ -273,7 +273,7 @@ func cheer(a: float, rest: float, moving: bool, dt: float, t: float) -> void:
 # standing around: folds her arms, has a look round, stretches, or a little dance to herself
 func _fidget(dt: float, t: float) -> void:
 	_fid_t += dt
-	var ln: float = [5.0, 4.0, 2.4, 4.0][_fid]
+	var ln: float = [5.0, 4.0, 2.4, 4.0, 3.2, 3.0][_fid]
 	var u := _fid_t / ln
 	if u >= 1.0: _fid = -1; _still = randf_range(-4.0, 1.0); return
 	w = ceilf(env(u, .12, .15) * 6.0) / 6.0
@@ -286,7 +286,23 @@ func _fidget(dt: float, t: float) -> void:
 			_chest(eul(-.16)); head(-.35)
 			arm(-1, -2.95, 0, .28); arm(1, -2.95, 0, -.28); elbow(-1, -.5); elbow(1, -.5)
 		3: clip("dance", t)
+		4:                                           # 11.0 cold: hugs herself, rubs her arms, a little shiver
+			clip("fold", t)
+			var k := w
+			w = k * .45
+			for sd in [-1, 1]: elbow(sd, -2.1 + sin(t * 9.0 + (0.0 if sd < 0 else PI)) * .3)
+			w = k
+			_chest(eul(.06, sin(t * 31.0) * .025) * sk.get_bone_pose_rotation(_bi[0])); head(.12, 0, sin(t * 29.0) * .03)
+		5:                                           # 11.0 hot: fans her face with her hand, head tipped back
+			var f := sin(t * 15.0)
+			arm(1, -1.95, 0, .45 + f * .16); elbow(1, -2.0 + f * .22)
+			head(-.14, .12)
 	w = 1.0
+
+# 11.0: Sacramento's real weather (RealWeather): "cold" or "hot" — only when she's standing about anyway
+func weather_gesture(kind: String) -> void:
+	if not fidget_ok or _fid >= 0 or kind == "" or _still < .5: return
+	_fid = 4 if kind == "cold" else 5; _fid_t = 0.0
 
 # turn the chest to `to` (skeleton space) round the waist while the hips and legs stay where they are
 func _chest(to: Quaternion) -> void:

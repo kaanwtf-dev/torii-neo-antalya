@@ -619,6 +619,7 @@ func _stats_text() -> void:
 	var dn := sys("DayNight")
 	if sky and sky.has_method("clock_text"):
 		lines.append(str(sky.call("clock_text")))
+		if RealWeather.me and RealWeather.live(): lines.append(RealWeather.me.hud_line())     # 11.0: 🌧 Sacramento · yağmurlu · rainy · 11°C / 52°F
 	elif dn and dn.get("hour") != null:
 		var h := float(dn.get("hour"))
 		var pod: Array = ["gece", "night", "🌙"] if h < 5.2 or h >= 20.4 else ["şafak", "dawn", "🌅"] if h < 7 else ["sabah", "morning", "🌤"] if h < 11 else ["öğle", "midday", "☀️"] if h < 15 else ["ikindi", "afternoon", "🌇"] if h < 18.4 else ["akşam", "evening", "🌆"]

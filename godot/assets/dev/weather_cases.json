@@ -1,0 +1,422 @@
+[
+ {
+  "name": "clear",
+  "data": {
+   "utc_offset_seconds": -28800,
+   "timezone": "America/Los_Angeles",
+   "current": {
+    "time": "2026-12-14T15:00",
+    "temperature_2m": 16,
+    "apparent_temperature": 16,
+    "weather_code": 0,
+    "cloud_cover": 5,
+    "wind_speed_10m": 8,
+    "precipitation": 0,
+    "is_day": 1
+   },
+   "daily": {
+    "time": [
+     "2026-12-14"
+    ],
+    "sunrise": [
+     "2026-12-14T07:13"
+    ],
+    "sunset": [
+     "2026-12-14T16:47"
+    ]
+   }
+  },
+  "expect": {
+   "state": "clear",
+   "storm": false,
+   "react": ""
+  }
+ },
+ {
+  "name": "night",
+  "data": {
+   "utc_offset_seconds": -28800,
+   "timezone": "America/Los_Angeles",
+   "current": {
+    "time": "2026-12-14T15:00",
+    "temperature_2m": 6,
+    "apparent_temperature": 4,
+    "weather_code": 0,
+    "cloud_cover": 0,
+    "wind_speed_10m": 8,
+    "precipitation": 0,
+    "is_day": 0
+   },
+   "daily": {
+    "time": [
+     "2026-12-14"
+    ],
+    "sunrise": [
+     "2026-12-14T07:13"
+    ],
+    "sunset": [
+     "2026-12-14T16:47"
+    ]
+   }
+  },
+  "expect": {
+   "state": "clear",
+   "react": "cold"
+  }
+ },
+ {
+  "name": "cloudy",
+  "data": {
+   "utc_offset_seconds": -28800,
+   "timezone": "America/Los_Angeles",
+   "current": {
+    "time": "2026-12-14T15:00",
+    "temperature_2m": 13,
+    "apparent_temperature": 13,
+    "weather_code": 3,
+    "cloud_cover": 95,
+    "wind_speed_10m": 8,
+    "precipitation": 0,
+    "is_day": 1
+   },
+   "daily": {
+    "time": [
+     "2026-12-14"
+    ],
+    "sunrise": [
+     "2026-12-14T07:13"
+    ],
+    "sunset": [
+     "2026-12-14T16:47"
+    ]
+   }
+  },
+  "expect": {
+   "state": "clear",
+   "react": ""
+  }
+ },
+ {
+  "name": "fog",
+  "data": {
+   "utc_offset_seconds": -28800,
+   "timezone": "America/Los_Angeles",
+   "current": {
+    "time": "2026-12-14T15:00",
+    "temperature_2m": 7,
+    "apparent_temperature": 5,
+    "weather_code": 45,
+    "cloud_cover": 60,
+    "wind_speed_10m": 3,
+    "precipitation": 0,
+    "is_day": 1
+   },
+   "daily": {
+    "time": [
+     "2026-12-14"
+    ],
+    "sunrise": [
+     "2026-12-14T07:13"
+    ],
+    "sunset": [
+     "2026-12-14T16:47"
+    ]
+   }
+  },
+  "expect": {
+   "state": "fog",
+   "react": "cold"
+  }
+ },
+ {
+  "name": "fogmild",
+  "data": {
+   "utc_offset_seconds": -28800,
+   "timezone": "America/Los_Angeles",
+   "current": {
+    "time": "2026-12-14T15:00",
+    "temperature_2m": 12,
+    "apparent_temperature": 12,
+    "weather_code": 48,
+    "cloud_cover": 60,
+    "wind_speed_10m": 3,
+    "precipitation": 0,
+    "is_day": 1
+   },
+   "daily": {
+    "time": [
+     "2026-12-14"
+    ],
+    "sunrise": [
+     "2026-12-14T07:13"
+    ],
+    "sunset": [
+     "2026-12-14T16:47"
+    ]
+   }
+  },
+  "expect": {
+   "state": "fog",
+   "react": "fog"
+  }
+ },
+ {
+  "name": "drizzle",
+  "data": {
+   "utc_offset_seconds": -28800,
+   "timezone": "America/Los_Angeles",
+   "current": {
+    "time": "2026-12-14T15:00",
+    "temperature_2m": 12,
+    "apparent_temperature": 12,
+    "weather_code": 53,
+    "cloud_cover": 100,
+    "wind_speed_10m": 8,
+    "precipitation": 0,
+    "is_day": 1
+   },
+   "daily": {
+    "time": [
+     "2026-12-14"
+    ],
+    "sunrise": [
+     "2026-12-14T07:13"
+    ],
+    "sunset": [
+     "2026-12-14T16:47"
+    ]
+   }
+  },
+  "expect": {
+   "state": "rain",
+   "rain": 0.45,
+   "react": "rain"
+  }
+ },
+ {
+  "name": "rain",
+  "data": {
+   "utc_offset_seconds": -28800,
+   "timezone": "America/Los_Angeles",
+   "current": {
+    "time": "2026-12-14T15:00",
+    "temperature_2m": 11,
+    "apparent_temperature": 11,
+    "weather_code": 63,
+    "cloud_cover": 100,
+    "wind_speed_10m": 18,
+    "precipitation": 0,
+    "is_day": 1
+   },
+   "daily": {
+    "time": [
+     "2026-12-14"
+    ],
+    "sunrise": [
+     "2026-12-14T07:13"
+    ],
+    "sunset": [
+     "2026-12-14T16:47"
+    ]
+   }
+  },
+  "expect": {
+   "state": "rain",
+   "rain": 1.0,
+   "react": "rain"
+  }
+ },
+ {
+  "name": "pouring",
+  "data": {
+   "utc_offset_seconds": -28800,
+   "timezone": "America/Los_Angeles",
+   "current": {
+    "time": "2026-12-14T15:00",
+    "temperature_2m": 10.5,
+    "apparent_temperature": 10.5,
+    "weather_code": 65,
+    "cloud_cover": 100,
+    "wind_speed_10m": 25,
+    "precipitation": 0,
+    "is_day": 1
+   },
+   "daily": {
+    "time": [
+     "2026-12-14"
+    ],
+    "sunrise": [
+     "2026-12-14T07:13"
+    ],
+    "sunset": [
+     "2026-12-14T16:47"
+    ]
+   }
+  },
+  "expect": {
+   "state": "rain",
+   "tr": "sağanak"
+  }
+ },
+ {
+  "name": "storm",
+  "data": {
+   "utc_offset_seconds": -28800,
+   "timezone": "America/Los_Angeles",
+   "current": {
+    "time": "2026-12-14T15:00",
+    "temperature_2m": 14,
+    "apparent_temperature": 14,
+    "weather_code": 95,
+    "cloud_cover": 100,
+    "wind_speed_10m": 35,
+    "precipitation": 0,
+    "is_day": 1
+   },
+   "daily": {
+    "time": [
+     "2026-12-14"
+    ],
+    "sunrise": [
+     "2026-12-14T07:13"
+    ],
+    "sunset": [
+     "2026-12-14T16:47"
+    ]
+   }
+  },
+  "expect": {
+   "state": "rain",
+   "storm": true,
+   "en": "thunderstorm, windy"
+  }
+ },
+ {
+  "name": "windy",
+  "data": {
+   "utc_offset_seconds": -28800,
+   "timezone": "America/Los_Angeles",
+   "current": {
+    "time": "2026-12-14T15:00",
+    "temperature_2m": 17,
+    "apparent_temperature": 17,
+    "weather_code": 1,
+    "cloud_cover": 20,
+    "wind_speed_10m": 42,
+    "precipitation": 0,
+    "is_day": 1
+   },
+   "daily": {
+    "time": [
+     "2026-12-14"
+    ],
+    "sunrise": [
+     "2026-12-14T07:13"
+    ],
+    "sunset": [
+     "2026-12-14T16:47"
+    ]
+   }
+  },
+  "expect": {
+   "state": "clear",
+   "tr": "az bulutlu, rüzgârlı"
+  }
+ },
+ {
+  "name": "hot",
+  "data": {
+   "utc_offset_seconds": -28800,
+   "timezone": "America/Los_Angeles",
+   "current": {
+    "time": "2026-12-14T15:00",
+    "temperature_2m": 38,
+    "apparent_temperature": 39,
+    "weather_code": 0,
+    "cloud_cover": 0,
+    "wind_speed_10m": 8,
+    "precipitation": 0,
+    "is_day": 1
+   },
+   "daily": {
+    "time": [
+     "2026-12-14"
+    ],
+    "sunrise": [
+     "2026-12-14T07:13"
+    ],
+    "sunset": [
+     "2026-12-14T16:47"
+    ]
+   }
+  },
+  "expect": {
+   "state": "clear",
+   "react": "hot"
+  }
+ },
+ {
+  "name": "freezing",
+  "data": {
+   "utc_offset_seconds": -28800,
+   "timezone": "America/Los_Angeles",
+   "current": {
+    "time": "2026-12-14T15:00",
+    "temperature_2m": 1,
+    "apparent_temperature": -2,
+    "weather_code": 2,
+    "cloud_cover": 50,
+    "wind_speed_10m": 8,
+    "precipitation": 0,
+    "is_day": 1
+   },
+   "daily": {
+    "time": [
+     "2026-12-14"
+    ],
+    "sunrise": [
+     "2026-12-14T07:13"
+    ],
+    "sunset": [
+     "2026-12-14T16:47"
+    ]
+   }
+  },
+  "expect": {
+   "state": "clear",
+   "react": "freezing"
+  }
+ },
+ {
+  "name": "snow",
+  "data": {
+   "utc_offset_seconds": -28800,
+   "timezone": "America/Los_Angeles",
+   "current": {
+    "time": "2026-12-14T15:00",
+    "temperature_2m": 0,
+    "apparent_temperature": -3,
+    "weather_code": 73,
+    "cloud_cover": 100,
+    "wind_speed_10m": 8,
+    "precipitation": 0,
+    "is_day": 1
+   },
+   "daily": {
+    "time": [
+     "2026-12-14"
+    ],
+    "sunrise": [
+     "2026-12-14T07:13"
+    ],
+    "sunset": [
+     "2026-12-14T16:47"
+    ]
+   }
+  },
+  "expect": {
+   "state": "rain",
+   "tr": "karlı"
+  }
+ }
+]

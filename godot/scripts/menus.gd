@@ -26,7 +26,7 @@ const PINK := Color("ff5fa2")
 const CYAN := Color("7bf7ff")
 const GOLD := Color("ffd66b")
 const PURP := Color("b06bff")
-var GAME_VER := "ALPHA 10.9 · CANAVAR"
+var GAME_VER := "ALPHA 11.0 · HAVA"
 var PATCHES: Array = []
 var _gpatches := 0                     # how many of PATCHES are Godot notes (shown in full)
 var torii: CharacterBody3D
@@ -216,7 +216,7 @@ func _wipe() -> void:
 		return
 	f.store_string(raw); f.close()
 	var keep := {}
-	for k in ["musVol", "sfxVol", "voiceOn", "musicOn", "shades", "gGfx", "gGlow", "gGrade", "gFilm", "gPatch", "gFs", "gWin", "rvset"]:
+	for k in ["musVol", "sfxVol", "voiceOn", "musicOn", "shades", "gGfx", "gGlow", "gGrade", "gFilm", "gPatch", "gFs", "gWin", "rvset", "gRealWx"]:
 		if SaveBridge.data.has(k): keep[k] = SaveBridge.data[k]
 	for k in ["gView", "gManual"]:         # Quality's VIEW + "she picked it herself"
 		if SaveBridge.data.has(k): keep[k] = SaveBridge.data[k]
@@ -292,6 +292,8 @@ func open_pause() -> void:
 		_opt_btns["view"] = _btn(rv, "", func(): Quality.me.cycle_view(); _opt_text(), CYAN, 15)
 		if SkyCycle.me:                    # 8.12 FILM: grain + gentle vignette + PS1 banding (gFilm, default on)
 			_opt_btns["film"] = _btn(rv, "", func(): SkyCycle.me.toggle_film(); SaveBridge.write(); _opt_text(), CYAN, 15)
+	var rw := _row(v)                      # 11.0 HAVA: Sacramento's real weather (gRealWx, default on)
+	_opt_btns["realwx"] = _btn(rw, "", func(): RealWeather.toggle(); _opt_text(), CYAN, 15)
 	var r2 := _row(v)
 	_opt_btns["voice"] = _btn(r2, "", func():
 		if Audio.me: Audio.me.set_voice(not Audio.me.voice_on)
@@ -344,6 +346,7 @@ func _opt_text() -> void:
 	if SkyCycle.me and _opt_btns.has("grade"): _opt_btns["grade"].text = SkyCycle.me.grade_label()
 	if Quality.me and _opt_btns.has("view"): _opt_btns["view"].text = Quality.me.view_label()
 	if SkyCycle.me and _opt_btns.has("film"): _opt_btns["film"].text = SkyCycle.me.film_label()
+	if _opt_btns.has("realwx"): _opt_btns["realwx"].text = RealWeather.label()
 	_opt_btns["voice"].text = "🔊 MONSTER VOICES: %s" % ("ON" if Audio.me == null or Audio.me.voice_on else "OFF")
 	_opt_btns["shades"].text = "🕶 SHADES: %s" % ("ON" if _shades_on() else "OFF")
 	_opt_btns["fs"].text = "⛶ FULLSCREEN [F11]"
@@ -552,6 +555,8 @@ func _guide_list() -> Array:
 	out.append({"id": "tiers", "ic": "👑", "n": "Monster tiers", "tip": "tiers"})
 	out.append({"id": "newmobs", "ic": "🐙", "n": "Tricksters & Dr. O", "t": "YENİ CANAVARLAR · NEW MONSTERS", "sub": ["mishka", "okto"]})
 	out.append({"id": "phases", "ic": "⚠️", "n": "Boss phases", "tip": "phases"})
+	var wl := RealWeather.me.hud_line() if RealWeather.me and RealWeather.live() else "No real weather right now (it's off, or there's no internet): the city makes up its own."
+	out.append({"id": "realwx", "ic": "🌦", "n": "Real weather", "tip": "realwx", "x": [wl, RealWeather.label()]})        # 11.0 HAVA
 	var gx := []
 	var RAR: Array = D.get("RAR", [])
 	if RAR.size():

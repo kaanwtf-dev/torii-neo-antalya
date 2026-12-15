@@ -6,7 +6,24 @@ Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on to
 
 ## Current state (2026-12-14)
 
-- **ALPHA 10.9 · CANAVAR is the newest release** (batch G mobs + skill + the spawn table; batch H real weather = 11.0).
+- **ALPHA 11.0 · HAVA is the newest release** (batch H: real Sacramento weather + Torii's cold/hot reactions).
+  (1) `scripts/real_weather.gd` (class RealWeather, child of Atmosphere): Open-Meteo, no key, only lat 38.58 / lon
+  -121.49 sent; HTTPRequest use_threads, first fetch 2 s in, then every 30 min (5 min retry when offline); cache
+  `torii_weather.json` in SaveBridge.file_dir (not the save). `live()` = on (save `gRealWx`, default true, PAUSE →
+  OPTIONS 🌦 REAL WEATHER, kept on New Game) + data < 3 h old. `map()`: WMO code → state clear/rain/fog + cloud/rain/
+  fog strengths, storm (95-99), wind km/h, tr/en/emoji, react kind; snow + freezing rain fall back to rain. Atmosphere:
+  when live it pins `state`, uses the real strengths (snapped at start), real wind, `storm` → `_lightning` (white
+  CanvasLayer flash + new synth sfx `thunder`); off/stale → `_left` re-rolled, the made-up weather resumes.
+  `--weather=storm` pins a storm. SkyCycle.time_of_day → `RealWeather.sky_hour(c)`: real sunrise → sky 6:00, sunset →
+  19:18 (piecewise linear), only when the date matches and her computer's TZ bias = utc_offset; clock_text shows her
+  real clock. HUD stats line under the clock: `hud_line()` "🌧 yağmurlu · rainy · 11°C / 52°F" (c_f() everywhere).
+  (2) Torii reactions in `_react`: by apparent temp (≤3 freezing, <10 cold, ≥30 hot) else rain/fog (also from the
+  made-up weather); first 3-5 min, then 8-14 min; waits while !Sehir._calm(), skips in fights/combat; bubble TR +
+  (EN); `TORII_POSE.weather_gesture`: fidget 4 (fold arms + rub + shiver) / 5 (fan face), only standing still.
+  Tip `realwx` (first time live), guide 🌦 Real weather. Dev: `--weathercheck=FILE` (assets/dev/weather_cases.json,
+  13 canned cases + c_f + sky_hour + line checks, bad=0, quits, no network); `--weatherfile=FILE#case` plays a case
+  as live; `--wxreact` reaction after 1 s. Headless / --hour / --weather / --nonet never fetch.
+- **ALPHA 10.9 · CANAVAR (previous release)** (batch G mobs + skill + the spawn table).
   (1) Spawn tiers: regions.json tables are now `{normal: [], super: [], rare: []}` per day/night; `numbers.tiers`
   normal 86 / elite 10 / super 3 / rare 1. Spawner.roll throws the tier, then an equal pick among the kinds she's ready
   for; an empty tier gives its share to normal (`Spawner.shares`). elite = normal pick + gold named leader (spawner
@@ -27,7 +44,7 @@ Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on to
   skip, minis half) then a 6 m push 25 x skill_m + kb 22 + 2.5 s slow; bubble "It sniffs in here" (keep as is); tip
   `sniff`; guide Skills lists every key. sfx giggle/clank/sniff (audio.gd synth). WORDS + şaka, bilim, koklamak.
   `--mobshots=DIR` (windowed) shoots okto_idle/windup, mishka_lure/pop, sniff_pull/push.
-- **ALPHA 10.8 · DÜZEN (previous release)** (batch G NPCs + the 10.8 items). (1) Plaza "rugs" gone: `tz_inlay` removed from kinds/54_temiz.gd (register + mesh + spots). (2) "ne oldu":
+- **ALPHA 10.8 · DÜZEN** (batch G NPCs + the 10.8 items). (1) Plaza "rugs" gone: `tz_inlay` removed from kinds/54_temiz.gd (register + mesh + spots). (2) "ne oldu":
   the POOLS 13 fill item now carries its sentence (`Could you tell me what happened? = Ne ___ anlatır mısınız?`, tr/en/why/s);
   Pekistir.ALIAS maps the old text so saved misses refresh. `Teach.accepted(q)` = every answer + the answer written out with
   the words round the blank (quiz_ui `_submit_fill` grades against it: "ne oldu" counts); `Teach.answers(q)` feeds the retry

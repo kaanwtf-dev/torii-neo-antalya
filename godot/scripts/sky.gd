@@ -464,6 +464,7 @@ static func part_of_day(h: float) -> Array:
 
 func time_of_day() -> float:
 	var c := _pin_h if _pin_h >= 0.0 else clock_h()
+	if _pin_h < 0.0 and RealWeather.me: c = RealWeather.me.sky_hour(c)        # 11.0: Sacramento's real sunrise / sunset
 	return lerpf(c, 6.2, dawn_mix) if dawn_mix > .5 else c
 
 # 7.2 skyDawn(on): the Trader Joe's mission's 5 AM sky (missions.json start.dawn). Also picked up by itself.
@@ -617,4 +618,5 @@ func film_label() -> String: return "📼 FILM: " + ("ON" if film_on() else "OFF
 func clock_text() -> String:
 	var h := time_of_day()
 	var pd := part_of_day(h)
-	return "%02d:%02d · %s · %s %s" % [int(h) % 24, int(fmod(h, 1.0) * 60.0), pd[0], pd[1], pd[2]]
+	var shown := h if (_pin_h >= 0.0 or dawn_mix > .5) else clock_h()      # 11.0: the sky may run on real sun times; the clock stays hers
+	return "%02d:%02d · %s · %s %s" % [int(shown) % 24, int(fmod(shown, 1.0) * 60.0), pd[0], pd[1], pd[2]]
