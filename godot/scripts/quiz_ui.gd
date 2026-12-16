@@ -25,6 +25,7 @@ extends CanvasLayer
 signal answered(ok: bool, q: Dictionary)
 
 static var open := false
+var _say_tr := ""
 var panel: PanelContainer
 var tag: Label
 var vis: Label
@@ -140,6 +141,8 @@ func _ready() -> void:
 	again.pressed.connect(func(): if cur.has("say"): Tts.say(str(cur["say"])))
 	v.add_child(again); v.move_child(again, hrow.get_index())
 	feed = RichTextLabel.new(); feed.bbcode_enabled = true; feed.fit_content = true; feed.custom_minimum_size = Vector2(700, 0)
+	feed.meta_underlined = false
+	feed.meta_clicked.connect(func(m): if str(m) == "say" and _say_tr != "": Tts.say(_say_tr))
 	feed.add_theme_font_size_override("normal_font_size", 17); feed.add_theme_font_size_override("bold_font_size", 17); v.add_child(feed)
 	# 10.5: the default bold squashed the dot of a bold i (içti read "Içtl"), and the dots are what she's learning:
 	# a lighter bold keeps them
@@ -270,7 +273,7 @@ func _reset() -> void:
 	opts.visible = false; fill.visible = false; order_box.visible = false; cont.visible = false
 	if nextb: nextb.visible = false
 	if trk: trk.visible = false
-	feed.text = ""; hint.text = ""; hbtn.visible = false
+	feed.text = ""; _say_tr = ""; hint.text = ""; hbtn.visible = false
 	if hrich: hrich.text = ""; hrich.visible = false; hskip.visible = false
 	_hsec = {}; _plan = []; _hstep = 0; _hn = 0; _used = 0
 	if again: again.visible = false
@@ -433,7 +436,8 @@ func _finish(ok: bool, correct: String) -> void:
 	var te := Teach.tr_en(cur)
 	var mean := ""
 	if str(te[1]) != "" and not Teach.same(str(te[0]), str(te[1])):
-		mean = "\n🇹🇷 [b][color=#ffd66b]%s[/color][/b] = [i]%s[/i]" % [te[0], te[1]]
+		_say_tr = str(te[0])   # 11.0.3 (Torii's ask): click the yellow Turkish to hear it again
+		mean = "\n🇹🇷 [url=say][b][color=#ffd66b]%s 🔊[/color][/b][/url] = [i]%s[/i]" % [te[0], te[1]]
 	var why := Teach.why_of(cur)
 	var trick := Mnemo.for_q(cur)
 	if ok and cur.get("almost", false):

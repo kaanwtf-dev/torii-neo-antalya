@@ -4,7 +4,13 @@ Kaan switches between Claude (Claude Code) and ChatGPT when one runs out of cred
 **Whoever works on this project: read this first, and update it before you stop.**
 Project rules live in `CLAUDE.md` (they apply to both of us). Newest entry on top.
 
-## Current state (2026-12-15)
+## Current state (2026-12-16)
+
+- **ALPHA 11.0.3 · DİNLE is the newest release** (Torii's own ask: click the yellow Turkish sentence after answering to hear
+  it again). quiz_ui.gd `_finish()` wraps the 🇹🇷 line in `[url=say]` with a 🔊; `feed.meta_clicked` → `Tts.say(_say_tr)`;
+  `_say_tr` resets per question. DETAIL update (AI NPCs via free Hunyuan 3D web → godot/dev/detail_test/src/hybuild.py,
+  dev-only, uncommitted; main.gd has an uncommitted --detailshots dev line) is queued for after the weekly reset (Sat Dec 20);
+  see KAAN_REQUESTS.md Batch J (50+ NPC types list).
 
 - **ALPHA 11.0.2 · İPTAL is the newest release** (Kaan: "attacking or clicking should cancel the animation").
   `Player.break_acts()` ends dance/cheer/level-up dance (dance_t), eating (eat_t), idle fidgets + 11.0 weather gestures
